@@ -1,0 +1,150 @@
+/* Woche 6 – Duett-Rennen (Handy) */
+:root {
+  --dunkelpetrol: #25434B;
+  --petrol: #3F6C72;
+  --hellblau: #EAF2F4;
+  --text: #16262A;
+  --gruen: #1B6E35;
+  --gruen-hell: #E2F3E7;
+  --rot: #A61B1B;
+  --rot-hell: #FBE5E5;
+  --bernstein-hell: #FFF2D9;
+  --rand: #C5D8DC;
+  --fallA: #2E75B6;
+  --fallB: #C55A11;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px; line-height: 1.45; color: var(--text); background: #fff;
+}
+.kopf { background: var(--dunkelpetrol); color: #fff; padding: 12px 16px 14px; }
+.kopfzeile { margin: 0 0 2px; font-size: 15px; opacity: .9; }
+.kopf h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+.wer { margin: 6px 0 0; font-size: 15px; opacity: .95; }
+.netz { background: #FFF2D9; color: #7A4300; padding: 8px 16px; font-size: 15px; border-bottom: 1px solid #D98B00; }
+.inhalt { max-width: 640px; margin: 0 auto; padding: 14px 16px 48px; }
+.laden { color: #667; }
+h2 { font-size: 21px; margin: 6px 0 10px; line-height: 1.25; }
+h3 { font-size: 18px; margin: 14px 0 6px; }
+p { margin: 6px 0 10px; }
+.klein { font-size: 15px; color: #4A5A5E; }
+.mitte { text-align: center; }
+
+/* Knöpfe */
+.knopf {
+  display: block; width: 100%; min-height: 54px; margin: 12px 0 0; padding: 12px 16px;
+  border: 0; border-radius: 12px; background: var(--petrol); color: #fff;
+  font: inherit; font-weight: 700; font-size: 19px; cursor: pointer;
+}
+.knopf:active { transform: translateY(1px); }
+.knopf[disabled] { background: #A9B9BC; cursor: default; }
+.knopf-zweit { background: #fff; color: var(--petrol); border: 2px solid var(--petrol); }
+.knopf-gross { min-height: 64px; font-size: 21px; }
+.link-knopf { background: none; border: 0; color: var(--petrol); text-decoration: underline; font: inherit; font-size: 15px; padding: 10px 0; cursor: pointer; }
+
+/* Formular */
+label { display: block; font-weight: 700; margin: 12px 0 4px; }
+input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid var(--rand); border-radius: 10px; }
+.klassen { display: flex; gap: 10px; }
+.klassen label { flex: 1; margin: 0; padding: 12px; border: 2px solid var(--rand); border-radius: 10px; text-align: center; font-weight: 700; cursor: pointer; }
+.klassen input { margin-right: 6px; }
+.fehler { color: var(--rot); font-weight: 600; }
+
+/* Karten */
+.karte { background: var(--hellblau); border: 2px solid var(--rand); border-radius: 14px; padding: 14px; margin: 0 0 14px; }
+.fallkarte { color: #fff; border: 0; text-align: center; padding: 18px 14px; }
+.fallkarte .buchstabe { font-size: 64px; font-weight: 800; line-height: 1; }
+.fallkarte .name { font-size: 22px; font-weight: 700; margin-top: 6px; }
+.fallkarte .ort { font-size: 15px; opacity: .95; margin-top: 4px; }
+.hinweis { background: var(--bernstein-hell); border: 2px solid #E8B860; border-radius: 12px; padding: 10px 12px; font-size: 16px; }
+.zahlen { display: flex; gap: 10px; margin: 10px 0; }
+.zahl { flex: 1; text-align: center; background: #fff; border: 2px solid var(--rand); border-radius: 12px; padding: 8px 4px; }
+.zahl b { display: block; font-size: 26px; }
+.zahl span { font-size: 14px; color: #4A5A5E; }
+
+/* Fragen */
+.frage { font-weight: 700; font-size: 19px; margin: 8px 0 10px; }
+.antwort {
+  display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 14px 14px; min-height: 56px;
+  border: 2px solid var(--rand); border-radius: 12px; background: #fff; font: inherit; font-size: 17px; cursor: pointer; color: var(--text);
+}
+.antwort.richtig { border-color: var(--gruen); background: var(--gruen-hell); font-weight: 700; }
+.antwort.falsch { border-color: var(--rot); background: var(--rot-hell); }
+.antwort[disabled] { cursor: default; }
+.rueck { border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; font-size: 16px; }
+.rueck.gut { background: var(--gruen-hell); border: 2px solid var(--gruen); }
+.rueck.schlecht { background: var(--rot-hell); border: 2px solid var(--rot); }
+.punkte-zeile { display: flex; justify-content: space-between; font-size: 15px; color: #4A5A5E; margin-bottom: 6px; }
+.balken { height: 10px; background: var(--hellblau); border: 1px solid var(--rand); border-radius: 6px; overflow: hidden; margin: 4px 0 12px; }
+.balken span { display: block; height: 100%; background: var(--petrol); transition: width .3s; }
+
+/* Warten */
+.haltestelle { font-size: 72px; text-align: center; margin: 10px 0 0; animation: wippen 1.6s ease-in-out infinite; }
+@keyframes wippen { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* Duett */
+.duettkarte { color: #fff; border-radius: 18px; padding: 18px 14px; text-align: center; margin: 0 0 14px; }
+.duettkarte .tier { font-size: 88px; line-height: 1.05; }
+.duettkarte .tiername { font-size: 22px; font-weight: 800; letter-spacing: .5px; }
+.duettkarte .partner { font-size: 26px; font-weight: 800; margin: 10px 0 2px; word-break: break-word; }
+.duettkarte .partnerfall { font-size: 16px; opacity: .95; }
+.duettkarte.puls { animation: puls 1.2s ease-in-out 3; }
+@keyframes puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.duettkopf { display: flex; align-items: center; gap: 10px; color: #fff; border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; font-weight: 700; }
+.duettkopf .mini { font-size: 30px; }
+.schritte { display: flex; gap: 4px; margin: 0 0 12px; }
+.schritte span { flex: 1; height: 8px; border-radius: 4px; background: #D6E2E4; }
+.schritte span.an { background: var(--petrol); }
+
+/* Checkliste */
+.haken { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin: 0 0 8px; border: 2px solid var(--rand); border-radius: 12px; background: #fff; cursor: pointer; font-size: 16px; }
+.haken input { width: 26px; height: 26px; flex: none; margin: 0; }
+.haken.an { border-color: var(--gruen); background: var(--gruen-hell); }
+.leitfragen { margin: 6px 0 0 20px; padding: 0; }
+.leitfragen li { margin: 6px 0; }
+
+/* Ziel */
+.ziel { text-align: center; }
+.ziel .flagge { font-size: 80px; line-height: 1; }
+.ziel .platz { font-size: 42px; font-weight: 800; margin: 4px 0; }
+.bonuskarte { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid var(--petrol); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; font: inherit; color: var(--text); cursor: pointer; }
+.bonuskarte b { font-size: 19px; }
+.bonuskarte .stand { display: block; font-size: 15px; color: #4A5A5E; margin-top: 4px; }
+
+/* Wortgitter */
+.gitter { display: grid; gap: 2px; margin: 8px 0 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.gitter button {
+  aspect-ratio: 1 / 1; border: 1px solid #C9D6D9; border-radius: 5px; background: #fff; padding: 0;
+  font: inherit; font-weight: 700; font-size: clamp(13px, 4.4vw, 22px); color: var(--text); cursor: pointer;
+}
+.gitter button.start { background: #FFE08A; border-color: #D98B00; }
+.gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
+.gitter button.partner { background: #F9D2B8; border-color: var(--fallB); }
+.gitter button.beide { background: linear-gradient(135deg, #BFDCF5 50%, #F9D2B8 50%); }
+.gitter button.wackeln { animation: wackeln .3s; background: var(--rot-hell); }
+@keyframes wackeln { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.wortliste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.wortliste span { padding: 4px 8px; border-radius: 8px; background: var(--hellblau); border: 1px solid var(--rand); font-size: 14px; font-weight: 700; letter-spacing: .5px; }
+.wortliste span.weg { text-decoration: line-through; opacity: .55; background: var(--gruen-hell); }
+.uhr { font-size: 30px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.uhr.knapp { color: var(--rot); }
+
+/* Skalen-Sprint */
+.skalen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.skalen button { min-height: 72px; border-radius: 14px; border: 2px solid var(--petrol); background: #fff; font: inherit; font-weight: 800; font-size: 18px; color: var(--dunkelpetrol); cursor: pointer; }
+.skalen button.richtig { background: var(--gruen-hell); border-color: var(--gruen); }
+.skalen button.falsch { background: var(--rot-hell); border-color: var(--rot); }
+.person { font-size: 20px; font-weight: 700; min-height: 90px; background: var(--hellblau); border-radius: 14px; padding: 14px; border: 2px solid var(--rand); }
+.kuss-zeile { margin: 0 0 10px; }
+.kuss-zeile b { display: block; margin-bottom: 4px; }
+.stufen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.stufen button { min-height: 56px; border: 2px solid var(--rand); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; line-height: 1.2; padding: 4px; cursor: pointer; color: var(--text); }
+.stufen button .pt { display: block; font-weight: 800; font-size: 16px; }
+.stufen button.an { border-color: var(--petrol); background: var(--hellblau); }
+.stufen button.richtig { border-color: var(--gruen); background: var(--gruen-hell); }
+.stufen button.falsch { border-color: var(--rot); background: var(--rot-hell); }
+
+.datenschutz { font-size: 13px; color: #6A7A7E; margin-top: 18px; }

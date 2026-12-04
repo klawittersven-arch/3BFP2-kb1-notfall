@@ -23,6 +23,9 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import * as S from './stunde.js';
+import { duettWeg } from './duett_logik.js';
+import { duettRaum } from './duett.js';
+export { Duett } from './duett.js';
 
 const MAX_GERAETE = 80;
 const MAX_OHNE_HANDY = 20;
@@ -166,6 +169,11 @@ export default {
     try {
       if (weg === '/' && request.method === 'GET') {
         return antwort({ dienst: 'KB1 Notfallsituationen (3BFP2) – Beamer-Stunde', ok: true });
+      }
+
+      // Woche 6: Duett-Rennen (eigener Raum je Klasse und Tag, ohne Raumcode) – siehe duett_logik.js
+      if (weg === '/api/duett' || weg.startsWith('/api/duett/')) {
+        return await duettWeg(request, url, duettRaum(env), antwort);
       }
 
       if (weg === '/api/ws') {

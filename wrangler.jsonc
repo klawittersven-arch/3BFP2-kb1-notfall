@@ -13,12 +13,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "RAUM", "class_name": "Raum" },
-      { "name": "ZENTRALE", "class_name": "Zentrale" }
+      { "name": "ZENTRALE", "class_name": "Zentrale" },
+      // Woche 6: Duett-Rennen (ein Raum je Klasse und Tag, siehe worker/src/duett.js)
+      { "name": "DUETT", "class_name": "Duett" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Raum"] },
-    { "tag": "v2", "new_sqlite_classes": ["Zentrale"] }
+    { "tag": "v2", "new_sqlite_classes": ["Zentrale"] },
+    { "tag": "v3", "new_sqlite_classes": ["Duett"] }
   ],
   "vars": {
     // So lange gibt es einen Raum; danach wird alles automatisch gelöscht.

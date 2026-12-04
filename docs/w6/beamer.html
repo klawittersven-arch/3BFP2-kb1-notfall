@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Beamer – Duett-Rennen (Woche 6)</title>
+<style>
+  :root { --dunkel: #25434B; --petrol: #3F6C72; --hell: #EAF2F4; --rand: #C5D8DC; --A: #2E75B6; --B: #C55A11; --gold: #D4A017; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #16262A; background: #F6F9FA; display: flex; flex-direction: column; font-size: 1.15vw; }
+  header { background: var(--dunkel); color: #fff; display: flex; align-items: center; gap: 1.4vw; padding: .8vw 1.4vw; }
+  header h1 { font-size: 2vw; margin: 0; flex: 1; line-height: 1.15; }
+  header h1 small { display: block; font-size: 1.05vw; font-weight: 400; opacity: .9; }
+  .chips { display: flex; gap: .7vw; }
+  .chip { background: rgba(255,255,255,.14); border-radius: .8vw; padding: .4vw .9vw; text-align: center; min-width: 6vw; }
+  .chip b { display: block; font-size: 2vw; line-height: 1.05; }
+  .chip span { font-size: .9vw; opacity: .9; }
+  #qr { background: #fff; padding: .35vw; border-radius: .5vw; width: 7.2vw; height: 7.2vw; }
+  #qr canvas, #qr img { width: 100% !important; height: 100% !important; }
+  main { flex: 1; display: grid; grid-template-columns: 26fr 38fr 36fr; gap: 1vw; padding: 1vw; min-height: 0; }
+  section { background: #fff; border: 2px solid var(--rand); border-radius: 1vw; padding: .8vw 1vw; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  section h2 { margin: 0 0 .6vw; font-size: 1.45vw; color: var(--dunkel); }
+  .namen { display: flex; flex-wrap: wrap; gap: .45vw; align-content: flex-start; }
+  .name { border-radius: 2vw; padding: .3vw .8vw; font-weight: 700; color: #fff; font-size: 1.05vw; white-space: nowrap; }
+  .name.A { background: var(--A); } .name.B { background: var(--B); }
+  .name.blass { opacity: .45; }
+  .warte { margin-top: 1vw; border-top: 2px dashed var(--rand); padding-top: .7vw; }
+  .warte .name { box-shadow: 0 0 0 .2vw #FFE08A; }
+  .duette { display: grid; grid-template-columns: 1fr 1fr; gap: .6vw; align-content: flex-start; overflow: hidden; }
+  .duett { border-radius: .8vw; padding: .5vw .7vw; color: #fff; display: flex; gap: .6vw; align-items: center; }
+  .duett .tier { font-size: 2.4vw; line-height: 1; }
+  .duett .wer { font-weight: 700; font-size: 1.05vw; line-height: 1.2; }
+  .duett .wo { font-size: .9vw; opacity: .95; }
+  .stufen { display: flex; gap: .2vw; margin-top: .25vw; }
+  .stufen i { flex: 1; height: .45vw; min-width: 1.4vw; border-radius: .3vw; background: rgba(255,255,255,.35); }
+  .stufen i.an { background: #fff; }
+  ol.ziel { list-style: none; margin: 0; padding: 0; }
+  ol.ziel li { display: flex; align-items: center; gap: .6vw; padding: .35vw .5vw; border-radius: .6vw; margin-bottom: .3vw; background: var(--hell); font-size: 1.15vw; }
+  ol.ziel li .pl { font-weight: 800; width: 2.6vw; text-align: center; font-size: 1.4vw; }
+  ol.ziel li .tier { font-size: 1.8vw; }
+  ol.ziel li .wer { flex: 1; font-weight: 700; }
+  ol.ziel li .zeit { font-variant-numeric: tabular-nums; color: #4A5A5E; text-align: right; }
+  ol.ziel li.neu { animation: neu 2.5s ease-out; }
+  @keyframes neu { 0% { background: #FFE08A; transform: scale(1.04); } 100% { background: var(--hell); transform: scale(1); } }
+  .bonus { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; margin-top: .8vw; border-top: 2px dashed var(--rand); padding-top: .6vw; }
+  .bonus h3 { margin: 0 0 .3vw; font-size: 1.1vw; color: var(--dunkel); }
+  .bonus div.z { font-size: 1vw; padding: .15vw 0; }
+  .leer { color: #8A9A9E; font-style: italic; }
+  footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; }
+  .wahl { margin: auto; text-align: center; font-size: 1.6vw; }
+  .wahl a { display: inline-block; margin: 1vw; padding: 1.2vw 2.4vw; background: var(--petrol); color: #fff; border-radius: 1vw; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏁 Duett-Rennen · <span id="klasse"></span><small>Zwei Brüche, ein Gips – DMS kontrollieren und beraten</small></h1>
+  <div class="chips">
+    <div class="chip"><b id="c-arbeiten">0</b><span>arbeiten</span></div>
+    <div class="chip"><b id="c-warten">0</b><span>warten</span></div>
+    <div class="chip"><b id="c-duette">0</b><span>Duette</span></div>
+    <div class="chip"><b id="c-ziel">0</b><span>im Ziel</span></div>
+  </div>
+  <div id="qr" title="QR-Code zur Handy-Seite"></div>
+</header>
+<main id="haupt">
+  <section><h2>✍️ Arbeiten allein</h2><div class="namen" id="arbeiten"></div>
+    <div class="warte"><h2>🚏 Warten auf ein Duett</h2><div class="namen" id="warten"></div></div></section>
+  <section><h2>👥 Duette unterwegs</h2><div class="duette" id="duette"></div></section>
+  <section><h2>🏁 Zieleinlauf</h2><ol class="ziel" id="ziel"></ol>
+    <div class="bonus"><div><h3>🔤 Wortgitter-Duell</h3><div id="gitter"></div></div><div><h3>⚡ Skalen-Sprint</h3><div id="sprint"></div></div></div></section>
+</main>
+<footer id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</footer>
+<script src="config.js"></script>
+<script src="inhalte.js"></script>
+<script src="../vendor/qrcode.min.js"></script>
+<script src="beamer.js"></script>
+</body>
+</html>
