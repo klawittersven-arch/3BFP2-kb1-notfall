@@ -80,13 +80,22 @@ tun(m1, 'wort', { wort: 'gips' }); tun(m2, 'wort', { wort: 'GIPS' }); tun(m2, 'w
 pruefe(tun(m2, 'wort', { wort: 'HALLO' }).ok === false, 'fremdes Wort abgelehnt');
 v = tun(m1, 'stand');
 pruefe(v.duett.gitter.punkte === 13 && Object.keys(v.duett.gitter.gefunden).length === 2, 'Punkte = Buchstaben (13), Wort nur einmal gezählt', v.duett.gitter);
-for (const w of L.WOERTER) tun(m1, 'wort', { wort: w });
+pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w.length <= 14), '16 Wörter, nur A–Z, passen ins 14er-Gitter');
+pruefe(L.gitterBonus(0) === 150 && L.gitterBonus(5 * 60000) === 100 && L.gitterBonus(10 * 60000) === 50 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
+  'Zeitbonus: 150 → 100 (5 min) → 50 (10 min) → 0 ab 15 min');
+const letztes = L.WOERTER[L.WOERTER.length - 1];
+t += 6 * 60 * 1000;   // kein Zeitlimit mehr: nach 6 Minuten zählen Wörter noch
+for (const w of L.WOERTER) if (w !== letztes) tun(m1, 'wort', { wort: w });
 v = tun(m1, 'stand');
 const summe = L.WOERTER.reduce((s, w) => s + w.length, 0);
-pruefe(v.duett.gitter.punkte > summe, 'alle Wörter → Zeitbonus', v.duett.gitter.punkte);
-t += (L.GITTER_S + 10) * 1000;
-const spaet = tun(m1, 'wort', { wort: 'GIPS' });
-pruefe(spaet.ok, 'nach Ablauf: Anfrage ok, aber keine Punkte mehr');
+pruefe(v.duett.gitter.punkte === summe - letztes.length && !v.duett.gitter.zeit, 'nach 6 min: Wörter zählen weiter, noch kein Bonus', v.duett.gitter);
+t += 4 * 60 * 1000;   // insgesamt 10 Minuten
+tun(m2, 'wort', { wort: letztes });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 50 && v.duett.gitter.punkte === summe + 50, 'alle Wörter nach 10 min → Zeit + 50 Bonuspunkte', v.duett.gitter);
+pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) mehr in der Antwort');
+t += 20 * 60 * 1000;
+pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 50, 'späte Anfrage ok, Punkte bleiben gleich');
 tun(m1, 'sprint', { punkte: 640 }); tun(m2, 'sprint', { punkte: 500 }); tun(m2, 'sprint', { punkte: 300 });
 v = tun(m2, 'stand');
 pruefe(v.duett.sprintSumme === 1140, 'Sprint-Summe = Bestwerte beider Personen', v.duett.sprintSumme);

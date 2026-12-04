@@ -115,10 +115,11 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 .bonuskarte .stand { display: block; font-size: 15px; color: #4A5A5E; margin-top: 4px; }
 
 /* Wortgitter */
-.gitter { display: grid; gap: 2px; margin: 8px 0 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+/* 14 × 14 Felder: das Gitter nutzt auf dem Handy fast die ganze Breite */
+.gitter { display: grid; gap: 1px; margin: 8px -10px 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .gitter button {
-  aspect-ratio: 1 / 1; border: 1px solid #C9D6D9; border-radius: 5px; background: #fff; padding: 0;
-  font: inherit; font-weight: 700; font-size: clamp(13px, 4.4vw, 22px); color: var(--text); cursor: pointer;
+  aspect-ratio: 1 / 1; border: 1px solid #C9D6D9; border-radius: 3px; background: #fff; padding: 0; min-width: 0;
+  font: inherit; font-weight: 700; font-size: clamp(12px, 3.9vw, 21px); line-height: 1; color: var(--text); cursor: pointer;
 }
 .gitter button.start { background: #FFE08A; border-color: #D98B00; }
 .gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
@@ -129,8 +130,9 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 .wortliste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .wortliste span { padding: 4px 8px; border-radius: 8px; background: var(--hellblau); border: 1px solid var(--rand); font-size: 14px; font-weight: 700; letter-spacing: .5px; }
 .wortliste span.weg { text-decoration: line-through; opacity: .55; background: var(--gruen-hell); }
-.uhr { font-size: 30px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
-.uhr.knapp { color: var(--rot); }
+.ergebnis { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 16px; }
+.ergebnis td { padding: 6px 4px; border-bottom: 1px solid var(--rand); }
+.ergebnis td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Skalen-Sprint */
 .skalen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }

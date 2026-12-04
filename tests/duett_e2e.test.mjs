@@ -172,26 +172,67 @@ try {
 
   console.log('\n== Bonus: Wortgitter zu zweit');
   await d1[0].s.click('#b1'); await d1[1].s.click('#b1');
+  const startText = await d1[0].s.textContent('main');
+  pruefe(/so viel Zeit/.test(startText) && /Zeitbonus/.test(startText) && !/Minuten –|3 Minuten/.test(startText) && !(await d1[0].s.$('.uhr')),
+    'Startseite: kein Zeitlimit, keine Uhr, Zeitbonus erklärt');
   await d1[0].s.click('#start');
   await d1[1].s.waitForSelector('#gitter', { timeout: 5000 });
   pruefe(true, 'Start auf einem Handy startet das Gitter auf beiden');
+  pruefe(!(await d1[0].s.$('.uhr, #guhr')), 'im laufenden Spiel keine Uhr');
   const feld0 = await d1[0].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
   const feld1 = await d1[1].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
-  pruefe(feld0 === feld1 && feld0.length === 121, 'beide Handys haben dasselbe Gitter');
-  // Wort „GIPS“ auf Handy 1 suchen (Gitter im Browser auswerten)
-  const lage = await d1[0].s.evaluate(() => {
-    const n = 11; const z = [...document.querySelectorAll('#gitter button')].map((b) => b.textContent);
-    for (const w of ['GIPS', 'DRUCK']) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1]]) {
-      let ok = true; for (let k = 0; k < w.length; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr >= n || cc >= n || z[rr * n + cc] !== w[k]) { ok = false; break; } }
-      if (ok) return { w, a: r * n + c, b: (r + dr * (w.length - 1)) * n + c + dc * (w.length - 1) };
+  pruefe(feld0 === feld1 && feld0.length === 196, 'beide Handys haben dasselbe 14 × 14-Gitter');
+  // Alle Wörter im Gitter suchen (8 Richtungen)
+  const lagen = await d1[0].s.evaluate(() => {
+    const n = 14; const z = [...document.querySelectorAll('#gitter button')].map((b) => b.textContent);
+    const R = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+    const aus = {};
+    for (const w of W6.wortgitter.woerter) {
+      aus[w] = [];
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) R.forEach(([dr, dc], ri) => {
+        for (let k = 0; k < w.length; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || cc < 0 || rr >= n || cc >= n || z[rr * n + cc] !== w[k]) return; }
+        aus[w].push({ ri, a: r * n + c, b: (r + dr * (w.length - 1)) * n + c + dc * (w.length - 1) });
+      });
     }
-    return null;
+    return aus;
   });
-  await d1[0].s.click(`#gitter button[data-z="${lage.a}"]`);
-  await d1[0].s.click(`#gitter button[data-z="${lage.b}"]`);
-  await d1[1].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('partner'), lage.a, { timeout: 5000 });
-  pruefe(true, 'gefundenes Wort „' + lage.w + '“ leuchtet beim Partner orange');
+  const woerter = Object.keys(lagen);
+  pruefe(woerter.length === 16 && woerter.every((w) => lagen[w].length === 1), 'alle 16 Wörter stehen genau einmal im Gitter', Object.fromEntries(woerter.map((w) => [w, lagen[w].length])));
+  const richtungen = woerter.map((w) => lagen[w][0].ri);
+  const nachRechts = richtungen.filter((x) => x === 0).length;
+  const rueckwaerts = richtungen.filter((x) => [4, 5, 6, 7].includes(x)).length;
+  pruefe(nachRechts <= 2 && new Set(richtungen).size >= 6 && rueckwaerts >= 6, `schwer: nur ${nachRechts} Wörter →, ${new Set(richtungen).size} Richtungen, ${rueckwaerts} rückwärts`);
+
+  // Scrollen: Ansicht darf bei den Abfragen nicht nach oben springen und das Gitter nicht neu gebaut werden
+  await d1[0].s.setViewportSize({ width: 390, height: 560 });
+  await d1[0].s.evaluate(() => { document.getElementById('gitter').dataset.alt = '1'; window.scrollTo(0, 250); });
+  const y0 = await d1[0].s.evaluate(() => window.scrollY);
+  const erstes = woerter[0];
+  await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].b}"]`);   // rückwärts antippen geht auch
+  await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].a}"]`);
+  await d1[0].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('partner'), lagen[erstes][0].a, { timeout: 5000 });
+  pruefe(true, 'gefundenes Wort „' + erstes + '“ leuchtet beim Partner orange');
+  await warte(3000);   // mehrere Abfragen
+  const nachher = await d1[0].s.evaluate(() => ({ y: window.scrollY, alt: document.getElementById('gitter').dataset.alt }));
+  pruefe(y0 > 100 && nachher.y === y0 && nachher.alt === '1', `Ansicht bleibt stehen (scrollY ${y0} → ${nachher.y}), Gitter wird nicht neu gebaut`);
+  await d1[0].s.setViewportSize({ width: 390, height: 844 });
+  await d1[0].s.evaluate(() => window.scrollTo(0, 0));
   await d1[1].s.screenshot({ path: path.join(ERG, 'w6_6_gitter.png') });
+
+  // Restliche Wörter abwechselnd auf beiden Handys finden
+  for (let i = 1; i < woerter.length; i++) {
+    const h = d1[i % 2].s; const l = lagen[woerter[i]][0];
+    await h.click(`#gitter button[data-z="${l.a}"]`);
+    await h.click(`#gitter button[data-z="${l.b}"]`);
+    await warte(120);
+  }
+  await d1[0].s.waitForSelector('.ergebnis', { timeout: 8000 });
+  const ergebnis = await d1[0].s.textContent('main');
+  const summe = woerter.reduce((x, w) => x + w.length, 0);
+  const gesamt = Number((await d1[0].s.textContent('.ziel .platz')).match(/\d+/)[0]);
+  pruefe(/Alle Wörter gefunden/.test(ergebnis) && /Zeitbonus/.test(ergebnis) && gesamt > summe + 140 && gesamt <= summe + 150,
+    `Ergebnis: ${summe} Buchstaben + Zeitbonus = ${gesamt} Punkte, Zeit wird angezeigt`);
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6b_gitter_ergebnis.png') });
 
   console.log('\n== Bonus: Skalen-Sprint');
   const s = d1[1].s;

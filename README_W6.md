@@ -25,7 +25,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
    - „Mein Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Duett wird aufgelöst, die Person steht vorne in der Warteschlange.
 4. **Erklären mit Partner-Check:** Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste** zum Abhaken; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
 5. **Seite 2** zusammen (D1 Venn-Diagramm, D2 Gipspass), dann **Ziel-Quiz**: jede Person 3 Fragen zum Fall der anderen + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**.
-6. **Ziel:** Platz im Zieleinlauf. **Bonus (freiwillig):** *Wortgitter-Duell* (3 min, beide Handys zeigen dasselbe Gitter, Funde erscheinen live beim Partner) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Duett).
+6. **Ziel:** Platz im Zieleinlauf. **Bonus (freiwillig):** *Wortgitter-Duell* (14 × 14, 16 Wörter in alle 8 Richtungen, nur 2 davon von links nach rechts; kein Zeitlimit und keine Uhr; Punkte = Buchstaben, dazu ein Zeitbonus, wenn alle Wörter gefunden sind: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150; beide Handys zeigen dasselbe Gitter, Funde erscheinen live beim Partner) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Duett).
 
 **Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (Fall nach Vorname: A–L → A), Partner selbst suchen, keine Rangliste.
 Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).

@@ -25,7 +25,10 @@ export const PARTNER_WEG_MS = 60 * 1000;
 export const ARBEITET_MS = 25 * 60 * 1000;
 export const TRIO_SPAET_MS = 5 * 60 * 1000;
 export const STRAFE_S = 30;
-export const GITTER_S = 180;
+// Wortgitter: kein Zeitlimit. Wer alle Wörter findet, bekommt einen Zeitbonus:
+// 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 150 Punkte, nach 15 Minuten 0).
+export const BONUS_S = 15 * 60;
+export const BONUS_PRO_S = 6;
 export const MAX_PERSONEN = 60;
 
 export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'papier', 'quiz', 'ziel'];
@@ -65,7 +68,12 @@ export const ZEICHEN = [
 ];
 
 // Wörter im Wortgitter (Großbuchstaben, ohne Umlaute) – müssen zu docs/w6/inhalte.js passen
-export const WOERTER = ['GIPS', 'SCHIENE', 'NAGELBETT', 'KRIBBELN', 'TAUBHEIT', 'MOTORIK', 'SPEICHE', 'SCHLINGE', 'FINGER', 'DRUCK', 'HOCHLAGERN'];
+export const WOERTER = ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
+  'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'];
+
+export function gitterBonus(ms) {
+  return Math.max(0, Math.round((BONUS_S * 1000 - ms) / (BONUS_PRO_S * 1000)));
+}
 
 // Kennungen der Quizfragen (Ziel-Quiz) – müssen zu docs/w6/inhalte.js passen
 export const QUIZ_FRAGEN = ['za1', 'za2', 'za3', 'zb1', 'zb2', 'zb3', 'zg1', 'zg2'];
@@ -297,15 +305,15 @@ export function gitterWort(z, id, wort, jetzt) {
   if (!d || d.phase !== 'ziel' || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
   const w = String(wort || '').toUpperCase();
   if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
-  const rest = d.gitter.start + (GITTER_S + 3) * 1000 - jetzt;
-  if (rest < 0) return { ok: true, vorbei: true };
   if (!d.gitter.gefunden[w]) {
     d.gitter.gefunden[w] = p.name;
     let punkte = 0;
     for (const x of Object.keys(d.gitter.gefunden)) punkte += x.length;
     if (Object.keys(d.gitter.gefunden).length === WOERTER.length) {
       d.gitter.alleAt = jetzt;
-      punkte += Math.max(0, Math.round((d.gitter.start + GITTER_S * 1000 - jetzt) / 1000));
+      d.gitter.zeit = jetzt - d.gitter.start;
+      d.gitter.bonus = gitterBonus(d.gitter.zeit);
+      punkte += d.gitter.bonus;
     }
     d.gitter.punkte = punkte;
   }
@@ -366,7 +374,7 @@ export function handyAnsicht(z, id, jetzt) {
       strafe: d.strafe, zielZeit: d.zielAt ? zielZeit(d) : 0,
       gitter: {
         start: d.gitter.start, gefunden: d.gitter.gefunden, punkte: d.gitter.punkte,
-        rest: d.gitter.start ? Math.max(0, d.gitter.start + GITTER_S * 1000 - jetzt) : GITTER_S * 1000
+        zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0
       },
       sprintSumme: sprintSumme(z, d)
     };

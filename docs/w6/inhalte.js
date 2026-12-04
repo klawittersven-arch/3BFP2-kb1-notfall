@@ -119,11 +119,15 @@ var W6 = {
   /* ---------- Bonus Level 1: Wortgitter-Duell ---------- */
   wortgitter: {
     titel: 'Wortgitter-Duell',
-    groesse: 11,
-    sekunden: 180,
+    groesse: 14,
+    // Zeitbonus (wie BONUS_S / BONUS_PRO_S im Worker): 1 Punkt je 6 Sekunden unter 15 Minuten
+    bonusMinuten: 15,
+    bonusProSekunden: 6,
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
-    woerter: ['GIPS', 'SCHIENE', 'NAGELBETT', 'KRIBBELN', 'TAUBHEIT', 'MOTORIK', 'SPEICHE', 'SCHLINGE', 'FINGER', 'DRUCK', 'HOCHLAGERN'],
-    anleitung: 'Finden Sie zusammen die Wörter. **Tippen Sie den ersten und dann den letzten Buchstaben** eines Wortes an. Wörter stehen waagerecht (→), senkrecht (↓) oder schräg (↘). Was Ihr Duett findet, leuchtet auch auf dem anderen Handy auf. Punkte = Buchstaben, alle gefunden = Zeitbonus.'
+    woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
+      'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
+    anleitung: 'Finden Sie zusammen 16 Wörter. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an. Die Wörter stehen in alle Richtungen: waagerecht, senkrecht, schräg – auch rückwärts. Was Ihr Duett findet, leuchtet auch auf dem anderen Handy auf.',
+    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Jeder Buchstabe eines gefundenen Wortes = 1 Punkt. **Zeitbonus:** Finden Sie alle Wörter in weniger als 15 Minuten, gibt es Extrapunkte – je schneller, desto mehr (bis zu 150).'
   },
 
   /* ---------- Bonus Level 2: Skalen-Sprint ---------- */

@@ -139,7 +139,7 @@ async function icon(name, farbe) {
     const s = neu('Im Ziel: Rangliste und Bonus', 'Wer im Ziel ist, darf freiwillig weiterspielen');
     const ks = [
       ['FaFlagCheckered', 'Zieleinlauf', 'Reihenfolge der Duette im Ziel – Strafsekunden zählen mit. Die Top 10 stehen am Beamer.', C.petrol],
-      ['FaFont', 'Wortgitter-Duell', '3 Minuten, beide Handys zeigen dasselbe Gitter. Was Ihr Duett findet, leuchtet auch bei Ihnen auf.', C.A],
+      ['FaFont', 'Wortgitter-Duell', '16 Wörter in alle Richtungen, auch rückwärts. Kein Zeitlimit – wer schnell ist, bekommt Bonuspunkte. Was Ihr Duett findet, leuchtet auch bei Ihnen auf.', C.A],
       ['FaBolt', 'Skalen-Sprint', 'Welche Schmerzskala passt? NRS, Smiley, KUSS oder BESD – und zweimal mit der KUSS rechnen.', C.B]
     ];
     for (let i = 0; i < 3; i++) {
