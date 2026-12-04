@@ -33,7 +33,15 @@
   function streu(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function klasseName(k) { for (var i = 0; i < KLASSEN.length; i++) if (KLASSEN[i].kuerzel === k) return KLASSEN[i].name; return null; }
   function el(id) { return document.getElementById(id); }
-  function zeigen(html) { $inhalt.innerHTML = html; window.scrollTo(0, 0); }
+  // schirm = Kennung des Bildschirms. Wird derselbe Bildschirm nur aktualisiert (z. B. nach einer Abfrage),
+  // bleibt die Scroll-Position erhalten. Nur ein neuer Bildschirm beginnt oben.
+  var letzterSchirm = '';
+  function zeigen(html, schirm) {
+    var y = window.scrollY || window.pageYOffset || 0;
+    $inhalt.innerHTML = html;
+    if (schirm && schirm === letzterSchirm) window.scrollTo(0, y); else window.scrollTo(0, 0);
+    letzterSchirm = schirm || '';
+  }
   function vibrieren(m) { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) { /* egal */ } }
   function anderer(f) { return f === 'A' ? 'B' : 'A'; }
   function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -212,7 +220,7 @@
       ich.status = 'duett';
       srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', phase: 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
         mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Duett', fall: anderer(ich.fall), ich: false, aktiv: true }],
-        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, gefunden: {}, punkte: 0, rest: T.wortgitter.sekunden * 1000 }, sprintSumme: 0 };
+        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, gefunden: {}, punkte: 0 }, sprintSumme: 0 };
     } else if (d.aktion === 'weiter' && du && du.phase === d.von) {
       du.phase = PHASEN[PHASEN.indexOf(du.phase) + 1];
     } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
@@ -223,14 +231,17 @@
       }
     } else if (d.aktion === 'gitterStart' && du && !du.gitter.start) du.gitter.start = jetzt;
     else if (d.aktion === 'wort' && du && du.gitter.start) {
-      if (!du.gitter.gefunden[d.wort] && jetzt < du.gitter.start + T.wortgitter.sekunden * 1000) {
+      if (!du.gitter.gefunden[d.wort]) {
         du.gitter.gefunden[d.wort] = ich.name;
         var p = 0; Object.keys(du.gitter.gefunden).forEach(function (w) { p += w.length; });
-        if (Object.keys(du.gitter.gefunden).length === T.wortgitter.woerter.length) p += Math.round((du.gitter.start + T.wortgitter.sekunden * 1000 - jetzt) / 1000);
+        if (Object.keys(du.gitter.gefunden).length === T.wortgitter.woerter.length) {
+          du.gitter.zeit = jetzt - du.gitter.start;
+          du.gitter.bonus = gitterBonus(du.gitter.zeit);
+          p += du.gitter.bonus;
+        }
         du.gitter.punkte = p;
       }
     } else if (d.aktion === 'sprint') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.sprintSumme = ich.sprint; }
-    if (du && du.gitter) du.gitter.rest = du.gitter.start ? Math.max(0, du.gitter.start + T.wortgitter.sekunden * 1000 - jetzt) : T.wortgitter.sekunden * 1000;
     lokalSpeichern();
   }
 
@@ -310,7 +321,7 @@
       '<p>' + fmt(T.faelle[f].auftrag) + '</p>' +
       '<p class="hinweis">Arbeiten Sie <b>allein</b>. Ihr Handy darf jetzt in die Tasche. Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten.</p>' +
       zahlenHtml(srv.statistik) +
-      '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>'
+      '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>', 'arbeiten'
     );
     el('fertig').onclick = function () { ui = { modus: 'check', nr: sitzLesen('checkNr', 0) }; uiSpeichern(); zeichnen(true); };
   }
@@ -336,7 +347,7 @@
       '<p class="frage">' + fmt(q.frage) + '</p>' +
       check.reihenfolge.map(function (i) { return '<button class="antwort" data-i="' + i + '">' + fmt(q.antworten[i]) + '</button>'; }).join('') +
       '<div id="rueck"></div>' +
-      '<button class="link-knopf" id="zurueck">← zurück zum Papier</button>'
+      '<button class="link-knopf" id="zurueck">← zurück zum Papier</button>', 'check-' + nr
     );
     Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (b) {
       b.onclick = function () {
@@ -373,7 +384,7 @@
         '<div class="haltestelle">🚏</div><h2 class="mitte">Super, Sie sind fertig!</h2>' +
         '<p>Ohne Verbindung sucht Ihr Handy nicht selbst. <b>Stehen Sie auf</b> und suchen Sie jemanden, der <b>Fall ' + anderer(srv.ich.fall) + '</b> bearbeitet hat und auch fertig ist. Setzen Sie sich zusammen.</p>' +
         '<button class="knopf knopf-gross" id="gefunden">Wir sitzen zusammen ✔</button>' +
-        '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>'
+        '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>', 'warten-lokal'
       );
       el('gefunden').onclick = function () { aktion({ aktion: 'lokalDuett' }); };
       el('zurueck').onclick = function () { aktion({ aktion: 'zurueck' }); };
@@ -384,7 +395,7 @@
       '<p>Ihr Handy sucht jetzt Ihr Duett – am besten jemanden mit dem anderen Fall. <b>Lassen Sie diese Seite offen.</b></p>' +
       zahlenHtml(srv.statistik, 'warten') +
       '<p class="hinweis">Solange Sie warten: Lesen Sie schon <b>Fall ' + anderer(srv.ich.fall) + '</b> (' + esc(T.faelle[anderer(srv.ich.fall)].ort) + ').</p>' +
-      '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>'
+      '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>', 'warten'
     );
     el('zurueck').onclick = function () { aktion({ aktion: 'zurueck' }); };
   }
@@ -413,7 +424,7 @@
       '<p><b>Stehen Sie auf und setzen Sie sich zusammen.</b> Halten Sie Ihr Handy hoch – Sie haben ' + (d.mitglieder.length > 2 ? 'alle' : 'beide') + ' ' + d.emoji + '.</p>' +
       (d.art === 'gleich' ? '<p class="hinweis">Sie haben beide denselben Fall – es war niemand mit dem anderen Fall frei. Kein Problem!</p>' : '') +
       '<button class="knopf knopf-gross" id="weiter">Wir sitzen zusammen ✔</button>' +
-      (weg && d.phaseSeit > 60000 ? '<button class="link-knopf" id="fehlt">Mein Partner / meine Partnerin kommt nicht</button>' : '')
+      (weg && d.phaseSeit > 60000 ? '<button class="link-knopf" id="fehlt">Mein Partner / meine Partnerin kommt nicht</button>' : ''), 'treffen-' + d.id
     );
     el('weiter').onclick = function () { aktion({ aktion: 'weiter', von: 'treffen' }); };
     if (el('fehlt')) el('fehlt').onclick = function () { aktion({ aktion: 'partnerFehlt' }); };
@@ -450,7 +461,7 @@
     }
     if (knopfText) html += '<button class="knopf knopf-gross" id="weiter">' + esc(knopfText) + '</button><p class="klein" id="fehlend"></p>';
     else html += '<button class="link-knopf" id="weiter2">Mein Duett hat kein Handy – ich tippe selbst weiter</button>';
-    zeigen(html);
+    zeigen(html, 'erklaeren-' + d.id + '-' + d.phase);
     function pruefen() {
       var n = liste ? liste.length : 0;
       var ok = !gate || haken.length >= n;
@@ -486,7 +497,7 @@
       (d.art === 'solo' ? '<p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter. Lesen Sie zuerst den anderen Fall auf Seite 1.</p>' : '') +
       '<div class="karte"><ol class="leitfragen"><li><b>D1 – Venn-Diagramm:</b> Lesen Sie die Aussagen und schreiben Sie die Nummern in das richtige Feld.</li><li><b>D2 – Gipspass für Mia:</b> Schreiben Sie so, dass ein Kind mit 7 Jahren es versteht.</li></ol></div>' +
       '<p class="klein">Jede Person schreibt auf ihr eigenes AB.</p>' +
-      '<button class="knopf knopf-gross" id="weiter">Wir sind fertig → Ziel-Quiz 🏁</button><div id="sicher"></div>'
+      '<button class="knopf knopf-gross" id="weiter">Wir sind fertig → Ziel-Quiz 🏁</button><div id="sicher"></div>', 'papier-' + d.id
     );
     el('weiter').onclick = function () {
       el('sicher').innerHTML = '<p class="hinweis">Sind wirklich alle mit D1 und D2 fertig? Danach geht es ins Ziel-Quiz.</p><button class="knopf" id="ja">Ja, ins Ziel-Quiz</button>';
@@ -511,7 +522,7 @@
       var a = andere(d);
       zeigen(duettKopf(d) + '<div class="ziel"><div class="flagge">⏳</div><h2>Sie sind fertig!</h2></div>' +
         '<p>Gleich ist Ihr Duett im Ziel. Warten auf:</p><div class="karte">' +
-        a.map(function (m) { return (m.quizFertig ? '✔ ' : '… ') + esc(m.name) + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join('<br>') + '</div>');
+        a.map(function (m) { return (m.quizFertig ? '✔ ' : '… ') + esc(m.name) + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join('<br>') + '</div>', 'quiz-warten-' + d.id);
       return;
     }
     var q = offen[0];
@@ -526,7 +537,7 @@
       '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +
       '<p class="frage">' + fmt(q.frage) + '</p>' +
       reihenfolge.map(function (i) { return '<button class="antwort" data-i="' + i + '">' + fmt(q.antworten[i]) + '</button>'; }).join('') +
-      '<div id="rueck"></div>'
+      '<div id="rueck"></div>', 'quiz-' + q.id
     );
     Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (b) {
       b.onclick = function () {
@@ -556,11 +567,11 @@
       (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
       '</div>' +
       '<h3>Bonus für die Schnellen (freiwillig)</h3>' +
-      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">3 Minuten, zusammen auf zwei Handys · ' +
+      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">Zusammen auf zwei Handys, ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
         (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
       '<button class="bonuskarte" id="b2"><b>⚡ Level 2: ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Duett · ' +
         (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
-      '<p class="klein">Mitglieder: ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>'
+      '<p class="klein">Mitglieder: ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id
     );
     el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
     el('b2').onclick = function () { ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen(); };
@@ -571,73 +582,126 @@
     var a = seed >>> 0;
     return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
+  // Zeitbonus wie im Worker (gitterBonus): 1 Punkt je bonusProSekunden unter bonusMinuten
+  function gitterBonus(ms) {
+    var W = T.wortgitter;
+    return Math.max(0, Math.round((W.bonusMinuten * 60000 - ms) / (W.bonusProSekunden * 1000)));
+  }
+  // 8 Richtungen [Zeile, Spalte]. Index 0 (→, die leichteste) bekommt nur 2 Wörter, jede andere Richtung auch 2.
+  var RICHTUNGEN = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+  function mischenMit(a, rnd) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  // Wie oft steht ein Wort im Feld (in allen 8 Richtungen gelesen)?
+  function vorkommen(feld, n, w) {
+    var anzahl = 0;
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      if (feld[r][c] !== w[0]) continue;
+      for (var i = 0; i < 8; i++) {
+        var dr = RICHTUNGEN[i][0], dc = RICHTUNGEN[i][1];
+        var r1 = r + dr * (w.length - 1), c1 = c + dc * (w.length - 1);
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        for (var k = 1; k < w.length; k++) if (feld[r + dr * k][c + dc * k] !== w[k]) break;
+        if (k === w.length) anzahl++;
+      }
+    }
+    return anzahl;
+  }
   var gitterCache = null;
   function gitterBauen(seed) {
     if (gitterCache && gitterCache.seed === seed) return gitterCache;
     var n = T.wortgitter.groesse;
-    var richtungen = [[0, 1], [1, 0], [1, 1]];
     var woerter = T.wortgitter.woerter.slice().sort(function (a, b) { return b.length - a.length || (a < b ? -1 : 1); });
-    for (var runde = 0; runde < 30; runde++) {
+    var fuellBuchstaben = woerter.join('');   // Füllbuchstaben aus den Wörtern selbst → mehr falsche Spuren
+    for (var runde = 0; runde < 80; runde++) {
       var rnd = zufallVon(seed + runde * 7919);
+      var plan = []; for (var i = 0; i < woerter.length; i++) plan.push(i % 8);
+      mischenMit(plan, rnd);
       var feld = []; for (var r = 0; r < n; r++) { feld.push([]); for (var c = 0; c < n; c++) feld[r].push(''); }
       var lagen = {};
-      var ok = woerter.every(function (w) {
-        for (var v = 0; v < 400; v++) {
-          var dir = richtungen[Math.floor(rnd() * richtungen.length)];
-          var r0 = Math.floor(rnd() * n), c0 = Math.floor(rnd() * n);
-          var r1 = r0 + dir[0] * (w.length - 1), c1 = c0 + dir[1] * (w.length - 1);
-          if (r1 >= n || c1 >= n) continue;
-          var passt = true;
-          for (var k = 0; k < w.length; k++) { var x = feld[r0 + dir[0] * k][c0 + dir[1] * k]; if (x && x !== w[k]) { passt = false; break; } }
-          if (!passt) continue;
+      var ok = woerter.every(function (w, wi) {
+        // erst die geplante Richtung, dann die anderen – aber nie zusätzlich → (zu leicht)
+        var reihe = [plan[wi]].concat(mischenMit([1, 2, 3, 4, 5, 6, 7].filter(function (x) { return x !== plan[wi]; }), rnd));
+        for (var ri = 0; ri < reihe.length; ri++) {
+          var dr = RICHTUNGEN[reihe[ri]][0], dc = RICHTUNGEN[reihe[ri]][1];
+          var moeglich = [];
+          for (var r0 = 0; r0 < n; r0++) for (var c0 = 0; c0 < n; c0++) {
+            var r1 = r0 + dr * (w.length - 1), c1 = c0 + dc * (w.length - 1);
+            if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+            var passt = true;
+            for (var k = 0; k < w.length; k++) { var x = feld[r0 + dr * k][c0 + dc * k]; if (x && x !== w[k]) { passt = false; break; } }
+            if (passt) moeglich.push([r0, c0]);
+          }
+          if (!moeglich.length) continue;
+          var wahl = moeglich[Math.floor(rnd() * moeglich.length)];
           var zellen = [];
-          for (k = 0; k < w.length; k++) { feld[r0 + dir[0] * k][c0 + dir[1] * k] = w[k]; zellen.push((r0 + dir[0] * k) * n + (c0 + dir[1] * k)); }
+          for (k = 0; k < w.length; k++) {
+            feld[wahl[0] + dr * k][wahl[1] + dc * k] = w[k];
+            zellen.push((wahl[0] + dr * k) * n + (wahl[1] + dc * k));
+          }
           lagen[w] = zellen;
           return true;
         }
         return false;
       });
       if (!ok) continue;
-      var abc = 'AAABCDEEEEFGHIIIKLLMNNNOPRRSSSTTTUUVWZ';
-      for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (!feld[r][c]) feld[r][c] = abc.charAt(Math.floor(rnd() * abc.length));
-      gitterCache = { seed: seed, n: n, feld: feld, lagen: lagen };
-      return gitterCache;
+      // Lücken füllen; jedes Wort darf nur genau einmal im Gitter stehen
+      for (var versuch = 0; versuch < 25; versuch++) {
+        var voll = feld.map(function (zeile) {
+          return zeile.map(function (x) { return x || fuellBuchstaben.charAt(Math.floor(rnd() * fuellBuchstaben.length)); });
+        });
+        var eindeutig = woerter.every(function (w) { return vorkommen(voll, n, w) === 1; });
+        if (eindeutig) {
+          gitterCache = { seed: seed, n: n, feld: voll, lagen: lagen };
+          return gitterCache;
+        }
+      }
     }
     return null;
   }
-  var gitterUi = { start: null, gebaut: false, lokalGefunden: {}, uhr: null, fuerStart: 0 };
+  var gitterUi = { start: null, gebaut: false, lokalGefunden: {}, fuerStart: 0 };
   function gitterAktualisieren(erzwingen) {
     var d = srv.duett;
     if (!d || d.phase !== 'ziel') { ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
+    var W = T.wortgitter;
     var g = gitterBauen(d.seed);
     var gefunden = {};
     var k;
     for (k in d.gitter.gefunden) gefunden[k] = d.gitter.gefunden[k];
     for (k in gitterUi.lokalGefunden) if (!gefunden[k]) gefunden[k] = gitterUi.lokalGefunden[k];
-    var start = d.gitter.start ? d.gitter.start - versatz : 0;   // in Handyzeit
-    var ende = start ? start + T.wortgitter.sekunden * 1000 : 0;
-    var vorbei = start && Date.now() >= ende;
-    var alle = Object.keys(gefunden).length === T.wortgitter.woerter.length;
+    // Startzeit des Servers nur als Kennung des Spiels – sie ändert sich nicht, also wird das Gitter nicht neu gebaut
+    var start = d.gitter.start || 0;
+    var alle = Object.keys(gefunden).length === W.woerter.length;
 
-    if (!start || vorbei || alle) {
-      if (gitterUi.uhr) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; }
+    if (!start || alle) {
       gitterUi.gebaut = false;
-      var sig = 'gitter-' + start + '-' + (vorbei || alle) + '-' + d.gitter.punkte;
+      var sig = 'gitter-' + start + '-' + alle + '-' + d.gitter.punkte + '-' + (d.gitterPlatz || 0);
       if (!erzwingen && signatur === sig) return;
       signatur = sig;
+      var basis = 0; W.woerter.forEach(function (w) { basis += w.length; });
       zeigen(
-        duettKopf(d) + '<h2>🔤 ' + esc(T.wortgitter.titel) + '</h2>' +
-        (!start ? '<p>' + fmt(T.wortgitter.anleitung) + '</p><button class="knopf knopf-gross" id="start">Start – 3 Minuten</button><p class="klein">Wenn eine Person startet, startet die Uhr für beide.</p>' :
-          '<div class="ziel"><div class="flagge">' + (alle ? '🏆' : '⏰') + '</div><h2>' + (alle ? 'Alle Wörter gefunden!' : 'Zeit um!') + '</h2><div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
-          (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' im Wortgitter-Duell</p>' : '') + '</div>' +
-          '<div class="wortliste">' + T.wortgitter.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('') + '</div>') +
-        '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>'
+        duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' +
+        (!start
+          ? '<p>' + fmt(W.anleitung) + '</p><div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
+            '<button class="knopf knopf-gross" id="start">Start</button>' +
+            '<p class="klein">Wenn eine Person auf Start tippt, beginnt das Spiel auf beiden Handys.</p>'
+          : '<div class="ziel"><div class="flagge">🏆</div><h2>Alle Wörter gefunden!</h2>' +
+            (d.gitter.zeit
+              ? '<div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
+                (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' im Wortgitter-Duell</p>' : '') + '</div>' +
+                '<table class="ergebnis"><tr><td>' + W.woerter.length + ' Wörter (je Buchstabe 1 Punkt)</td><td>' + basis + '</td></tr>' +
+                '<tr><td>Ihre Zeit: ' + mmss(d.gitter.zeit) + ' Minuten → Zeitbonus</td><td>+ ' + (d.gitter.bonus || 0) + '</td></tr>' +
+                '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>'
+              : '<p class="klein">Das Ergebnis wird übertragen …</p></div>')) +
+        '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>',
+        'gitter-' + (start ? 'ende' : 'start')
       );
       if (el('start')) el('start').onclick = function () { aktion({ aktion: 'gitterStart' }); };
       el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       return;
     }
-    // Spiel läuft
+    // Spiel läuft: das Gitter wird nur einmal gebaut, danach ändern sich nur die Farben
     if (!gitterUi.gebaut || gitterUi.fuerStart !== start || !el('gitter')) {
       gitterUi.gebaut = true;
       gitterUi.fuerStart = start;
@@ -648,23 +712,16 @@
       zeigen(
         duettKopf(d) +
         '<div class="punkte-zeile"><span id="gpunkte"></span><span id="ganz"></span></div>' +
-        '<div class="uhr" id="guhr"></div>' +
         '<div class="gitter" id="gitter" style="grid-template-columns:repeat(' + g.n + ',1fr)">' + zellenHtml + '</div>' +
         '<div class="wortliste" id="gliste"></div>' +
-        '<p class="klein">Ersten und letzten Buchstaben antippen. <span style="background:#BFDCF5">blau</span> = Sie, <span style="background:#F9D2B8">orange</span> = Ihr Duett.</p>' +
-        '<button class="link-knopf" id="zurueck">← zurück zum Ziel (die Uhr läuft weiter)</button>'
+        '<p class="klein">Ersten und letzten Buchstaben antippen – Wörter stehen in alle Richtungen, auch rückwärts. ' +
+        '<span style="background:#BFDCF5">blau</span> = Sie, <span style="background:#F9D2B8">orange</span> = Ihr Duett. ' +
+        'Kein Zeitlimit – je schneller Sie alle Wörter finden, desto größer der Zeitbonus.</p>' +
+        '<button class="link-knopf" id="zurueck">← zurück zum Ziel (Sie können später weitersuchen)</button>',
+        'gitter-laeuft'
       );
-      el('zurueck').onclick = function () { if (gitterUi.uhr) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; } gitterUi.gebaut = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+      el('zurueck').onclick = function () { gitterUi.gebaut = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b) { b.onclick = function () { gitterTippen(Number(b.getAttribute('data-z'))); }; });
-      if (gitterUi.uhr) clearInterval(gitterUi.uhr);
-      gitterUi.uhr = setInterval(function () {
-        var rest = ende - Date.now();
-        var u = el('guhr');
-        if (!u) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; return; }
-        u.textContent = '⏱ ' + mmss(rest);
-        u.classList.toggle('knapp', rest < 30000);
-        if (rest <= 0) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; gitterAktualisieren(true); }
-      }, 250);
     }
     // Farben und Liste aktualisieren
     var zellen = el('gitter').querySelectorAll('button');
@@ -678,10 +735,10 @@
       if (marke[i]) b.classList.add(marke[i]);
       b.classList.toggle('start', gitterUi.start === i);
     });
-    el('gliste').innerHTML = T.wortgitter.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
+    el('gliste').innerHTML = W.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
     var p = 0; Object.keys(gefunden).forEach(function (w) { p += w.length; });
     el('gpunkte').textContent = 'Punkte: ' + Math.max(p, d.gitter.punkte || 0);
-    el('ganz').textContent = Object.keys(gefunden).length + ' von ' + T.wortgitter.woerter.length + ' Wörtern';
+    el('ganz').textContent = Object.keys(gefunden).length + ' von ' + W.woerter.length + ' Wörtern';
   }
   function gitterTippen(z) {
     var d = srv.duett; var g = gitterBauen(d.seed);
