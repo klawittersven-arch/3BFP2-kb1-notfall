@@ -1,0 +1,255 @@
+/* Woche 6 – Duett-Rennen im Browser: 4 Handys (2 × Fall A, 2 × Fall B) + Beamer.
+ * Ein lokaler Test-Server liefert docs/ aus und beantwortet /api/duett mit derselben Logik wie der Worker.
+ * Start (im Ordner tests/): node duett_e2e.test.mjs   (Playwright + Chromium nötig)
+ * Bilder der Handys landen in tests/ergebnisse/w6_*.png */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import * as L from '../worker/src/duett_logik.js';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const HIER = path.dirname(fileURLToPath(import.meta.url));
+const DOCS = path.resolve(HIER, '..', 'docs');
+const ERG = path.join(HIER, 'ergebnisse');
+fs.mkdirSync(ERG, { recursive: true });
+
+let fehler = 0, zahl = 0;
+const pruefe = (b, t, x) => { zahl++; if (b) console.log('  ✓ ' + t); else { fehler++; console.log('  ✗ ' + t + (x !== undefined ? '  → ' + JSON.stringify(x).slice(0, 300) : '')); } };
+const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- Test-Server ---------- */
+const raeume = new Map();
+const raum = (k) => {
+  if (!raeume.has(k)) raeume.set(k, L.leererRaum(Date.now()));
+  const z = raeume.get(k);
+  return { aktion: async (d) => L.ausfuehren(z, d, Date.now()), beamer: async () => { L.paaren(z, Date.now()); return L.beamerAnsicht(z, Date.now()); } };
+};
+const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname.startsWith('/api/duett')) {
+    const anfrage = { method: req.method, text: () => new Promise((ok) => { let s = ''; req.on('data', (c) => { s += c; }); req.on('end', () => ok(s)); }) };
+    const json = (d, status = 200) => ({ d, status });
+    const r = await L.duettWeg(anfrage, url, raum, json);
+    res.writeHead(r.status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify(r.d));
+    return;
+  }
+  if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type' }); res.end(); return; }
+  let p = decodeURIComponent(url.pathname);
+  const datei = path.join(DOCS, p);
+  if (!datei.startsWith(DOCS) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPEN[path.extname(datei)] || 'application/octet-stream' });
+  if (p.endsWith('/w6/config.js')) {
+    res.end(fs.readFileSync(datei, 'utf8').replace(/WORKER_URL: '[^']*'/, `WORKER_URL: 'http://127.0.0.1:${server.address().port}'`)
+      .replace(/ABFRAGE_SCHNELL_SEKUNDEN: [\d.]+/, 'ABFRAGE_SCHNELL_SEKUNDEN: 0.5').replace(/BEAMER_SEKUNDEN: \d+/, 'BEAMER_SEKUNDEN: 1'));
+    return;
+  }
+  fs.createReadStream(datei).pipe(res);
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const BASIS = `http://127.0.0.1:${server.address().port}/w6/`;
+
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+const MOBIL = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const konsole = [];
+const handys = [];
+try {
+  console.log('\n== Anmelden (4 Handys, Klasse 3BFP2/2)');
+  const namen = [['Ayşe', 'Kaya'], ['Ben', 'Müller'], ['Chiara', 'Lombardi'], ['Dawit', 'Tesfaye']];
+  for (const [vor, nach] of namen) {
+    const ctx = await browser.newContext(MOBIL);
+    const s = await ctx.newPage();
+    s.on('console', (m) => { if (m.type() === 'error') konsole.push(vor + ': ' + m.text()); });
+    s.on('pageerror', (e) => konsole.push(vor + ': ' + e.message));
+    await s.goto(BASIS + 'duett.html');
+    await s.fill('#vor', vor); await s.fill('#nach', nach);
+    await s.check('input[value=k2]');
+    await s.click('#los');
+    await s.waitForSelector('.fallkarte');
+    const fall = (await s.textContent('.fallkarte .buchstabe')).trim();
+    handys.push({ s, vor, fall, name: vor + ' ' + nach[0] + '.' });
+  }
+  const As = handys.filter((h) => h.fall === 'A'), Bs = handys.filter((h) => h.fall === 'B');
+  pruefe(As.length === 2 && Bs.length === 2, 'Fälle verteilt: 2 × A, 2 × B', handys.map((h) => h.fall));
+  await handys[0].s.screenshot({ path: path.join(ERG, 'w6_1_fall.png') });
+
+  const beamerCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+  const beamer = await beamerCtx.newPage();
+  beamer.on('pageerror', (e) => konsole.push('Beamer: ' + e.message));
+  await beamer.goto(BASIS + 'beamer.html?klasse=k2');
+  await warte(1500);
+  pruefe((await beamer.textContent('#arbeiten')).includes('Ayşe K.'), 'Beamer zeigt die Arbeitenden');
+
+  // Fertig-Check: richtige Antwort finden (Erklärung aus inhalte.js: Index 0 ist richtig – Buttons sind gemischt)
+  async function fertigCheck(h, mitFehler) {
+    await h.s.click('#fertig');
+    for (let i = 0; i < 3; i++) {
+      await h.s.waitForSelector('.antwort');
+      const texte = await h.s.$$eval('.antwort', (b) => b.map((x) => ({ i: x.getAttribute('data-i'), t: x.textContent })));
+      if (mitFehler && i === 0) {
+        await h.s.click('.antwort[data-i="1"]');
+        await h.s.waitForSelector('#nochmal');
+        pruefe(await h.s.isDisabled('#nochmal'), 'falsche Antwort: „Noch einmal“ erst nach Wartezeit');
+        await h.s.waitForSelector('#nochmal:not([disabled])', { timeout: 8000 });
+        await h.s.click('#nochmal');
+        await h.s.waitForSelector('.antwort');
+      }
+      await h.s.click('.antwort[data-i="0"]');
+      await h.s.click('#weiter');
+      pruefe(texte.length === 3, h.vor + ': Frage ' + (i + 1) + ' mit 3 Antworten');
+    }
+  }
+
+  console.log('\n== Fertig-Check und Warten');
+  await fertigCheck(As[0], true);
+  await As[0].s.waitForSelector('.haltestelle');
+  pruefe(true, As[0].vor + ' wartet an der Haltestelle');
+  await As[0].s.screenshot({ path: path.join(ERG, 'w6_2_warten.png') });
+  await fertigCheck(As[1], false);
+  await As[1].s.waitForSelector('.haltestelle');
+  pruefe(!(await As[0].s.$('.duettkarte')), 'zwei A-Personen werden nicht sofort gepaart (B arbeiten noch)');
+  await fertigCheck(Bs[0], false);
+
+  console.log('\n== Duett gefunden');
+  await As[0].s.waitForSelector('.duettkarte', { timeout: 5000 });
+  await Bs[0].s.waitForSelector('.duettkarte', { timeout: 5000 });
+  const partnerVonA = await As[0].s.textContent('.duettkarte .partner');
+  pruefe(partnerVonA.includes(Bs[0].name), As[0].vor + ' sieht ' + Bs[0].name + ' als Duett', partnerVonA);
+  const tierA = await As[0].s.textContent('.duettkarte .tier'), tierB = await Bs[0].s.textContent('.duettkarte .tier');
+  pruefe(tierA === tierB, 'beide Handys zeigen dasselbe Erkennungszeichen ' + tierA);
+  await As[0].s.screenshot({ path: path.join(ERG, 'w6_3_duett.png') });
+  await fertigCheck(Bs[1], false);
+  await As[1].s.waitForSelector('.duettkarte', { timeout: 5000 });
+  pruefe(true, 'zweites Duett gebildet');
+  await warte(1200);
+  await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_1.png') });
+  pruefe((await beamer.$$('.duett')).length === 2, 'Beamer: 2 Duette unterwegs');
+
+  console.log('\n== Erklären mit Partner-Check');
+  const d1 = [As[0], Bs[0]];
+  await d1[0].s.click('#weiter');
+  await d1[1].s.waitForSelector('.haken', { timeout: 5000 });
+  pruefe(await d1[1].s.isDisabled('#weiter'), 'B (hört zu): „weiter“ gesperrt, bis alles abgehakt ist');
+  pruefe((await d1[0].s.textContent('h2')).includes('Sie erklären'), 'A sieht: Sie erklären jetzt');
+  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_4_abhaken.png') });
+  for (const cb of await d1[1].s.$$('.haken input')) await cb.check();
+  await d1[1].s.click('#weiter');
+  await d1[0].s.waitForSelector('.haken', { timeout: 5000 });
+  pruefe((await d1[1].s.textContent('h2')).includes('Sie erklären'), 'Rollen getauscht: B erklärt Fall B');
+  for (const cb of await d1[0].s.$$('.haken input')) await cb.check();
+  await d1[0].s.click('#weiter');
+  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Seite 2'), null, { timeout: 5000 });
+  pruefe(true, 'beide Handys: Seite 2');
+  await d1[1].s.click('#weiter'); await d1[1].s.click('#ja');
+
+  console.log('\n== Ziel-Quiz');
+  async function quiz(h, falschBeiErster) {
+    for (let i = 0; i < 4; i++) {
+      await h.s.waitForSelector('.antwort:not([disabled])', { timeout: 6000 });
+      if (falschBeiErster && i === 0) {
+        await h.s.click('.antwort[data-i="2"]');
+        await h.s.waitForSelector('#weiter:not([disabled])', { timeout: 6000 });
+        await h.s.click('#weiter');
+      } else {
+        await h.s.click('.antwort[data-i="0"]');
+      }
+      await warte(1300);
+    }
+  }
+  await quiz(d1[0], true);
+  await d1[0].s.waitForSelector('.flagge', { timeout: 5000 });
+  pruefe((await d1[0].s.textContent('h2')).includes('Sie sind fertig'), 'A fertig, wartet auf B');
+  await quiz(d1[1], false);
+  await d1[0].s.waitForSelector('.platz', { timeout: 6000 });
+  const platz = await d1[0].s.textContent('.platz');
+  pruefe(platz.includes('Platz 1'), 'Duett im Ziel: ' + platz);
+  pruefe((await d1[0].s.textContent('.ziel')).includes('30'), '30 Strafsekunden angezeigt');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
+
+  console.log('\n== Bonus: Wortgitter zu zweit');
+  await d1[0].s.click('#b1'); await d1[1].s.click('#b1');
+  await d1[0].s.click('#start');
+  await d1[1].s.waitForSelector('#gitter', { timeout: 5000 });
+  pruefe(true, 'Start auf einem Handy startet das Gitter auf beiden');
+  const feld0 = await d1[0].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
+  const feld1 = await d1[1].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
+  pruefe(feld0 === feld1 && feld0.length === 121, 'beide Handys haben dasselbe Gitter');
+  // Wort „GIPS“ auf Handy 1 suchen (Gitter im Browser auswerten)
+  const lage = await d1[0].s.evaluate(() => {
+    const n = 11; const z = [...document.querySelectorAll('#gitter button')].map((b) => b.textContent);
+    for (const w of ['GIPS', 'DRUCK']) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1]]) {
+      let ok = true; for (let k = 0; k < w.length; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr >= n || cc >= n || z[rr * n + cc] !== w[k]) { ok = false; break; } }
+      if (ok) return { w, a: r * n + c, b: (r + dr * (w.length - 1)) * n + c + dc * (w.length - 1) };
+    }
+    return null;
+  });
+  await d1[0].s.click(`#gitter button[data-z="${lage.a}"]`);
+  await d1[0].s.click(`#gitter button[data-z="${lage.b}"]`);
+  await d1[1].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('partner'), lage.a, { timeout: 5000 });
+  pruefe(true, 'gefundenes Wort „' + lage.w + '“ leuchtet beim Partner orange');
+  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_6_gitter.png') });
+
+  console.log('\n== Bonus: Skalen-Sprint');
+  const s = d1[1].s;
+  await s.reload();
+  await s.waitForSelector('#zurueck, #b2', { timeout: 5000 });
+  if (await s.$('#zurueck')) await s.click('#zurueck');
+  await s.waitForSelector('#b2');
+  await s.click('#b2'); await s.click('#los');
+  const karten = await s.evaluate(() => W6.sprint.karten.map((k) => [k.person, k.richtig]));
+  for (let i = 0; i < 8; i++) {
+    await s.waitForSelector('.person');
+    const person = await s.textContent('.person');
+    const k = karten.find((x) => person.includes(x[0].split(',')[0]));
+    await s.click(`.skalen button[data-s="${k[1]}"]`);
+    await warte(1500);
+  }
+  await s.waitForSelector('.stufen');
+  await s.screenshot({ path: path.join(ERG, 'w6_7_kuss.png') });
+  for (let f = 0; f < 2; f++) {
+    const werte = await s.evaluate((f) => W6.sprint.kuss.faelle[f].werte, f);
+    for (let m = 0; m < 5; m++) await s.click(`.stufen button[data-m="${m}"][data-p="${werte[m]}"]`);
+    const summe = werte.reduce((a, b) => a + b, 0);
+    await s.click(`[data-e="${summe >= 4 ? 'ja' : 'nein'}"]`);
+    await s.click('#pruefen');
+    await s.click('#weiter');
+  }
+  await s.waitForSelector('.platz');
+  const pkt = Number((await s.textContent('.platz')).replace(/\D/g, ''));
+  pruefe(pkt >= 8 * 100 + 2 * 150, 'Sprint fehlerfrei: ' + pkt + ' Punkte');
+  await warte(1500);
+  await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_2.png') });
+  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Zieleinlauf zeigt das Duett');
+  pruefe((await beamer.textContent('#sprint')).includes(String(pkt)), 'Beamer: Sprint-Bestenliste');
+
+  console.log('\n== Ohne Netz');
+  const ctx = await browser.newContext(MOBIL);
+  const o = await ctx.newPage();
+  o.on('pageerror', (e) => konsole.push('ohne Netz: ' + e.message));
+  await o.route('**/api/duett**', (r) => r.abort());
+  await o.goto(BASIS + 'duett.html');
+  await o.fill('#vor', 'Mia'); await o.fill('#nach', 'Test'); await o.check('input[value=k1]'); await o.click('#los');
+  await o.waitForSelector('.fallkarte', { timeout: 10000 });
+  pruefe((await o.textContent('.fallkarte .buchstabe')).trim() === 'B' && !(await o.isHidden('#netz')), 'ohne Netz: Fall nach Vorname (Mia → M → Fall B) und Hinweis sichtbar', await o.textContent('.fallkarte .buchstabe'));
+  await o.click('#fertig');
+  for (let i = 0; i < 3; i++) { await o.click('.antwort[data-i="0"]'); await o.click('#weiter'); }
+  await o.waitForSelector('#gefunden');
+  await o.click('#gefunden');
+  await o.waitForSelector('.haken, h2');
+  pruefe((await o.textContent('h2')).includes('Hören Sie zu') || (await o.textContent('h2')).includes('Sie erklären'), 'ohne Netz: Duett selbst gesucht → Erklären');
+
+  pruefe(konsole.length === 0, 'keine JavaScript-Fehler', konsole);
+} catch (e) {
+  fehler++; console.log('  ✗ Abbruch: ' + e.message.split('\n')[0]);
+  for (const h of handys) await h.s.screenshot({ path: path.join(ERG, 'w6_fehler_' + h.vor + '.png') }).catch(() => {});
+  if (konsole.length) console.log(konsole);
+} finally {
+  await browser.close();
+  server.close();
+}
+console.log(`\n${zahl - fehler} von ${zahl} Prüfungen bestanden.`);
+process.exit(fehler ? 1 : 0);

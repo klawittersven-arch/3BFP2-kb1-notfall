@@ -1,0 +1,455 @@
+/* KB I · Woche 6 (Frakturen Teil 2) – „Duett-Rennen“: digitales Lerntempoduett.
+ *
+ * Reine Logik ohne Cloudflare-Abhängigkeiten (wird im Worker UND in den Tests benutzt).
+ * Ein Raum = eine Klasse an einem Tag (z. B. „k2-2027-01-11“). Die Lehrkraft muss nichts starten:
+ * Der Raum entsteht beim ersten Handy und wird nach LEBENSDAUER_MS automatisch gelöscht.
+ *
+ * Ablauf je Person:  arbeitet → (Fertig-Check am Handy) → wartet → duett
+ * Ablauf je Duett:   treffen → erklaeren1 → erklaeren2 → papier → quiz → ziel   (danach Bonus)
+ *
+ * Zuteilung (automatisch bei jeder Abfrage):
+ *   - Die wartende Person, die am längsten wartet, bekommt die nächste wartende Person mit dem ANDEREN Fall.
+ *   - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet – oder nach GLEICH_MS Wartezeit.
+ *   - Allein übrig und niemand arbeitet mehr: nach TRIO_MS ins jüngste Duett (Trio), sonst Solo.
+ *   - Wartende Handys, die sich länger als AKTIV_MS nicht gemeldet haben, werden übersprungen (Handy aus, Bildschirm gesperrt).
+ *   - Wer noch arbeitet, zählt als „arbeitet noch“, auch mit gesperrtem Handy (bis ARBEITET_MS ohne Meldung).
+ */
+
+export const LEBENSDAUER_MS = 14 * 3600 * 1000;
+export const AKTIV_MS = 45 * 1000;
+export const GLEICH_MS = 150 * 1000;
+export const TRIO_MS = 100 * 1000;
+export const PARTNER_WEG_MS = 60 * 1000;
+// Wer noch am Papier arbeitet, hat das Handy oft gesperrt – zählt trotzdem als „arbeitet noch“, solange er sich
+// in dieser Zeit irgendwann gemeldet hat. Nach TRIO_SPAET_MS bildet der Server trotzdem ein Trio/Solo.
+export const ARBEITET_MS = 25 * 60 * 1000;
+export const TRIO_SPAET_MS = 5 * 60 * 1000;
+export const STRAFE_S = 30;
+export const GITTER_S = 180;
+export const MAX_PERSONEN = 60;
+
+export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'papier', 'quiz', 'ziel'];
+
+// Erkennungszeichen der Duette (Tier + Farbe, gut unterscheidbar)
+export const ZEICHEN = [
+  { emoji: '🦊', tier: 'Fuchs', farbe: '#F28C28' },
+  { emoji: '🐬', tier: 'Delfin', farbe: '#2E86DE' },
+  { emoji: '🐸', tier: 'Frosch', farbe: '#27AE60' },
+  { emoji: '🦄', tier: 'Einhorn', farbe: '#D35DB3' },
+  { emoji: '🐝', tier: 'Biene', farbe: '#F1C40F' },
+  { emoji: '🐙', tier: 'Krake', farbe: '#8E44AD' },
+  { emoji: '🦁', tier: 'Löwe', farbe: '#C0752B' },
+  { emoji: '🐧', tier: 'Pinguin', farbe: '#34495E' },
+  { emoji: '🦩', tier: 'Flamingo', farbe: '#FF6F91' },
+  { emoji: '🐢', tier: 'Schildkröte', farbe: '#16A085' },
+  { emoji: '🦉', tier: 'Eule', farbe: '#7F5539' },
+  { emoji: '🐞', tier: 'Marienkäfer', farbe: '#E74C3C' },
+  { emoji: '🐳', tier: 'Wal', farbe: '#1ABC9C' },
+  { emoji: '🦒', tier: 'Giraffe', farbe: '#D4A017' },
+  { emoji: '🦔', tier: 'Igel', farbe: '#95A5A6' },
+  { emoji: '🐼', tier: 'Panda', farbe: '#2C3E50' },
+  { emoji: '🦜', tier: 'Papagei', farbe: '#2ECC71' },
+  { emoji: '🐨', tier: 'Koala', farbe: '#7F8C8D' },
+  { emoji: '🦋', tier: 'Schmetterling', farbe: '#3498DB' },
+  { emoji: '🐿️', tier: 'Eichhörnchen', farbe: '#A0522D' },
+  { emoji: '🦈', tier: 'Hai', farbe: '#5D6D7E' },
+  { emoji: '🐴', tier: 'Pferd', farbe: '#935116' },
+  { emoji: '🦚', tier: 'Pfau', farbe: '#117A65' },
+  { emoji: '🐰', tier: 'Hase', farbe: '#AF7AC5' },
+  { emoji: '🐌', tier: 'Schnecke', farbe: '#B9770E' },
+  { emoji: '🦀', tier: 'Krebs', farbe: '#CB4335' },
+  { emoji: '🐘', tier: 'Elefant', farbe: '#566573' },
+  { emoji: '🦓', tier: 'Zebra', farbe: '#17202A' },
+  { emoji: '🐊', tier: 'Krokodil', farbe: '#1E8449' },
+  { emoji: '🦘', tier: 'Känguru', farbe: '#BA4A00' }
+];
+
+// Wörter im Wortgitter (Großbuchstaben, ohne Umlaute) – müssen zu docs/w6/inhalte.js passen
+export const WOERTER = ['GIPS', 'SCHIENE', 'NAGELBETT', 'KRIBBELN', 'TAUBHEIT', 'MOTORIK', 'SPEICHE', 'SCHLINGE', 'FINGER', 'DRUCK', 'HOCHLAGERN'];
+
+// Kennungen der Quizfragen (Ziel-Quiz) – müssen zu docs/w6/inhalte.js passen
+export const QUIZ_FRAGEN = ['za1', 'za2', 'za3', 'zb1', 'zb2', 'zb3', 'zg1', 'zg2'];
+export const SPRINT_MAX = 2000;
+
+export const KLASSEN = ['k1', 'k2', 'probe'];
+const ID_MUSTER = /^[a-z0-9]{8,64}$/;
+const NAME_MUSTER = /^[\p{L}][\p{L}' .-]{0,22}[\p{L}.]$/u;
+
+export function namePruefen(n) {
+  const name = String(n ?? '').trim().replace(/\s+/g, ' ');
+  return name.length >= 2 && name.length <= 24 && NAME_MUSTER.test(name) ? name : null;
+}
+
+export function idPruefen(id) {
+  const s = String(id ?? '');
+  return ID_MUSTER.test(s) ? s : null;
+}
+
+// Datum in Deutschland (Raum = Klasse + Tag)
+export function tagBerlin(ms) {
+  try {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  } catch (e) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+function zufallZahl(n) {
+  try {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % n;
+  } catch (e) {
+    return Math.floor(Math.random() * n);
+  }
+}
+
+export function leererRaum(jetzt) {
+  return { version: 1, angelegt: jetzt, personen: {}, duette: {}, zaehler: 0, zeichenNr: 0 };
+}
+
+const aktiv = (p, jetzt) => jetzt - p.gesehen < AKTIV_MS;
+
+function fallZuteilen(z) {
+  let a = 0; let b = 0;
+  for (const p of Object.values(z.personen)) { if (p.fall === 'A') a++; else b++; }
+  if (a < b) return 'A';
+  if (b < a) return 'B';
+  return zufallZahl(2) === 0 ? 'A' : 'B';
+}
+
+/* ---------- Aktionen (jede bekommt den Raum z und die Uhrzeit) ---------- */
+
+// wunsch: Fall, den das Handy schon ohne Netz bekommen hatte (nur für neue Personen)
+export function anmelden(z, id, name, jetzt, wunsch) {
+  let p = z.personen[id];
+  if (!p) {
+    if (Object.keys(z.personen).length >= MAX_PERSONEN) return { ok: false, grund: 'voll' };
+    p = { id, name, fall: wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
+    z.personen[id] = p;
+  } else {
+    p.name = name;
+    p.gesehen = jetzt;
+  }
+  return { ok: true };
+}
+
+export function fertig(z, id, jetzt) {
+  const p = z.personen[id];
+  if (!p) return { ok: false, grund: 'unbekannt' };
+  if (p.status === 'arbeitet') { p.status = 'wartet'; p.fertigAt = jetzt; }
+  return { ok: true };
+}
+
+// Versehentlich „fertig“ gedrückt (nur solange noch kein Duett gebildet ist)
+export function zurueck(z, id) {
+  const p = z.personen[id];
+  if (!p) return { ok: false, grund: 'unbekannt' };
+  if (p.status === 'wartet') { p.status = 'arbeitet'; p.fertigAt = 0; }
+  return { ok: true };
+}
+
+function neuesDuett(z, mitglieder, art, jetzt) {
+  z.zaehler += 1;
+  const zeichen = ZEICHEN[z.zeichenNr % ZEICHEN.length];
+  z.zeichenNr += 1;
+  const id = 'd' + z.zaehler;
+  const d = {
+    id, nr: z.zaehler, emoji: zeichen.emoji, tier: zeichen.tier, farbe: zeichen.farbe,
+    mitglieder: mitglieder.map((p) => p.id), art,
+    phase: art === 'solo' ? 'papier' : 'treffen', phaseAt: jetzt, angelegt: jetzt,
+    zielAt: 0, strafe: 0, seed: 1 + zufallZahl(2147483646),
+    gitter: { start: 0, gefunden: {}, punkte: 0 }
+  };
+  z.duette[id] = d;
+  for (const p of mitglieder) { p.status = 'duett'; p.duett = id; }
+  return d;
+}
+
+// Bildet neue Duette aus den Wartenden. Liefert die Liste der neuen Duett-Kennungen.
+export function paaren(z, jetzt) {
+  const neu = [];
+  const personen = Object.values(z.personen);
+  const wartend = () => personen.filter((p) => p.status === 'wartet' && aktiv(p, jetzt)).sort((a, b) => a.fertigAt - b.fertigAt);
+  const arbeitetNoch = (p) => p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS;
+  const arbeitendMitFall = (fall) => personen.some((p) => arbeitetNoch(p) && p.fall === fall);
+  const arbeitendIrgendwer = () => personen.some(arbeitetNoch);
+
+  for (let schutz = 0; schutz < 100; schutz++) {
+    const w = wartend();
+    if (!w.length) break;
+    const p = w[0];
+    const wartezeit = jetzt - p.fertigAt;
+    const andere = w.slice(1);
+    let partner = andere.find((q) => q.fall !== p.fall);
+    let art = 'ab';
+    if (!partner && andere.length && (!arbeitendMitFall(p.fall === 'A' ? 'B' : 'A') || wartezeit >= GLEICH_MS)) {
+      partner = andere[0];
+      art = 'gleich';
+    }
+    if (partner) {
+      neu.push(neuesDuett(z, [p, partner], art, jetzt).id);
+      continue;
+    }
+    // Allein übrig
+    if (!andere.length && ((!arbeitendIrgendwer() && wartezeit >= TRIO_MS) || wartezeit >= TRIO_SPAET_MS)) {
+      const ziel = Object.values(z.duette)
+        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2', 'papier'].includes(d.phase))
+        .sort((a, b) => b.angelegt - a.angelegt)[0];
+      if (ziel) {
+        ziel.mitglieder.push(p.id);
+        p.status = 'duett'; p.duett = ziel.id;
+        const faelle = new Set(ziel.mitglieder.map((m) => z.personen[m].fall));
+        ziel.art = faelle.size > 1 ? 'ab' : 'gleich';
+        ziel.trio = true;
+      } else {
+        neu.push(neuesDuett(z, [p], 'solo', jetzt).id);
+      }
+      continue;
+    }
+    break;   // weiter warten
+  }
+  return neu;
+}
+
+function naechstePhase(d) {
+  const i = PHASEN.indexOf(d.phase);
+  let n = PHASEN[Math.min(i + 1, PHASEN.length - 1)];
+  // Gleicher Fall: nur eine Erklär-Runde (Lösungen vergleichen)
+  if (n === 'erklaeren2' && d.art !== 'ab') n = 'papier';
+  return n;
+}
+
+// Ein Duett-Mitglied tippt „Weiter“. „von“ = Phase, die das Handy gerade zeigt (verhindert Doppelklicks).
+export function weiter(z, id, von, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  if (d.phase === von && ['treffen', 'erklaeren1', 'erklaeren2', 'papier'].includes(von)) {
+    d.phase = naechstePhase(d);
+    d.phaseAt = jetzt;
+  }
+  return { ok: true };
+}
+
+// Partner kommt nicht: Duett in der Phase „treffen“ auflösen, wenn die anderen sich nicht mehr melden.
+export function partnerFehlt(z, id, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  const weg = d.mitglieder.filter((m) => m !== id && jetzt - z.personen[m].gesehen >= PARTNER_WEG_MS);
+  if (!weg.length) return { ok: false, grund: 'partner-da' };
+  if (d.phase === 'treffen' || d.phase === 'erklaeren1') {
+    for (const m of weg) {
+      const q = z.personen[m];
+      q.status = 'wartet'; q.duett = null;
+      d.mitglieder = d.mitglieder.filter((x) => x !== m);
+    }
+    if (d.mitglieder.length < 2) {
+      p.status = 'wartet'; p.duett = null;   // fertigAt bleibt → steht vorne in der Warteschlange
+      delete z.duette[d.id];
+    }
+  }
+  return { ok: true };
+}
+
+function zielPruefen(z, d, jetzt) {
+  if (d.phase !== 'quiz') return;
+  const mit = d.mitglieder.map((m) => z.personen[m]);
+  const fertige = mit.filter((q) => q.quiz.fertig);
+  const offen = mit.filter((q) => !q.quiz.fertig);
+  const alleFertig = !offen.length || (fertige.length && offen.every((q) => jetzt - q.gesehen >= PARTNER_WEG_MS));
+  if (!alleFertig) return;
+  d.phase = 'ziel';
+  d.phaseAt = jetzt;
+  d.zielAt = Math.max(...fertige.map((q) => q.quiz.fertig));
+  let falsch = 0;
+  for (const q of fertige) falsch += Object.values(q.quiz.antworten).filter((r) => !r).length;
+  d.strafe = falsch * STRAFE_S;
+}
+
+// Antwort im Ziel-Quiz. Nur die erste Antwort je Frage zählt.
+export function antwort(z, id, frage, richtig, gesamt, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  if (d.phase !== 'quiz') return { ok: true };
+  if (!QUIZ_FRAGEN.includes(frage)) return { ok: false, grund: 'ungueltig' };
+  const n = Number(gesamt);
+  if (!Number.isInteger(n) || n < 1 || n > QUIZ_FRAGEN.length) return { ok: false, grund: 'ungueltig' };
+  if (!(frage in p.quiz.antworten)) p.quiz.antworten[frage] = !!richtig;
+  if (!p.quiz.fertig && Object.keys(p.quiz.antworten).length >= n) p.quiz.fertig = jetzt;
+  zielPruefen(z, d, jetzt);
+  return { ok: true };
+}
+
+export function gitterStart(z, id, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d || d.phase !== 'ziel') return { ok: false, grund: 'kein-duett' };
+  if (!d.gitter.start) d.gitter.start = jetzt;
+  return { ok: true };
+}
+
+export function gitterWort(z, id, wort, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d || d.phase !== 'ziel' || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
+  const w = String(wort || '').toUpperCase();
+  if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
+  const rest = d.gitter.start + (GITTER_S + 3) * 1000 - jetzt;
+  if (rest < 0) return { ok: true, vorbei: true };
+  if (!d.gitter.gefunden[w]) {
+    d.gitter.gefunden[w] = p.name;
+    let punkte = 0;
+    for (const x of Object.keys(d.gitter.gefunden)) punkte += x.length;
+    if (Object.keys(d.gitter.gefunden).length === WOERTER.length) {
+      d.gitter.alleAt = jetzt;
+      punkte += Math.max(0, Math.round((d.gitter.start + GITTER_S * 1000 - jetzt) / 1000));
+    }
+    d.gitter.punkte = punkte;
+  }
+  return { ok: true };
+}
+
+export function sprint(z, id, punkte) {
+  const p = z.personen[id];
+  const n = Number(punkte);
+  if (!p || !Number.isInteger(n) || n < 0 || n > SPRINT_MAX) return { ok: false, grund: 'ungueltig' };
+  p.sprint = Math.max(p.sprint || 0, n);
+  return { ok: true };
+}
+
+/* ---------- Ansichten ---------- */
+
+function zielZeit(d) { return d.zielAt + d.strafe * 1000; }
+
+export function rangliste(z) {
+  return Object.values(z.duette).filter((d) => d.phase === 'ziel').sort((a, b) => zielZeit(a) - zielZeit(b) || a.nr - b.nr);
+}
+
+function sprintSumme(z, d) {
+  return d.mitglieder.reduce((s, m) => s + ((z.personen[m] && z.personen[m].sprint) || 0), 0);
+}
+
+function statistik(z, jetzt) {
+  const s = { arbeiten: 0, warten: 0, duette: 0, imZiel: 0, personen: 0 };
+  for (const p of Object.values(z.personen)) {
+    s.personen++;
+    if (p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS) s.arbeiten++;
+    if (p.status === 'wartet') s.warten++;
+  }
+  for (const d of Object.values(z.duette)) { s.duette++; if (d.phase === 'ziel') s.imZiel++; }
+  return s;
+}
+
+export function handyAnsicht(z, id, jetzt) {
+  const p = z.personen[id];
+  if (!p) return { ok: false, grund: 'unbekannt' };
+  const aus = {
+    ok: true, jetzt,
+    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0 },
+    statistik: statistik(z, jetzt)
+  };
+  const d = p.duett ? z.duette[p.duett] : null;
+  if (d) {
+    const liste = rangliste(z);
+    const platz = liste.findIndex((x) => x.id === d.id);
+    aus.duett = {
+      id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio,
+      phase: d.phase, phaseSeit: jetzt - d.phaseAt, seed: d.seed,
+      mitglieder: d.mitglieder.map((m) => {
+        const q = z.personen[m];
+        return { name: q.name, fall: q.fall, ich: m === id, aktiv: aktiv(q, jetzt), quizFertig: !!q.quiz.fertig, sprint: q.sprint || 0 };
+      }),
+      platz: platz >= 0 ? platz + 1 : 0, imZiel: liste.length,
+      strafe: d.strafe, zielZeit: d.zielAt ? zielZeit(d) : 0,
+      gitter: {
+        start: d.gitter.start, gefunden: d.gitter.gefunden, punkte: d.gitter.punkte,
+        rest: d.gitter.start ? Math.max(0, d.gitter.start + GITTER_S * 1000 - jetzt) : GITTER_S * 1000
+      },
+      sprintSumme: sprintSumme(z, d)
+    };
+    if (d.phase === 'ziel') {
+      const g = Object.values(z.duette).filter((x) => x.gitter.punkte > 0).sort((a, b) => b.gitter.punkte - a.gitter.punkte);
+      const s = Object.values(z.duette).map((x) => ({ id: x.id, summe: sprintSumme(z, x) })).filter((x) => x.summe > 0).sort((a, b) => b.summe - a.summe);
+      aus.duett.gitterPlatz = g.findIndex((x) => x.id === d.id) + 1;
+      aus.duett.sprintPlatz = s.findIndex((x) => x.id === d.id) + 1;
+    }
+  }
+  return aus;
+}
+
+export function beamerAnsicht(z, jetzt) {
+  const personen = Object.values(z.personen).map((p) => ({
+    name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett,
+    wartetSeit: p.status === 'wartet' ? jetzt - p.fertigAt : 0
+  }));
+  const duette = Object.values(z.duette).map((d) => ({
+    id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, phase: d.phase,
+    namen: d.mitglieder.map((m) => z.personen[m].name),
+    zielAt: d.zielAt, strafe: d.strafe, gitter: d.gitter.punkte, gitterAlle: !!d.gitter.alleAt, sprint: sprintSumme(z, d)
+  }));
+  const liste = rangliste(z).map((d) => d.id);
+  return { ok: true, jetzt, angelegt: z.angelegt, personen, duette, rangliste: liste, statistik: statistik(z, jetzt) };
+}
+
+/* ---------- Eine Anfrage vom Handy ausführen (Raum z wird verändert) ---------- */
+export function ausfuehren(z, d, jetzt) {
+  const id = idPruefen(d.geraeteId);
+  if (!id) return { ok: false, grund: 'ungueltig' };
+  let erg = { ok: true };
+  const p = z.personen[id];
+  if (d.aktion === 'anmelden') {
+    const name = namePruefen(d.name);
+    if (!name) return { ok: false, grund: 'ungueltig' };
+    erg = anmelden(z, id, name, jetzt, d.fall);
+  } else if (!p) {
+    return { ok: false, grund: 'unbekannt' };
+  } else {
+    p.gesehen = jetzt;
+    switch (d.aktion) {
+      case 'stand': break;
+      case 'fertig': erg = fertig(z, id, jetzt); break;
+      case 'zurueck': erg = zurueck(z, id); break;
+      case 'weiter': erg = weiter(z, id, String(d.von || ''), jetzt); break;
+      case 'partnerFehlt': erg = partnerFehlt(z, id, jetzt); break;
+      case 'antwort': erg = antwort(z, id, String(d.frage || ''), d.richtig === true, d.gesamt, jetzt); break;
+      case 'gitterStart': erg = gitterStart(z, id, jetzt); break;
+      case 'wort': erg = gitterWort(z, id, d.wort, jetzt); break;
+      case 'sprint': erg = sprint(z, id, d.punkte); break;
+      default: return { ok: false, grund: 'ungueltig' };
+    }
+  }
+  if (!erg.ok) return erg;
+  paaren(z, jetzt);
+  // Ziel auch prüfen, wenn ein Partner verschwunden ist
+  const q = z.personen[id];
+  if (q && q.duett && z.duette[q.duett]) zielPruefen(z, z.duette[q.duett], jetzt);
+  return handyAnsicht(z, id, jetzt);
+}
+
+/* ---------- HTTP-Weg (Worker und Test-Server benutzen dieselbe Funktion) ----------
+ *   POST /api/duett          { klasse, geraeteId, aktion, … }   → Handy-Ansicht
+ *   GET  /api/duett/beamer?klasse=k2                         → Beamer-Ansicht (ohne Kennwort, nur lesen)
+ * holeRaum(schluessel) liefert ein Objekt mit aktion(d) und beamer() (Durable Object bzw. Test-Speicher). */
+export async function duettWeg(request, url, holeRaum, json) {
+  const weg = url.pathname.replace(/\/+$/, '');
+  const jetzt = Date.now();
+  if (weg === '/api/duett/beamer' && request.method === 'GET') {
+    const klasse = url.searchParams.get('klasse') || '';
+    if (!KLASSEN.includes(klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
+    return json(await holeRaum(klasse + '-' + tagBerlin(jetzt)).beamer());
+  }
+  if (weg === '/api/duett' && request.method === 'POST') {
+    let d = null;
+    try {
+      const text = await request.text();
+      if (text.length <= 2000) d = JSON.parse(text);
+    } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
+    const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).aktion(d);
+    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : 400));
+  }
+  return json({ ok: false, grund: 'nicht-gefunden' }, 404);
+}

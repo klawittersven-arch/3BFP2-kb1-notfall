@@ -1,0 +1,838 @@
+/* KB I · Woche 6 – Duett-Rennen (Handy).
+ * Ablauf: Anmelden → Fall A/B → (Papier) → Fertig-Check → Warten → Duett: treffen → erklären → Seite 2 → Ziel-Quiz → Ziel → Bonus.
+ * Die Lehrkraft muss nichts starten: Der Raum (Klasse + Tag) entsteht beim ersten Handy auf dem Server.
+ * Ohne Netz läuft alles auf dem Handy weiter (Partner selbst suchen, keine Rangliste).
+ * Alle Texte stehen in inhalte.js, alle Einstellungen in config.js. */
+(function () {
+  'use strict';
+
+  var C = window.W6_CONFIG || {};
+  var T = window.W6;
+  var SERVER = String(C.WORKER_URL || '').replace(/\/+$/, '');
+  var NAME = 'kb2-notfall-name', KLASSE = 'kb2-notfall-klasse', GERAET = 'kb2-notfall-geraet';
+  var SITZ = 'kb1-w6-';
+  var params = new URLSearchParams(window.location.search);
+  var PROBE = params.get('probe') === '1';
+  var KLASSEN = C.KLASSEN || [{ kuerzel: 'k1', name: '3BFP2/1' }, { kuerzel: 'k2', name: '3BFP2/2' }];
+  var SCHNELL = 1000 * (C.ABFRAGE_SCHNELL_SEKUNDEN || 2.5);
+  var LANGSAM = 1000 * (C.ABFRAGE_LANGSAM_SEKUNDEN || 8);
+  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'papier', 'quiz', 'ziel'];
+
+  var $inhalt = document.getElementById('inhalt');
+  var $netz = document.getElementById('netz');
+  var $wer = document.getElementById('wer');
+
+  /* ---------- Hilfen ---------- */
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function fmt(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+  function lokalLesen(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lokalSchreiben(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* egal */ } }
+  function sitzLesen(k, standard) { try { var s = window.sessionStorage.getItem(SITZ + k); return s ? JSON.parse(s) : standard; } catch (e) { return standard; } }
+  function sitzSchreiben(k, v) { try { window.sessionStorage.setItem(SITZ + k, JSON.stringify(v)); } catch (e) { /* egal */ } }
+  function mischen(a) { var b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+  function streu(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function klasseName(k) { for (var i = 0; i < KLASSEN.length; i++) if (KLASSEN[i].kuerzel === k) return KLASSEN[i].name; return null; }
+  function el(id) { return document.getElementById(id); }
+  function zeigen(html) { $inhalt.innerHTML = html; window.scrollTo(0, 0); }
+  function vibrieren(m) { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) { /* egal */ } }
+  function anderer(f) { return f === 'A' ? 'B' : 'A'; }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+  function geraetId() {
+    var g = lokalLesen(GERAET);
+    if (g && /^[a-f0-9]{16,64}$/.test(g)) return g;
+    var b = new Uint8Array(16);
+    try { window.crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    g = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    lokalSchreiben(GERAET, g);
+    return g;
+  }
+
+  // „Lena Kraus“ / „Lena K“ → „Lena K.“
+  function normalisiereName(vor, nach) {
+    var v = String(vor || '').replace(/\s+/g, ' ').trim();
+    var n = String(nach || '').replace(/[^\p{L}]/gu, '');
+    if (!v || !n) return null;
+    var name = v.charAt(0).toUpperCase() + v.slice(1) + ' ' + n.charAt(0).toUpperCase() + '.';
+    if (name.length > 24 || !/^\p{L}[\p{L}' -]*\p{L} \p{L}\.$/u.test(name)) return null;
+    var flach = name.toLowerCase().replace(/[^\p{L}]/gu, '');
+    var sperr = (C.SPERRWOERTER || []).some(function (w) { return flach.indexOf(w) >= 0; });
+    return sperr ? null : name;
+  }
+  function gespeicherterName() {
+    var n = lokalLesen(NAME);
+    if (!n) return null;
+    var m = String(n).trim().match(/^(.+) (\S)[^ ]*$/);
+    return m ? normalisiereName(m[1], m[2]) : null;
+  }
+
+  /* ---------- Zustand ---------- */
+  var geraet = geraetId();
+  var name = gespeicherterName();
+  var klasse = PROBE ? 'probe' : lokalLesen(KLASSE);
+  if (!PROBE && !klasseName(klasse)) klasse = null;
+  var srv = null;            // letzte Antwort des Servers (bzw. lokaler Zustand ohne Netz)
+  var versatz = 0;           // Serverzeit − Handyzeit
+  var ohneNetz = false;
+  var ausstehend = [];       // Aktionen, die noch nicht beim Server angekommen sind
+  var timer = null;
+  var ui = sitzLesen('ui', { modus: null });
+  var signatur = '';
+  var gezeigtesDuett = sitzLesen('vibriert', '');
+  var fehlversuche = 0;
+
+  function uiSpeichern() { sitzSchreiben('ui', ui); }
+
+  /* ---------- Server ---------- */
+  function senden(d) {
+    if (!SERVER) return Promise.reject(new Error('kein Server'));
+    var daten = { klasse: klasse, geraeteId: geraet };
+    for (var k in d) daten[k] = d[k];
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var abbruch = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
+    return fetch(SERVER + '/api/duett', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten), signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(abbruch);
+      return r.json().then(function (j) { j.__status = r.status; return j; });
+    }, function (e) { clearTimeout(abbruch); throw e; });
+  }
+
+  function uebernehmen(j) {
+    if (!j || !j.ok) return false;
+    if (j.jetzt) versatz = j.jetzt - Date.now();
+    srv = j;
+    netzAnzeige('');
+    fehlversuche = 0;
+    return true;
+  }
+
+  function netzAnzeige(text) {
+    if (!text) { $netz.hidden = true; return; }
+    $netz.hidden = false;
+    $netz.innerHTML = text;
+  }
+
+  function anmeldenServer() {
+    var wunsch = sitzLesen('fallOhneNetz', null);
+    return senden({ aktion: 'anmelden', name: name, fall: wunsch || undefined });
+  }
+
+  function verbinden() {
+    zeigen('<p class="laden">Verbinde …</p>');
+    if (!SERVER) { ohneNetzStarten(); return; }
+    var versuch = 0;
+    (function los() {
+      anmeldenServer().then(function (j) {
+        if (j.__status === 400) { zeigeAnmeldung('Bitte prüfen Sie Ihren Namen (nur Buchstaben).'); return; }
+        if (!uebernehmen(j)) throw new Error('Antwort');
+        ohneNetz = false;
+        sitzSchreiben('fallOhneNetz', null);
+        zeichnen(true);
+        planen();
+      }).catch(function () {
+        versuch++;
+        if (versuch < 3) setTimeout(los, 1500);
+        else ohneNetzStarten();
+      });
+    })();
+  }
+
+  function abfragen() {
+    timer = null;
+    if (ohneNetz || !srv) return;
+    var kette = Promise.resolve();
+    var liste = ausstehend.slice();
+    liste.forEach(function (a) {
+      kette = kette.then(function () { return senden(a).then(function (j) { if (j.ok || j.__status === 400) ausstehend.shift(); uebernehmen(j); }); });
+    });
+    kette.then(function () { return senden({ aktion: 'stand' }); }).then(function (j) {
+      if (j.__status === 404) return anmeldenServer().then(uebernehmen);   // neuer Tag / Raum gelöscht → neu anmelden
+      uebernehmen(j);
+    }).then(function () {
+      zeichnen(false);
+    }).catch(function () {
+      fehlversuche++;
+      if (fehlversuche >= 2) netzAnzeige('📶 Die Verbindung ist schwach. Ihr Handy versucht es weiter – bitte diese Seite offen lassen.');
+    }).then(planen);
+  }
+
+  function schnellNoetig() {
+    if (!srv || !srv.ich) return false;
+    if (srv.ich.status === 'wartet') return true;
+    if (srv.duett && srv.duett.phase !== 'ziel') return true;
+    if (ui.modus === 'gitter') return true;
+    return false;
+  }
+
+  function planen() {
+    if (ohneNetz) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(abfragen, schnellNoetig() ? SCHNELL : LANGSAM);
+  }
+
+  function aktion(d) {
+    if (ohneNetz) { lokalAktion(d); zeichnen(true); return; }
+    senden(d).then(function (j) {
+      if (j.__status === 404) { ausstehend.push(d); return anmeldenServer().then(uebernehmen); }
+      uebernehmen(j);
+    }).catch(function () {
+      ausstehend.push(d);
+      netzAnzeige('📶 Gerade keine Verbindung – Ihre Eingabe wird gleich gesendet.');
+    }).then(function () { zeichnen(true); planen(); });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !ohneNetz && srv) { if (timer) clearTimeout(timer); abfragen(); }
+  });
+
+  /* ---------- Ohne Netz: alles lokal ---------- */
+  function ohneNetzStarten() {
+    ohneNetz = true;
+    var gespeichert = sitzLesen('lokal', null);
+    if (gespeichert && gespeichert.ich && gespeichert.ich.name === name) srv = gespeichert;
+    else {
+      var erster = (name || 'A').charAt(0).toUpperCase();
+      var fall = erster >= 'A' && erster <= 'L' ? 'A' : 'B';
+      srv = { ok: true, lokal: true, ich: { name: name, fall: fall, status: 'arbeitet', quiz: { antworten: {}, fertig: 0 }, sprint: 0 }, statistik: null };
+    }
+    sitzSchreiben('fallOhneNetz', srv.ich.fall);
+    netzAnzeige('📵 Ohne Verbindung: Ihr Handy arbeitet allein (keine Rangliste). Ihren Fall bestimmt Ihr Vorname (' + esc(T.ohneNetzRegel) + ').');
+    lokalSpeichern();
+    zeichnen(true);
+  }
+  function lokalSpeichern() { sitzSchreiben('lokal', srv); }
+  function lokalAktion(d) {
+    var ich = srv.ich;
+    var du = srv.duett;
+    var jetzt = Date.now();
+    if (d.aktion === 'fertig' && ich.status === 'arbeitet') ich.status = 'wartet';
+    else if (d.aktion === 'zurueck' && ich.status === 'wartet') ich.status = 'arbeitet';
+    else if (d.aktion === 'lokalDuett') {
+      ich.status = 'duett';
+      srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', phase: 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
+        mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Duett', fall: anderer(ich.fall), ich: false, aktiv: true }],
+        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, gefunden: {}, punkte: 0, rest: T.wortgitter.sekunden * 1000 }, sprintSumme: 0 };
+    } else if (d.aktion === 'weiter' && du && du.phase === d.von) {
+      du.phase = PHASEN[PHASEN.indexOf(du.phase) + 1];
+    } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
+      if (!(d.frage in ich.quiz.antworten)) ich.quiz.antworten[d.frage] = d.richtig;
+      if (Object.keys(ich.quiz.antworten).length >= d.gesamt) {
+        du.phase = 'ziel';
+        du.strafe = Object.keys(ich.quiz.antworten).filter(function (k) { return !ich.quiz.antworten[k]; }).length * T.strafeSekunden;
+      }
+    } else if (d.aktion === 'gitterStart' && du && !du.gitter.start) du.gitter.start = jetzt;
+    else if (d.aktion === 'wort' && du && du.gitter.start) {
+      if (!du.gitter.gefunden[d.wort] && jetzt < du.gitter.start + T.wortgitter.sekunden * 1000) {
+        du.gitter.gefunden[d.wort] = ich.name;
+        var p = 0; Object.keys(du.gitter.gefunden).forEach(function (w) { p += w.length; });
+        if (Object.keys(du.gitter.gefunden).length === T.wortgitter.woerter.length) p += Math.round((du.gitter.start + T.wortgitter.sekunden * 1000 - jetzt) / 1000);
+        du.gitter.punkte = p;
+      }
+    } else if (d.aktion === 'sprint') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.sprintSumme = ich.sprint; }
+    if (du && du.gitter) du.gitter.rest = du.gitter.start ? Math.max(0, du.gitter.start + T.wortgitter.sekunden * 1000 - jetzt) : T.wortgitter.sekunden * 1000;
+    lokalSpeichern();
+  }
+
+  /* ---------- Zeichnen ---------- */
+  function zeichnen(erzwingen) {
+    if (!srv || !srv.ich) return;
+    if (name) { $wer.hidden = false; $wer.textContent = name + (klasseName(klasse) ? ' · ' + klasseName(klasse) : (PROBE ? ' · Probe' : '')); }
+    var d = srv.duett;
+    if (ui.modus === 'gitter' && d && d.phase === 'ziel') { gitterAktualisieren(erzwingen); return; }
+    if (ui.modus === 'sprint') { if (erzwingen && !sprint.laeuft && !sprint.ende) sprintZeigen(); return; }
+    if (ui.modus === 'check' && srv.ich.status === 'arbeitet') { if (erzwingen || signatur.indexOf('check') !== 0) checkZeigen(); signatur = 'check'; return; }
+    if (ui.modus && !(ui.modus === 'check' && srv.ich.status === 'arbeitet')) { ui.modus = null; uiSpeichern(); }
+
+    var sig = JSON.stringify([
+      srv.ich.status, srv.ich.fall, srv.statistik,
+      d ? [d.id, d.phase, d.art, d.mitglieder, d.platz, d.imZiel, d.strafe, d.gitter && d.gitter.punkte, d.sprintSumme, d.gitterPlatz, d.sprintPlatz, d.phaseSeit > 60000] : null,
+      srv.ich.quiz && srv.ich.quiz.fertig
+    ]);
+    if (!erzwingen && sig === signatur) return;
+    // Während einer offenen Quizfrage nicht neu zeichnen (sonst springt die Frage)
+    if (!erzwingen && quiz.offen && d && d.phase === 'quiz') return;
+    signatur = sig;
+
+    if (srv.ich.status === 'arbeitet') return arbeitenZeigen();
+    if (srv.ich.status === 'wartet') return wartenZeigen();
+    if (!d) return arbeitenZeigen();
+    if (d.id !== gezeigtesDuett) { gezeigtesDuett = d.id; sitzSchreiben('vibriert', d.id); vibrieren([200, 100, 200, 100, 300]); }
+    if (d.phase === 'treffen') return treffenZeigen(d);
+    if (d.phase === 'erklaeren1' || d.phase === 'erklaeren2') return erklaerenZeigen(d);
+    if (d.phase === 'papier') return papierZeigen(d);
+    if (d.phase === 'quiz') return quizZeigen(d);
+    return zielZeigen(d);
+  }
+
+  /* ---------- Anmeldung ---------- */
+  function zeigeAnmeldung(fehler) {
+    var kl = PROBE ? '<p class="hinweis">Probe-Modus: eigener Raum „Probe“ (zählt nicht für die Klassen).</p>' :
+      '<label>Ihre Klasse</label><div class="klassen">' + KLASSEN.map(function (k) {
+        return '<label><input type="radio" name="klasse" value="' + esc(k.kuerzel) + '"' + (klasse === k.kuerzel ? ' checked' : '') + '>' + esc(k.name) + '</label>';
+      }).join('') + '</div>';
+    zeigen(
+      '<h2>Anmelden</h2>' +
+      '<p>Ihr Handy sucht Ihnen gleich eine Duett-Partnerin oder einen Duett-Partner. Dafür braucht es Ihren Namen.</p>' +
+      '<label for="vor">Vorname</label><input type="text" id="vor" autocomplete="given-name" maxlength="20">' +
+      '<label for="nach">Nachname (der erste Buchstabe reicht)</label><input type="text" id="nach" autocomplete="family-name" maxlength="20">' +
+      kl +
+      (fehler ? '<p class="fehler">' + esc(fehler) + '</p>' : '') +
+      '<button class="knopf knopf-gross" id="los">Los geht’s</button>' +
+      '<p class="datenschutz">Gespeichert werden nur Vorname, erster Buchstabe des Nachnamens, Klasse und Ihr Fortschritt. Alles wird am selben Tag automatisch gelöscht.</p>'
+    );
+    el('los').onclick = function () {
+      var n = normalisiereName(el('vor').value, el('nach').value);
+      var gewaehlt = PROBE ? 'probe' : (document.querySelector('input[name=klasse]:checked') || {}).value;
+      if (!n) { zeigeAnmeldung('Bitte Vorname und Nachname (Anfangsbuchstabe) eingeben – nur Buchstaben.'); return; }
+      if (!gewaehlt) { zeigeAnmeldung('Bitte wählen Sie Ihre Klasse.'); return; }
+      name = n; klasse = gewaehlt;
+      lokalSchreiben(NAME, n);
+      if (!PROBE) lokalSchreiben(KLASSE, gewaehlt);
+      verbinden();
+    };
+  }
+
+  /* ---------- Allein arbeiten ---------- */
+  function zahlenHtml(s, art) {
+    if (!s) return '';
+    if (art === 'warten') return '<div class="zahlen"><div class="zahl"><b>' + s.warten + '</b><span>warten</span></div><div class="zahl"><b>' + s.arbeiten + '</b><span>arbeiten noch</span></div><div class="zahl"><b>' + s.duette + '</b><span>Duette</span></div></div>';
+    return '<div class="zahlen"><div class="zahl"><b>' + s.arbeiten + '</b><span>arbeiten</span></div><div class="zahl"><b>' + (s.warten + Math.max(0, s.personen - s.arbeiten - s.warten)) + '</b><span>sind fertig</span></div></div>';
+  }
+  function fallkarte(f) {
+    var F = T.faelle[f];
+    return '<div class="karte fallkarte" style="background:' + F.farbe + '"><div class="buchstabe">' + f + '</div><div class="name">' + esc(F.kurz) + '</div><div class="ort">' + esc(F.ort) + '</div></div>';
+  }
+  function arbeitenZeigen() {
+    var f = srv.ich.fall;
+    zeigen(
+      '<h2>Ihr Fall</h2>' + fallkarte(f) +
+      '<p>' + fmt(T.faelle[f].auftrag) + '</p>' +
+      '<p class="hinweis">Arbeiten Sie <b>allein</b>. Ihr Handy darf jetzt in die Tasche. Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten.</p>' +
+      zahlenHtml(srv.statistik) +
+      '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>'
+    );
+    el('fertig').onclick = function () { ui = { modus: 'check', nr: sitzLesen('checkNr', 0) }; uiSpeichern(); zeichnen(true); };
+  }
+
+  /* ---------- Fertig-Check ---------- */
+  var check = { reihenfolge: null, gesperrt: false };
+  function checkZeigen() {
+    var fragen = T.fertigCheck[srv.ich.fall];
+    var nr = ui.nr || 0;
+    if (nr >= fragen.length) {
+      sitzSchreiben('checkNr', 0);
+      ui = { modus: null }; uiSpeichern();
+      aktion({ aktion: 'fertig' });
+      return;
+    }
+    var q = fragen[nr];
+    check.reihenfolge = mischen(q.antworten.map(function (a, i) { return i; }));
+    zeigen(
+      '<h2>Fertig-Check</h2>' +
+      '<p class="klein">Drei kurze Fragen zu Ihrem Fall. Erst wenn alle stimmen, sucht Ihr Handy Ihr Duett.</p>' +
+      '<div class="punkte-zeile"><span>Frage ' + (nr + 1) + ' von ' + fragen.length + '</span><span>' + esc(T.faelle[srv.ich.fall].kurz) + '</span></div>' +
+      '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +
+      '<p class="frage">' + fmt(q.frage) + '</p>' +
+      check.reihenfolge.map(function (i) { return '<button class="antwort" data-i="' + i + '">' + fmt(q.antworten[i]) + '</button>'; }).join('') +
+      '<div id="rueck"></div>' +
+      '<button class="link-knopf" id="zurueck">← zurück zum Papier</button>'
+    );
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (b) {
+      b.onclick = function () {
+        if (check.gesperrt) return;
+        var i = Number(b.getAttribute('data-i'));
+        var alle = $inhalt.querySelectorAll('.antwort');
+        Array.prototype.forEach.call(alle, function (x) { x.disabled = true; });
+        if (i === q.richtig) {
+          b.classList.add('richtig');
+          el('rueck').innerHTML = '<div class="rueck gut">✔ Richtig! ' + fmt(q.erklaerung) + '</div><button class="knopf" id="weiter">Weiter</button>';
+          el('weiter').onclick = function () { ui.nr = nr + 1; sitzSchreiben('checkNr', ui.nr); uiSpeichern(); checkZeigen(); };
+        } else {
+          b.classList.add('falsch');
+          check.gesperrt = true;
+          el('rueck').innerHTML = '<div class="rueck schlecht">✘ Noch nicht. ' + fmt(q.erklaerung) + '<br><span class="klein">Schauen Sie noch einmal auf Ihr AB.</span></div><button class="knopf knopf-zweit" id="nochmal" disabled>Noch einmal (5)</button>';
+          var rest = 5;
+          var t = setInterval(function () {
+            rest--;
+            var n = el('nochmal');
+            if (!n) { clearInterval(t); check.gesperrt = false; return; }
+            if (rest <= 0) { clearInterval(t); check.gesperrt = false; n.disabled = false; n.textContent = 'Noch einmal'; n.onclick = checkZeigen; }
+            else n.textContent = 'Noch einmal (' + rest + ')';
+          }, 1000);
+        }
+      };
+    });
+    el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+  }
+
+  /* ---------- Warten ---------- */
+  function wartenZeigen() {
+    if (srv.lokal) {
+      zeigen(
+        '<div class="haltestelle">🚏</div><h2 class="mitte">Super, Sie sind fertig!</h2>' +
+        '<p>Ohne Verbindung sucht Ihr Handy nicht selbst. <b>Stehen Sie auf</b> und suchen Sie jemanden, der <b>Fall ' + anderer(srv.ich.fall) + '</b> bearbeitet hat und auch fertig ist. Setzen Sie sich zusammen.</p>' +
+        '<button class="knopf knopf-gross" id="gefunden">Wir sitzen zusammen ✔</button>' +
+        '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>'
+      );
+      el('gefunden').onclick = function () { aktion({ aktion: 'lokalDuett' }); };
+      el('zurueck').onclick = function () { aktion({ aktion: 'zurueck' }); };
+      return;
+    }
+    zeigen(
+      '<div class="haltestelle">🚏</div><h2 class="mitte">Super, Sie sind fertig!</h2>' +
+      '<p>Ihr Handy sucht jetzt Ihr Duett – am besten jemanden mit dem anderen Fall. <b>Lassen Sie diese Seite offen.</b></p>' +
+      zahlenHtml(srv.statistik, 'warten') +
+      '<p class="hinweis">Solange Sie warten: Lesen Sie schon <b>Fall ' + anderer(srv.ich.fall) + '</b> (' + esc(T.faelle[anderer(srv.ich.fall)].ort) + ').</p>' +
+      '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>'
+    );
+    el('zurueck').onclick = function () { aktion({ aktion: 'zurueck' }); };
+  }
+
+  /* ---------- Duett ---------- */
+  function andere(d) { return d.mitglieder.filter(function (m) { return !m.ich; }); }
+  function partnerText(d) {
+    var a = andere(d);
+    if (!a.length) return 'allein';
+    return a.map(function (m) { return m.name; }).join(' und ');
+  }
+  function duettKopf(d) {
+    var i = PHASEN.indexOf(d.phase);
+    return '<div class="duettkopf" style="background:' + d.farbe + '"><span class="mini">' + d.emoji + '</span><span>Duett ' + esc(d.tier) + ' · mit ' + esc(partnerText(d)) + '</span></div>' +
+      '<div class="schritte" aria-hidden="true">' + PHASEN.slice(0, 5).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>';
+  }
+
+  function treffenZeigen(d) {
+    var a = andere(d);
+    var weg = a.some(function (m) { return !m.aktiv; });
+    zeigen(
+      '<div class="duettkarte puls" style="background:' + d.farbe + '">' +
+      '<div class="tier">' + d.emoji + '</div><div class="tiername">Duett ' + esc(d.tier) + '</div>' +
+      a.map(function (m) { return '<div class="partner">' + esc(m.name) + '</div><div class="partnerfall">' + esc(T.faelle[m.fall].kurz) + '</div>'; }).join('') +
+      '</div>' +
+      '<p><b>Stehen Sie auf und setzen Sie sich zusammen.</b> Halten Sie Ihr Handy hoch – Sie haben ' + (d.mitglieder.length > 2 ? 'alle' : 'beide') + ' ' + d.emoji + '.</p>' +
+      (d.art === 'gleich' ? '<p class="hinweis">Sie haben beide denselben Fall – es war niemand mit dem anderen Fall frei. Kein Problem!</p>' : '') +
+      '<button class="knopf knopf-gross" id="weiter">Wir sitzen zusammen ✔</button>' +
+      (weg && d.phaseSeit > 60000 ? '<button class="link-knopf" id="fehlt">Mein Partner / meine Partnerin kommt nicht</button>' : '')
+    );
+    el('weiter').onclick = function () { aktion({ aktion: 'weiter', von: 'treffen' }); };
+    if (el('fehlt')) el('fehlt').onclick = function () { aktion({ aktion: 'partnerFehlt' }); };
+  }
+
+  function erklaerenZeigen(d) {
+    var ich = srv.ich;
+    var fallJetzt = d.phase === 'erklaeren1' ? 'A' : 'B';
+    var html = duettKopf(d);
+    var hakenSchluessel = 'haken-' + d.id + '-' + d.phase;
+    var haken = sitzLesen(hakenSchluessel, []);
+    var liste, gate = false, knopfText;
+    if (d.art !== 'ab') {
+      // Gleicher Fall: Lösungen vergleichen, dann den anderen Fall zusammen lesen
+      var f = ich.fall;
+      html += '<h2>Lösungen vergleichen</h2><p>Sie haben beide <b>' + esc(T.faelle[f].kurz) + '</b>. Vergleichen Sie Ihre Lösungen. Haken Sie ab, was bei Ihnen beiden stimmt:</p>';
+      liste = T.faelle[f].checkliste;
+      html += hakenHtml(liste, haken);
+      html += '<h3>Dann zusammen lesen: ' + esc(T.faelle[anderer(f)].kurz) + '</h3><div class="karte">' + fmt(T.faelle[anderer(f)].zusammenfassung) + '</div>' +
+        '<p class="klein">Lesen Sie diesen Fall auf Seite 1 (' + esc(T.faelle[anderer(f)].ort) + '). Besprechen Sie kurz: Was ist hier normal, was ist ein Alarmzeichen?</p>';
+      gate = true; knopfText = 'Weiter zu Seite 2';
+    } else if (ich.fall === fallJetzt) {
+      html += '<h2>Sie erklären jetzt: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
+        '<p>Ihr Duett hört zu und hakt am Handy ab, was Sie erklärt haben. Nutzen Sie Ihr AB.</p>' +
+        '<div class="karte"><b>Diese Fragen beantworten Sie:</b><ul class="leitfragen">' + T.faelle[fallJetzt].leitfragen.map(function (x) { return '<li>' + fmt(x) + '</li>'; }).join('') + '</ul></div>' +
+        '<p class="klein">Ihr Duett tippt auf „weiter“, wenn alles abgehakt ist.</p>';
+      knopfText = null;
+    } else {
+      html += '<h2>Hören Sie zu: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
+        '<p>Ihr Duett erklärt Ihnen den Fall. <b>Haken Sie ab</b>, was erklärt wurde. Fehlt etwas? <b>Fragen Sie nach!</b></p>';
+      liste = T.faelle[fallJetzt].checkliste;
+      html += hakenHtml(liste, haken);
+      gate = true; knopfText = d.phase === 'erklaeren1' && d.art === 'ab' ? 'Alles abgehakt – jetzt erkläre ich' : 'Alles abgehakt – weiter zu Seite 2';
+    }
+    if (knopfText) html += '<button class="knopf knopf-gross" id="weiter">' + esc(knopfText) + '</button><p class="klein" id="fehlend"></p>';
+    else html += '<button class="link-knopf" id="weiter2">Mein Duett hat kein Handy – ich tippe selbst weiter</button>';
+    zeigen(html);
+    function pruefen() {
+      var n = liste ? liste.length : 0;
+      var ok = !gate || haken.length >= n;
+      var w = el('weiter');
+      if (w) w.disabled = !ok;
+      if (el('fehlend')) el('fehlend').textContent = ok ? '' : 'Noch ' + (n - haken.length) + ' Punkt(e) offen.';
+    }
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.haken input'), function (cb) {
+      cb.onchange = function () {
+        var i = Number(cb.getAttribute('data-i'));
+        if (cb.checked && haken.indexOf(i) < 0) haken.push(i);
+        if (!cb.checked) haken = haken.filter(function (x) { return x !== i; });
+        cb.parentNode.classList.toggle('an', cb.checked);
+        sitzSchreiben(hakenSchluessel, haken);
+        pruefen();
+      };
+    });
+    pruefen();
+    if (el('weiter')) el('weiter').onclick = function () { aktion({ aktion: 'weiter', von: d.phase }); };
+    if (el('weiter2')) el('weiter2').onclick = function () { aktion({ aktion: 'weiter', von: d.phase }); };
+  }
+  function hakenHtml(liste, haken) {
+    return liste.map(function (x, i) {
+      var an = haken.indexOf(i) >= 0;
+      return '<label class="haken' + (an ? ' an' : '') + '"><input type="checkbox" data-i="' + i + '"' + (an ? ' checked' : '') + '><span>' + fmt(x) + '</span></label>';
+    }).join('');
+  }
+
+  function papierZeigen(d) {
+    zeigen(
+      duettKopf(d) +
+      '<h2>Seite 2 – zusammen</h2>' +
+      (d.art === 'solo' ? '<p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter. Lesen Sie zuerst den anderen Fall auf Seite 1.</p>' : '') +
+      '<div class="karte"><ol class="leitfragen"><li><b>D1 – Venn-Diagramm:</b> Lesen Sie die Aussagen und schreiben Sie die Nummern in das richtige Feld.</li><li><b>D2 – Gipspass für Mia:</b> Schreiben Sie so, dass ein Kind mit 7 Jahren es versteht.</li></ol></div>' +
+      '<p class="klein">Jede Person schreibt auf ihr eigenes AB.</p>' +
+      '<button class="knopf knopf-gross" id="weiter">Wir sind fertig → Ziel-Quiz 🏁</button><div id="sicher"></div>'
+    );
+    el('weiter').onclick = function () {
+      el('sicher').innerHTML = '<p class="hinweis">Sind wirklich alle mit D1 und D2 fertig? Danach geht es ins Ziel-Quiz.</p><button class="knopf" id="ja">Ja, ins Ziel-Quiz</button>';
+      el('ja').onclick = function () { aktion({ aktion: 'weiter', von: 'papier' }); };
+    };
+  }
+
+  /* ---------- Ziel-Quiz ---------- */
+  var quiz = { offen: false };
+  function quizFragen() {
+    var f = srv.ich.fall;
+    var g = T.zielQuiz.gips[streu(name || 'x') % T.zielQuiz.gips.length];
+    return (f === 'A' ? T.zielQuiz.fallB : T.zielQuiz.fallA).concat([g]);
+  }
+  function quizZeigen(d) {
+    var fragen = quizFragen();
+    var antworten = (srv.ich.quiz && srv.ich.quiz.antworten) || {};
+    var lokal = sitzLesen('quiz', {});
+    var offen = fragen.filter(function (q) { return !(q.id in antworten) && !(q.id in lokal); });
+    if (!offen.length) {
+      quiz.offen = false;
+      var a = andere(d);
+      zeigen(duettKopf(d) + '<div class="ziel"><div class="flagge">⏳</div><h2>Sie sind fertig!</h2></div>' +
+        '<p>Gleich ist Ihr Duett im Ziel. Warten auf:</p><div class="karte">' +
+        a.map(function (m) { return (m.quizFertig ? '✔ ' : '… ') + esc(m.name) + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join('<br>') + '</div>');
+      return;
+    }
+    var q = offen[0];
+    var nr = fragen.indexOf(q);
+    var reihenfolge = mischen(q.antworten.map(function (x, i) { return i; }));
+    quiz.offen = true;
+    zeigen(
+      duettKopf(d) +
+      '<h2>Ziel-Quiz 🏁</h2>' +
+      '<p class="klein">Fragen zum Fall Ihres Duetts. Jede falsche Antwort: +' + T.strafeSekunden + ' Sekunden.</p>' +
+      '<div class="punkte-zeile"><span>Frage ' + (nr + 1) + ' von ' + fragen.length + '</span></div>' +
+      '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +
+      '<p class="frage">' + fmt(q.frage) + '</p>' +
+      reihenfolge.map(function (i) { return '<button class="antwort" data-i="' + i + '">' + fmt(q.antworten[i]) + '</button>'; }).join('') +
+      '<div id="rueck"></div>'
+    );
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (b) {
+      b.onclick = function () {
+        var i = Number(b.getAttribute('data-i'));
+        var richtig = i === q.richtig;
+        Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (x) {
+          x.disabled = true;
+          if (Number(x.getAttribute('data-i')) === q.richtig) x.classList.add('richtig');
+        });
+        if (!richtig) b.classList.add('falsch');
+        lokal[q.id] = richtig; sitzSchreiben('quiz', lokal);
+        el('rueck').innerHTML = richtig ? '<div class="rueck gut">✔ Richtig!</div>' :
+          '<div class="rueck schlecht">✘ +' + T.strafeSekunden + ' Sekunden. ' + fmt(q.erklaerung) + '</div><button class="knopf" id="weiter" disabled>Weiter</button>';
+        var senden2 = function () { quiz.offen = false; aktion({ aktion: 'antwort', frage: q.id, richtig: richtig, gesamt: fragen.length }); };
+        if (richtig) setTimeout(senden2, 900);
+        else setTimeout(function () { var w = el('weiter'); if (w) { w.disabled = false; w.onclick = senden2; } }, 3000);
+      };
+    });
+  }
+
+  /* ---------- Ziel ---------- */
+  function zielZeigen(d) {
+    var lokal = !!srv.lokal;
+    zeigen(
+      '<div class="ziel"><div class="flagge">🏁</div><h2>Im Ziel!</h2>' +
+      (lokal ? '' : '<div class="platz">Platz ' + d.platz + '</div><p class="klein">von bisher ' + d.imZiel + ' Duett' + (d.imZiel === 1 ? '' : 'en') + ' im Ziel</p>') +
+      (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
+      '</div>' +
+      '<h3>Bonus für die Schnellen (freiwillig)</h3>' +
+      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">3 Minuten, zusammen auf zwei Handys · ' +
+        (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
+      '<button class="bonuskarte" id="b2"><b>⚡ Level 2: ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Duett · ' +
+        (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
+      '<p class="klein">Mitglieder: ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>'
+    );
+    el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
+    el('b2').onclick = function () { ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen(); };
+  }
+
+  /* ---------- Bonus 1: Wortgitter (beide Handys sehen dasselbe Gitter: Zufall aus dem Duett-Startwert) ---------- */
+  function zufallVon(seed) {
+    var a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  var gitterCache = null;
+  function gitterBauen(seed) {
+    if (gitterCache && gitterCache.seed === seed) return gitterCache;
+    var n = T.wortgitter.groesse;
+    var richtungen = [[0, 1], [1, 0], [1, 1]];
+    var woerter = T.wortgitter.woerter.slice().sort(function (a, b) { return b.length - a.length || (a < b ? -1 : 1); });
+    for (var runde = 0; runde < 30; runde++) {
+      var rnd = zufallVon(seed + runde * 7919);
+      var feld = []; for (var r = 0; r < n; r++) { feld.push([]); for (var c = 0; c < n; c++) feld[r].push(''); }
+      var lagen = {};
+      var ok = woerter.every(function (w) {
+        for (var v = 0; v < 400; v++) {
+          var dir = richtungen[Math.floor(rnd() * richtungen.length)];
+          var r0 = Math.floor(rnd() * n), c0 = Math.floor(rnd() * n);
+          var r1 = r0 + dir[0] * (w.length - 1), c1 = c0 + dir[1] * (w.length - 1);
+          if (r1 >= n || c1 >= n) continue;
+          var passt = true;
+          for (var k = 0; k < w.length; k++) { var x = feld[r0 + dir[0] * k][c0 + dir[1] * k]; if (x && x !== w[k]) { passt = false; break; } }
+          if (!passt) continue;
+          var zellen = [];
+          for (k = 0; k < w.length; k++) { feld[r0 + dir[0] * k][c0 + dir[1] * k] = w[k]; zellen.push((r0 + dir[0] * k) * n + (c0 + dir[1] * k)); }
+          lagen[w] = zellen;
+          return true;
+        }
+        return false;
+      });
+      if (!ok) continue;
+      var abc = 'AAABCDEEEEFGHIIIKLLMNNNOPRRSSSTTTUUVWZ';
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (!feld[r][c]) feld[r][c] = abc.charAt(Math.floor(rnd() * abc.length));
+      gitterCache = { seed: seed, n: n, feld: feld, lagen: lagen };
+      return gitterCache;
+    }
+    return null;
+  }
+  var gitterUi = { start: null, gebaut: false, lokalGefunden: {}, uhr: null, fuerStart: 0 };
+  function gitterAktualisieren(erzwingen) {
+    var d = srv.duett;
+    if (!d || d.phase !== 'ziel') { ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
+    var g = gitterBauen(d.seed);
+    var gefunden = {};
+    var k;
+    for (k in d.gitter.gefunden) gefunden[k] = d.gitter.gefunden[k];
+    for (k in gitterUi.lokalGefunden) if (!gefunden[k]) gefunden[k] = gitterUi.lokalGefunden[k];
+    var start = d.gitter.start ? d.gitter.start - versatz : 0;   // in Handyzeit
+    var ende = start ? start + T.wortgitter.sekunden * 1000 : 0;
+    var vorbei = start && Date.now() >= ende;
+    var alle = Object.keys(gefunden).length === T.wortgitter.woerter.length;
+
+    if (!start || vorbei || alle) {
+      if (gitterUi.uhr) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; }
+      gitterUi.gebaut = false;
+      var sig = 'gitter-' + start + '-' + (vorbei || alle) + '-' + d.gitter.punkte;
+      if (!erzwingen && signatur === sig) return;
+      signatur = sig;
+      zeigen(
+        duettKopf(d) + '<h2>🔤 ' + esc(T.wortgitter.titel) + '</h2>' +
+        (!start ? '<p>' + fmt(T.wortgitter.anleitung) + '</p><button class="knopf knopf-gross" id="start">Start – 3 Minuten</button><p class="klein">Wenn eine Person startet, startet die Uhr für beide.</p>' :
+          '<div class="ziel"><div class="flagge">' + (alle ? '🏆' : '⏰') + '</div><h2>' + (alle ? 'Alle Wörter gefunden!' : 'Zeit um!') + '</h2><div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
+          (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' im Wortgitter-Duell</p>' : '') + '</div>' +
+          '<div class="wortliste">' + T.wortgitter.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('') + '</div>') +
+        '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>'
+      );
+      if (el('start')) el('start').onclick = function () { aktion({ aktion: 'gitterStart' }); };
+      el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+      return;
+    }
+    // Spiel läuft
+    if (!gitterUi.gebaut || gitterUi.fuerStart !== start || !el('gitter')) {
+      gitterUi.gebaut = true;
+      gitterUi.fuerStart = start;
+      gitterUi.start = null;
+      signatur = 'gitter-laeuft';
+      var zellenHtml = '';
+      for (var r = 0; r < g.n; r++) for (var c = 0; c < g.n; c++) zellenHtml += '<button data-z="' + (r * g.n + c) + '">' + g.feld[r][c] + '</button>';
+      zeigen(
+        duettKopf(d) +
+        '<div class="punkte-zeile"><span id="gpunkte"></span><span id="ganz"></span></div>' +
+        '<div class="uhr" id="guhr"></div>' +
+        '<div class="gitter" id="gitter" style="grid-template-columns:repeat(' + g.n + ',1fr)">' + zellenHtml + '</div>' +
+        '<div class="wortliste" id="gliste"></div>' +
+        '<p class="klein">Ersten und letzten Buchstaben antippen. <span style="background:#BFDCF5">blau</span> = Sie, <span style="background:#F9D2B8">orange</span> = Ihr Duett.</p>' +
+        '<button class="link-knopf" id="zurueck">← zurück zum Ziel (die Uhr läuft weiter)</button>'
+      );
+      el('zurueck').onclick = function () { if (gitterUi.uhr) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; } gitterUi.gebaut = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+      Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b) { b.onclick = function () { gitterTippen(Number(b.getAttribute('data-z'))); }; });
+      if (gitterUi.uhr) clearInterval(gitterUi.uhr);
+      gitterUi.uhr = setInterval(function () {
+        var rest = ende - Date.now();
+        var u = el('guhr');
+        if (!u) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; return; }
+        u.textContent = '⏱ ' + mmss(rest);
+        u.classList.toggle('knapp', rest < 30000);
+        if (rest <= 0) { clearInterval(gitterUi.uhr); gitterUi.uhr = null; gitterAktualisieren(true); }
+      }, 250);
+    }
+    // Farben und Liste aktualisieren
+    var zellen = el('gitter').querySelectorAll('button');
+    var marke = {};
+    Object.keys(gefunden).forEach(function (w) {
+      var wer = gefunden[w] === name ? 'ich' : 'partner';
+      (g.lagen[w] || []).forEach(function (z) { marke[z] = marke[z] && marke[z] !== wer ? 'beide' : wer; });
+    });
+    Array.prototype.forEach.call(zellen, function (b, i) {
+      b.classList.remove('ich', 'partner', 'beide');
+      if (marke[i]) b.classList.add(marke[i]);
+      b.classList.toggle('start', gitterUi.start === i);
+    });
+    el('gliste').innerHTML = T.wortgitter.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
+    var p = 0; Object.keys(gefunden).forEach(function (w) { p += w.length; });
+    el('gpunkte').textContent = 'Punkte: ' + Math.max(p, d.gitter.punkte || 0);
+    el('ganz').textContent = Object.keys(gefunden).length + ' von ' + T.wortgitter.woerter.length + ' Wörtern';
+  }
+  function gitterTippen(z) {
+    var d = srv.duett; var g = gitterBauen(d.seed);
+    if (gitterUi.start === null) { gitterUi.start = z; gitterAktualisieren(false); return; }
+    var a = gitterUi.start; gitterUi.start = null;
+    var treffer = null;
+    Object.keys(g.lagen).forEach(function (w) {
+      var l = g.lagen[w];
+      if ((l[0] === a && l[l.length - 1] === z) || (l[0] === z && l[l.length - 1] === a)) treffer = w;
+    });
+    if (treffer && !d.gitter.gefunden[treffer] && !gitterUi.lokalGefunden[treffer]) {
+      gitterUi.lokalGefunden[treffer] = name;
+      vibrieren(60);
+      aktion({ aktion: 'wort', wort: treffer });
+    } else if (!treffer) {
+      var b = el('gitter').querySelector('[data-z="' + z + '"]');
+      if (b) { b.classList.add('wackeln'); setTimeout(function () { b.classList.remove('wackeln'); }, 350); }
+    }
+    gitterAktualisieren(false);
+  }
+
+  /* ---------- Bonus 2: Skalen-Sprint (allein, Punkte fürs Duett) ---------- */
+  var sprint = { laeuft: false, ende: false };
+  function sprintZeigen() {
+    var S = T.sprint;
+    var d = srv.duett;
+    zeigen(
+      (d ? duettKopf(d) : '') + '<h2>⚡ ' + esc(S.titel) + '</h2><p>' + fmt(S.anleitung) + '</p>' +
+      '<div class="karte klein">' + S.skalen.map(function (s) { return '<b>' + esc(s.text) + ':</b> ' + esc(s.info); }).join('<br>') + '</div>' +
+      (srv.ich.sprint ? '<p class="klein">Ihr bester Wert bisher: ' + srv.ich.sprint + ' Punkte.</p>' : '') +
+      '<button class="knopf knopf-gross" id="los">Los!</button><button class="knopf knopf-zweit" id="zurueck">← zurück</button>'
+    );
+    el('los').onclick = sprintStarten;
+    el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+  }
+  function sprintStarten() {
+    sprint = { laeuft: true, ende: false, karten: mischen(T.sprint.karten), nr: 0, punkte: 0, richtig: 0, kussNr: 0 };
+    sprintKarte();
+  }
+  function sprintKarte() {
+    var S = T.sprint;
+    if (sprint.nr >= sprint.karten.length) { kussZeigen(); return; }
+    var k = sprint.karten[sprint.nr];
+    var t0 = Date.now();
+    zeigen(
+      '<div class="punkte-zeile"><span>Karte ' + (sprint.nr + 1) + ' von ' + sprint.karten.length + '</span><span>' + sprint.punkte + ' Punkte</span></div>' +
+      '<div class="balken"><span style="width:' + Math.round(100 * sprint.nr / sprint.karten.length) + '%"></span></div>' +
+      '<div class="person">' + fmt(k.person) + '</div>' +
+      '<div class="skalen">' + S.skalen.map(function (s) { return '<button data-s="' + s.id + '">' + esc(s.text) + '</button>'; }).join('') + '</div><div id="rueck"></div>'
+    );
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.skalen button'), function (b) {
+      b.onclick = function () {
+        var s = b.getAttribute('data-s');
+        var sek = (Date.now() - t0) / 1000;
+        Array.prototype.forEach.call($inhalt.querySelectorAll('.skalen button'), function (x) {
+          x.disabled = true;
+          if (x.getAttribute('data-s') === k.richtig) x.classList.add('richtig');
+        });
+        sprint.nr++;
+        if (s === k.richtig) {
+          var bonus = Math.max(0, Math.round(S.tempoBonusMax - 10 * sek));
+          sprint.punkte += S.punkteRichtig + bonus; sprint.richtig++;
+          el('rueck').innerHTML = '<div class="rueck gut">✔ +' + (S.punkteRichtig + bonus) + ' · ' + fmt(k.erklaerung) + '</div>';
+          setTimeout(sprintKarte, 1400);
+        } else {
+          b.classList.add('falsch');
+          el('rueck').innerHTML = '<div class="rueck schlecht">✘ ' + fmt(k.erklaerung) + '</div><button class="knopf" id="weiter" disabled>Weiter</button>';
+          setTimeout(function () { var w = el('weiter'); if (w) { w.disabled = false; w.onclick = sprintKarte; } }, 2500);
+        }
+      };
+    });
+  }
+  function kussZeigen() {
+    var K = T.sprint.kuss;
+    if (sprint.kussNr >= K.faelle.length) { sprintEnde(); return; }
+    var f = K.faelle[sprint.kussNr];
+    var wahl = [null, null, null, null, null];
+    var entscheidung = null;
+    zeigen(
+      '<div class="punkte-zeile"><span>KUSS-Rechner ' + (sprint.kussNr + 1) + ' von ' + K.faelle.length + '</span><span>' + sprint.punkte + ' Punkte</span></div>' +
+      '<div class="person">' + fmt(f.text) + '</div>' +
+      '<p class="klein">Tippen Sie je Merkmal die passende Stufe (0, 1 oder 2 Punkte).</p>' +
+      K.merkmale.map(function (m, i) {
+        return '<div class="kuss-zeile"><b>' + esc(m.name) + '</b><div class="stufen">' + m.stufen.map(function (s, p) {
+          return '<button data-m="' + i + '" data-p="' + p + '"><span class="pt">' + p + '</span>' + esc(s) + '</button>';
+        }).join('') + '</div></div>';
+      }).join('') +
+      '<p><b>Summe: <span id="summe">–</span></b></p>' +
+      '<p class="frage">Besteht Therapiebedarf (Schmerzmittel nach Anordnung)?</p>' +
+      '<div class="skalen"><button data-e="ja">Ja</button><button data-e="nein">Nein</button></div>' +
+      '<button class="knopf" id="pruefen" disabled>Prüfen</button><div id="rueck"></div>'
+    );
+    function aktualisieren() {
+      var voll = wahl.every(function (x) { return x !== null; });
+      el('summe').textContent = voll ? wahl.reduce(function (a, b) { return a + b; }, 0) : '–';
+      el('pruefen').disabled = !(voll && entscheidung);
+    }
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.stufen button'), function (b) {
+      b.onclick = function () {
+        var m = Number(b.getAttribute('data-m')); var p = Number(b.getAttribute('data-p'));
+        wahl[m] = p;
+        Array.prototype.forEach.call($inhalt.querySelectorAll('.stufen button[data-m="' + m + '"]'), function (x) { x.classList.toggle('an', x === b); });
+        aktualisieren();
+      };
+    });
+    Array.prototype.forEach.call($inhalt.querySelectorAll('[data-e]'), function (b) {
+      b.onclick = function () {
+        entscheidung = b.getAttribute('data-e');
+        Array.prototype.forEach.call($inhalt.querySelectorAll('[data-e]'), function (x) { x.classList.toggle('richtig', false); x.style.background = x === b ? '#EAF2F4' : ''; });
+        aktualisieren();
+      };
+    });
+    el('pruefen').onclick = function () {
+      var summe = f.werte.reduce(function (a, b) { return a + b; }, 0);
+      var gut = 0;
+      wahl.forEach(function (p, i) {
+        var richtig = p === f.werte[i];
+        if (richtig) gut++;
+        Array.prototype.forEach.call($inhalt.querySelectorAll('.stufen button[data-m="' + i + '"]'), function (x) {
+          x.disabled = true;
+          var xp = Number(x.getAttribute('data-p'));
+          if (xp === f.werte[i]) x.classList.add('richtig'); else if (xp === p) x.classList.add('falsch');
+        });
+      });
+      var soll = summe >= K.grenze ? 'ja' : 'nein';
+      var e = entscheidung === soll;
+      var pt = gut * K.punkteMerkmal + (e ? K.punkteEntscheidung : 0);
+      sprint.punkte += pt;
+      el('pruefen').disabled = true;
+      Array.prototype.forEach.call($inhalt.querySelectorAll('[data-e]'), function (x) { x.disabled = true; });
+      el('rueck').innerHTML = '<div class="rueck ' + (gut === 5 && e ? 'gut' : 'schlecht') + '">' + gut + ' von 5 Merkmalen richtig · Summe ' + summe +
+        ' → ' + (summe >= K.grenze ? '<b>Therapiebedarf</b> (ab ' + K.grenze + ' Punkten)' : '<b>kein Therapiebedarf</b> (unter ' + K.grenze + ' Punkten) – weiter beobachten') + ' · +' + pt + ' Punkte</div>' +
+        '<button class="knopf" id="weiter">Weiter</button>';
+      el('weiter').onclick = function () { sprint.kussNr++; kussZeigen(); };
+    };
+  }
+  function sprintEnde() {
+    sprint.laeuft = false;
+    sprint.ende = true;
+    aktion({ aktion: 'sprint', punkte: sprint.punkte });
+    zeigen(
+      '<div class="ziel"><div class="flagge">⚡</div><h2>Geschafft!</h2><div class="platz">' + sprint.punkte + ' Punkte</div>' +
+      '<p class="klein">' + sprint.richtig + ' von ' + sprint.karten.length + ' Skalen richtig. Ihr bester Wert zählt für Ihr Duett.</p></div>' +
+      '<button class="knopf" id="nochmal">Noch einmal</button><button class="knopf knopf-zweit" id="zurueck">← zurück zum Ziel</button>'
+    );
+    el('nochmal').onclick = sprintStarten;
+    el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+  }
+
+  /* ---------- Start ---------- */
+  if (PROBE) document.getElementById('kopfzeile').textContent = 'KB I · Duett-Rennen · Probe';
+  if (!name || !klasse) zeigeAnmeldung();
+  else verbinden();
+})();
