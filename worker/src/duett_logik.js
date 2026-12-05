@@ -28,7 +28,12 @@
  * Zuteilung (automatisch bei jeder Abfrage):
  *   - Die wartende Person, die am längsten wartet, bekommt die nächste wartende Person mit dem ANDEREN Fall.
  *   - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet – oder nach GLEICH_MS Wartezeit.
- *   - Allein übrig und niemand arbeitet mehr: nach TRIO_MS ins jüngste Duett (Trio), sonst Solo.
+ *   - Immer im 2er-Team: Solange noch jemand am Blatt arbeitet, wartet eine übrige Person auf ihren Partner
+ *     (kein Trio, kein Allein-Start nach Wartezeit).
+ *   - Erst wenn niemand mehr arbeitet (am Ende bleibt eine Person übrig): nach TRIO_MS als Nachzügler/in ins Team,
+ *     das am wenigsten weit ist (Trio). Das Team geht dafür zurück zum Code-Tausch, erklärt die Fälle; was die anderen
+ *     schon gelöst haben, bleibt gespeichert. War das Team schon am Etappenziel, bleiben Ankunftszeit und Punkte.
+ *   - Allein (Solo) nur, wenn es gar kein Team gibt, in das die Person kommen könnte.
  *   - Wartende Handys, die sich länger als AKTIV_MS nicht gemeldet haben, werden übersprungen (Handy aus, Bildschirm gesperrt).
  *   - Wer noch arbeitet, zählt als „arbeitet noch“, auch mit gesperrtem Handy (bis ARBEITET_MS ohne Meldung).
  */
@@ -42,9 +47,11 @@ export const PARTNER_WEG_MS = 60 * 1000;
 // nichts mehr gemeldet hat, geht das Team ohne seine Eingabe weiter (sonst müssen alle selbst fehlerfrei eintragen).
 export const VENN_WEG_MS = 8 * 60 * 1000;
 // Wer noch am Papier arbeitet, hat das Handy oft gesperrt – zählt trotzdem als „arbeitet noch“, solange er sich
-// in dieser Zeit irgendwann gemeldet hat. Nach TRIO_SPAET_MS bildet der Server trotzdem ein Trio/Solo.
+// in dieser Zeit irgendwann gemeldet hat. Solange jemand arbeitet, bekommt eine übrige Person kein Trio und startet nie allein.
 export const ARBEITET_MS = 25 * 60 * 1000;
-export const TRIO_SPAET_MS = 5 * 60 * 1000;
+// Wartende mit gesperrtem Handy werden bei der Zuteilung übersprungen. Hat sich so jemand in dieser Zeit gemeldet,
+// ist er/sie aber noch ein möglicher 2er-Partner – dann gibt es für eine übrige Person noch kein Trio.
+export const WARTET_NOCH_MS = 5 * 60 * 1000;
 // Punkte (siehe oben)
 export const FEHLER_PUNKTE = 5;
 export const ETAPPE_MIN = 40;
@@ -257,6 +264,7 @@ export function paaren(z, jetzt) {
   const arbeitetNoch = (p) => p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS;
   const arbeitendMitFall = (fall) => personen.some((p) => arbeitetNoch(p) && p.fall === fall);
   const arbeitendIrgendwer = () => personen.some(arbeitetNoch);
+  const wartetSonstNoch = (p) => personen.some((q) => q !== p && q.status === 'wartet' && jetzt - q.gesehen < WARTET_NOCH_MS);
 
   for (let schutz = 0; schutz < 100; schutz++) {
     const w = wartend();
@@ -274,26 +282,42 @@ export function paaren(z, jetzt) {
       neu.push(neuesDuett(z, [p, partner], art, jetzt).id);
       continue;
     }
-    // Allein übrig
-    if (!andere.length && ((!arbeitendIrgendwer() && wartezeit >= TRIO_MS) || wartezeit >= TRIO_SPAET_MS)) {
-      const ziel = Object.values(z.duette)
-        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren'].includes(d.phase))
-        .sort((a, b) => b.angelegt - a.angelegt)[0];
-      if (ziel) {
-        ziel.mitglieder.push(p.id);
-        codeVergeben(ziel, p.id);
-        p.status = 'duett'; p.duett = ziel.id;
-        const faelle = new Set(ziel.mitglieder.map((m) => z.personen[m].fall));
-        ziel.art = faelle.size > 1 ? 'ab' : 'gleich';
-        ziel.trio = true;
-      } else {
-        neu.push(neuesDuett(z, [p], 'solo', jetzt).id);
-      }
+    // Allein übrig: Solange noch jemand am Blatt arbeitet, wartet die Person auf ihren 2er-Partner.
+    // Erst am Ende (niemand arbeitet mehr) kommt sie nach TRIO_MS als Nachzügler/in in ein Team (Trio).
+    if (!andere.length && !arbeitendIrgendwer() && !wartetSonstNoch(p) && wartezeit >= TRIO_MS) {
+      const ziel = nachzueglerTeam(z);
+      if (ziel) nachzueglerAufnehmen(z, ziel, p, jetzt);
+      else neu.push(neuesDuett(z, [p], 'solo', jetzt).id);   // es gibt gar kein Team (z. B. nur eine Person im Raum)
       continue;
     }
     break;   // weiter warten
   }
   return neu;
+}
+
+// Team für eine übrige Person am Ende: zuerst ein Solo (wird zum Duett), dann das Team, das am wenigsten weit ist
+// (Code-Tausch vor Erklären vor Ziel-Quiz …), bei Gleichstand das jüngste. Nur Teams mit AB 1 und höchstens 2 Personen.
+function nachzueglerTeam(z) {
+  return Object.values(z.duette)
+    .filter((d) => PHASEN_AB1.includes(d.phase) && d.mitglieder.length < 3)
+    .sort((a, b) => a.mitglieder.length - b.mitglieder.length
+      || PHASEN_AB1.indexOf(a.phase) - PHASEN_AB1.indexOf(b.phase)
+      || b.angelegt - a.angelegt)[0] || null;
+}
+// Nachzügler/in ins Team: Das Team geht zurück zum Code-Tausch (so setzen sich alle zusammen). Wer den Code schon
+// getippt, erklärt, A1/B1 gelöst oder den Handeln-Check gemacht hat, muss das nicht noch einmal tun –
+// die Phasen laufen durch, sobald auch die neue Person so weit ist.
+function nachzueglerAufnehmen(z, d, p, jetzt) {
+  d.mitglieder.push(p.id);
+  for (const m of d.mitglieder) if (!d.codes || !d.codes[m]) codeVergeben(d, m);
+  if (!d.codeOk) d.codeOk = {};
+  p.status = 'duett'; p.duett = d.id;
+  const faelle = new Set(d.mitglieder.map((m) => z.personen[m].fall));
+  d.art = faelle.size > 1 ? 'ab' : 'gleich';
+  d.trio = d.mitglieder.length > 2;
+  d.nachzuegler = p.id;
+  d.vorNachzuegler = d.phase;
+  if (d.phase !== 'treffen') setzePhase(d, 'treffen', jetzt);
 }
 
 // Etappe 1: Die Teams erklären sich gegenseitig ihre Fälle. Jede Person tippt „Wir haben erklärt“ (von = 'erklaeren').
@@ -404,11 +428,15 @@ function vennFertig(z, d, jetzt) {
   const offen = d.mitglieder.filter((m) => !(v[m] && v[m].fertig));
   const alle = !offen.length || (fertige.length && offen.every((m) => jetzt - z.personen[m].gesehen >= VENN_WEG_MS));
   if (!alle) return;
-  if (!d.etappen) d.etappen = {};
-  d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
   if (!d.punkte) d.punkte = {};
-  d.vennFehler = fertige.reduce((x, m) => x + fehlversuche(v[m]), 0);
-  d.punkte.venn = etappenPunkte(d.vennFehler, fertige.length);
+  // Nachzügler/in: War das Team schon fertig, bleiben Zeit und Punkte
+  if (!d.punkte.venn) {
+    if (!d.etappen) d.etappen = {};
+    d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
+    d.vennFehler = fertige.reduce((x, m) => x + fehlversuche(v[m]), 0);
+    d.punkte.venn = etappenPunkte(d.vennFehler, fertige.length);
+  }
+  d.nachzuegler = null;
   setzePhase(d, 'ziel2', jetzt);
 }
 
@@ -431,18 +459,42 @@ export function partnerFehlt(z, id, jetzt) {
     ab2TeamPruefen(z, d, jetzt);
     return { ok: true };
   }
+  // Nachzügler/in kam in ein Team, das schon weiter war: Das Team bleibt in jedem Fall zusammen (Ergebnisse bleiben).
+  // Nur die neue Person kann wieder herausgenommen werden – dann macht das Team dort weiter, wo es war.
+  if (d.nachzuegler && ['quiz', 'check', 'ziel'].includes(d.vorNachzuegler) && (d.phase === 'treffen' || d.phase === 'erklaeren')) {
+    if (!weg.includes(d.nachzuegler)) return { ok: false, grund: 'partner-da' };
+    nachzueglerEntfernen(z, d, jetzt);
+    return { ok: true };
+  }
   if (d.phase === 'treffen' || d.phase === 'erklaeren') {
     for (const m of weg) {
       const q = z.personen[m];
       q.status = 'wartet'; q.duett = null;
       d.mitglieder = d.mitglieder.filter((x) => x !== m);
     }
+    if (d.nachzuegler && !d.mitglieder.includes(d.nachzuegler)) { d.nachzuegler = null; d.vorNachzuegler = null; }
     if (d.mitglieder.length < 2) {
       p.status = 'wartet'; p.duett = null;   // fertigAt bleibt → steht vorne in der Warteschlange
       delete z.duette[d.id];
+    } else {
+      d.trio = d.mitglieder.length > 2;
+      // Alle Übrigen haben den Code schon getippt → nicht im Code-Tausch hängen bleiben
+      if (d.phase === 'treffen' && d.mitglieder.every((m) => d.codeOk && d.codeOk[m])) setzePhase(d, 'erklaeren', jetzt);
     }
   }
   return { ok: true };
+}
+
+function nachzueglerEntfernen(z, d, jetzt) {
+  const q = z.personen[d.nachzuegler];
+  q.status = 'wartet'; q.duett = null;   // fertigAt bleibt → kommt am Ende wieder in ein Team
+  d.mitglieder = d.mitglieder.filter((x) => x !== d.nachzuegler);
+  const faelle = new Set(d.mitglieder.map((m) => z.personen[m].fall));
+  d.art = d.mitglieder.length < 2 ? 'solo' : (faelle.size > 1 ? 'ab' : 'gleich');
+  d.trio = d.mitglieder.length > 2;
+  const vorher = d.vorNachzuegler;
+  d.nachzuegler = null; d.vorNachzuegler = null;
+  setzePhase(d, vorher, jetzt);
 }
 
 function zielPruefen(z, d, jetzt) {
@@ -453,6 +505,8 @@ function zielPruefen(z, d, jetzt) {
   const alleFertig = !offen.length || (fertige.length && offen.every((q) => jetzt - q.gesehen >= PARTNER_WEG_MS));
   if (!alleFertig) return;
   setzePhase(d, 'ziel', jetzt);
+  d.nachzuegler = null; d.vorNachzuegler = null;   // Hinweis „neu im Team“ nur bis zum Etappenziel
+  if (d.zielAt) return;   // Nachzügler/in: Das Team war schon am Etappenziel – Ankunftszeit und Punkte bleiben
   d.zielAt = jetzt;
   const v = d.pruef || {};
   const pruefFehler = d.mitglieder.reduce((x, m) => x + fehlversuche(v[m]), 0);
@@ -612,22 +666,31 @@ export function ab2Pool(z, id, zurueck, jetzt) {
   return { ok: true };
 }
 
-// Zuteilung für AB 2 ohne Partner: immer zu zweit; wer allein übrig bleibt, kommt nach TRIO_MS
-// in das jüngste AB-2-Team (Trio) – oder arbeitet allein.
+// Zuteilung für AB 2 ohne Partner: immer zu zweit. Wer allein übrig bleibt, wartet, solange noch jemand ein Team sucht
+// (Code-Tausch oder Pool). Erst am Ende kommt die Person nach TRIO_MS als Dritte/r in ein AB-2-Team – zuerst in ein Solo,
+// dann in ein Team beim Venn-Diagramm, sonst in ein Team, das schon fertig ist (es macht das Venn-Diagramm mit ihr fertig,
+// Punkte bleiben). Allein nur, wenn es gar kein AB-2-Team gibt.
 export function paarenAb2(z, jetzt) {
-  const pool = () => Object.values(z.personen).filter((p) => p.status === 'ab2pool' && aktiv(p, jetzt)).sort((a, b) => a.poolAt - b.poolAt);
+  const alle = Object.values(z.personen);
+  const pool = () => alle.filter((p) => p.status === 'ab2pool' && aktiv(p, jetzt)).sort((a, b) => a.poolAt - b.poolAt);
+  const suchtNoch = (p) => alle.some((q) => q !== p && (q.status === 'ab2' || q.status === 'ab2pool') && jetzt - q.gesehen < WARTET_NOCH_MS);
   for (let schutz = 0; schutz < 100; schutz++) {
     const w = pool();
     if (w.length >= 2) { neuesDuett(z, [w[0], w[1]], 'ab2', jetzt, 'venn'); continue; }
-    if (w.length === 1 && jetzt - w[0].poolAt >= TRIO_MS) {
+    if (w.length === 1 && jetzt - w[0].poolAt >= TRIO_MS && !suchtNoch(w[0])) {
       const p = w[0];
       const ziel = Object.values(z.duette)
-        .filter((d) => d.ab === 2 && d.phase === 'venn' && d.mitglieder.length === 2)
-        .sort((a, b) => b.phaseAt - a.phaseAt)[0];
+        .filter((d) => AB2_PHASE(d) && d.mitglieder.length < 3)
+        .sort((a, b) => a.mitglieder.length - b.mitglieder.length
+          || PHASEN_AB2.indexOf(a.phase) - PHASEN_AB2.indexOf(b.phase)
+          || b.phaseAt - a.phaseAt)[0];
       if (ziel) {
         ziel.mitglieder.push(p.id);
         p.status = 'duett'; p.duett = ziel.id;
-        ziel.trio = true;
+        ziel.trio = ziel.mitglieder.length > 2;
+        if (ziel.art === 'solo') ziel.art = 'ab2';
+        ziel.nachzuegler = p.id;
+        if (ziel.phase !== 'venn') setzePhase(ziel, 'venn', jetzt);
       } else {
         neuesDuett(z, [p], 'solo', jetzt, 'venn');
       }
@@ -713,6 +776,10 @@ export function handyAnsicht(z, id, jetzt) {
       }),
       meinCode: (d.codes && d.codes[id]) || '',
       codeVon: d.mitglieder.length > 1 ? z.personen[codeZiel(d, id)].name : '',
+      // Wer muss MEINEN Code noch eintippen? (Nur dann zeigt das Handy den eigenen Code groß an.)
+      codeGesucht: d.mitglieder.filter((m) => m !== id && codeZiel(d, m) === id && !(d.codeOk && d.codeOk[m])).map((m) => z.personen[m].name),
+      nachzuegler: d.nachzuegler && d.nachzuegler !== id && z.personen[d.nachzuegler] ? z.personen[d.nachzuegler].name : '',
+      binNachzuegler: d.nachzuegler === id,
       pruef: (d.pruef && d.pruef[id]) || null,
       venn: (d.venn && d.venn[id]) || null,
       zielPlatz: zielPlatz >= 0 ? zielPlatz + 1 : 0, imZiel: einlauf.length,

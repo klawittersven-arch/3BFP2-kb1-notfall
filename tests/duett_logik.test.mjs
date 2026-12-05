@@ -238,6 +238,81 @@ pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'erklaeren', 'ganz
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'weiter', von: 'erklaeren' }, t);
 pruefe(Object.values(z4.duette)[0].phase === 'quiz', 'Solo: danach Etappe 2 (Ziel-Quiz)');
 
+console.log('\n== Immer im 2er-Team: kein Allein-Start, solange noch jemand arbeitet');
+{
+  const zk = L.leererRaum(t);
+  const tk = (i, aktion, x = {}) => L.ausfuehren(zk, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) tk(i, 'anmelden', { name: 'Vier ' + 'ABCD'[i] + '.' });
+  const fk = (i) => zk.personen[id(i)].fall;
+  const ak = [0, 1, 2, 3].filter((i) => fk(i) === 'A'), bk = [0, 1, 2, 3].filter((i) => fk(i) === 'B');
+  tk(ak[0], 'fertig'); tk(bk[0], 'fertig');
+  const rest = [0, 1, 2, 3].filter((i) => i !== ak[0] && i !== bk[0]);
+  tk(rest[0], 'fertig');   // rest[1] arbeitet noch
+  for (let k = 0; k < 12; k++) { t += 60 * 1000; tk(rest[0], 'stand'); tk(rest[1], 'stand'); }   // 12 Minuten warten
+  pruefe(zk.personen[id(rest[0])].status === 'wartet' && !zk.personen[id(rest[0])].duett,
+    'nach 12 Minuten allein fertig: weiter warten – kein Solo, kein Trio, solange noch jemand arbeitet', zk.personen[id(rest[0])].status);
+  tk(rest[1], 'fertig');
+  const dk = zk.duette[zk.personen[id(rest[0])].duett];
+  pruefe(dk && dk.mitglieder.length === 2 && dk.mitglieder.includes(id(rest[1])), 'die letzte Person kommt → 2er-Team');
+}
+
+console.log('\n== Am Ende eine Person übrig: Nachzügler/in ins Team (auch wenn es schon am Etappenziel ist)');
+{
+  const zn = L.leererRaum(t);
+  const tn = (i, aktion, x = {}) => L.ausfuehren(zn, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 3; i++) tn(i, 'anmelden', { name: 'Nach ' + 'ABC'[i] + '.' });
+  const fn = (i) => zn.personen[id(i)].fall;
+  const x = 0, y = [1, 2].find((i) => fn(i) !== fn(0)) ?? 1, letzte = [1, 2].find((i) => i !== y);
+  tn(x, 'fertig'); tn(y, 'fertig');
+  const dn = zn.duette[zn.personen[id(x)].duett];
+  tn(x, 'code', { code: dn.codes[id(y)] }); tn(y, 'code', { code: dn.codes[id(x)] });
+  tn(x, 'weiter', { von: 'erklaeren' }); tn(y, 'weiter', { von: 'erklaeren' });
+  tn(x, 'aufgaben', { platz: L.A1B1_LOESUNG }); tn(y, 'aufgaben', { platz: L.A1B1_LOESUNG });
+  for (const i of [x, y]) L.QUIZ_FRAGEN.forEach((f) => tn(i, 'antwort', { frage: f, richtig: true, gesamt: 5 }));
+  pruefe(dn.phase === 'ziel' && dn.punkte.ziel === 100, 'Team X+Y ist am Etappenziel (100 Punkte), die letzte Person arbeitet noch', dn.phase);
+  const zielVorher = dn.zielAt;
+  t += 10 * 60 * 1000;
+  tn(letzte, 'fertig');
+  t += L.TRIO_MS - 5000; tn(letzte, 'stand'); tn(x, 'stand'); tn(y, 'stand');
+  pruefe(zn.personen[id(letzte)].status === 'wartet', 'die letzte Person wartet kurz (vielleicht kommt noch jemand)');
+  t += 10 * 1000; tn(letzte, 'stand'); tn(x, 'stand'); tn(y, 'stand');
+  pruefe(zn.personen[id(letzte)].duett === dn.id && dn.mitglieder.length === 3 && dn.trio && dn.phase === 'treffen',
+    'niemand arbeitet mehr → als Dritte/r ins Team, das Team geht zurück zum Code-Tausch', { phase: dn.phase, n: dn.mitglieder.length });
+  let vx = tn(x, 'stand'), vl = tn(letzte, 'stand');
+  pruefe(vx.duett.nachzuegler === zn.personen[id(letzte)].name && vl.duett.binNachzuegler && !vl.duett.nachzuegler, 'Team sieht den Namen der neuen Person, die neue Person ihren Hinweis');
+  pruefe(vl.duett.codeVon === zn.personen[id(x)].name, 'die neue Person tippt den Code einer Person aus dem Team ein');
+  tn(letzte, 'code', { code: dn.codes[id(x)] });
+  pruefe(dn.phase === 'erklaeren', 'Code richtig → Etappe 1 (die anderen müssen nichts noch einmal tippen)', dn.phase);
+  tn(letzte, 'weiter', { von: 'erklaeren' });
+  pruefe(dn.phase === 'quiz', 'die neue Person tippt „erklärt“ → Ziel-Quiz (die anderen hatten schon getippt)', dn.phase);
+  const falsch = 'D' + L.A1B1_LOESUNG.slice(1);
+  tn(letzte, 'aufgaben', { platz: falsch === L.A1B1_LOESUNG ? 'M' + L.A1B1_LOESUNG.slice(1) : falsch });
+  t += 6000; tn(letzte, 'aufgaben', { platz: L.A1B1_LOESUNG });
+  pruefe(dn.phase === 'check', 'A1/B1 bei der neuen Person richtig → Handeln-Check (die anderen hatten A1/B1 schon)', dn.phase);
+  L.QUIZ_FRAGEN.forEach((f, k) => tn(letzte, 'antwort', { frage: f, richtig: k > 0, gesamt: 5 }));
+  pruefe(dn.phase === 'ziel' && dn.zielAt === zielVorher && dn.punkte.ziel === 100, 'zurück am Etappenziel: Ankunftszeit und 100 Punkte bleiben (Fehler der neuen Person zählen nicht nachträglich)', { zielAt: dn.zielAt === zielVorher, punkte: dn.punkte.ziel });
+}
+{
+  // Die neue Person meldet sich nicht: Das Team macht dort weiter, wo es war
+  const zm = L.leererRaum(t);
+  const tm2 = (i, aktion, x = {}) => L.ausfuehren(zm, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 3; i++) tm2(i, 'anmelden', { name: 'Weg ' + 'ABC'[i] + '.' });
+  const fm = (i) => zm.personen[id(i)].fall;
+  const x = 0, y = [1, 2].find((i) => fm(i) !== fm(0)) ?? 1, letzte = [1, 2].find((i) => i !== y);
+  tm2(x, 'fertig'); tm2(y, 'fertig');
+  const dm = zm.duette[zm.personen[id(x)].duett];
+  tm2(x, 'code', { code: dm.codes[id(y)] }); tm2(y, 'code', { code: dm.codes[id(x)] });
+  tm2(x, 'weiter', { von: 'erklaeren' }); tm2(y, 'weiter', { von: 'erklaeren' });
+  pruefe(dm.phase === 'quiz', 'Team X+Y im Ziel-Quiz');
+  tm2(letzte, 'fertig');
+  t += L.TRIO_MS + 1000; tm2(x, 'stand'); tm2(y, 'stand'); tm2(letzte, 'stand');
+  pruefe(dm.mitglieder.length === 3 && dm.phase === 'treffen', 'Nachzügler/in kommt ins Team (Ziel-Quiz → Code-Tausch)');
+  t += L.PARTNER_WEG_MS + 5000; tm2(x, 'stand'); tm2(y, 'stand');
+  tm2(x, 'partnerFehlt');
+  pruefe(dm.mitglieder.length === 2 && dm.phase === 'quiz' && !dm.trio && zm.personen[id(letzte)].status === 'wartet',
+    '„kommt nicht“: neue Person wieder heraus, Team macht im Ziel-Quiz weiter', { phase: dm.phase, n: dm.mitglieder.length });
+}
+
 console.log('\n== AB 2 eine Woche später: neuer Raum, Team per Code-Tausch');
 const z5 = L.leererRaum(t);
 const tun5 = (i, aktion, x = {}) => L.ausfuehren(z5, { geraeteId: id(i), aktion, ab: 2, ...x }, t);
@@ -269,7 +344,14 @@ t += L.TRIO_MS - 5000; v = tun5(4, 'stand');
 pruefe(!v.duett, 'allein im Pool: noch warten');
 t += 6000; tun5(5, 'stand'); tun5(0, 'stand'); tun5(1, 'stand'); tun5(2, 'stand'); tun5(3, 'stand');
 v = tun5(4, 'stand');
-pruefe(v.duett && v.duett.mitglieder.length === 3 && v.duett.phase === 'venn', 'nach TRIO_MS: ins jüngste AB-2-Team (Trio)', v.duett && v.duett.mitglieder.length);
+pruefe(!v.duett, 'allein im Pool, aber Zwei F. sucht noch ein Team → kein Trio, weiter warten');
+tun5(5, 'ab2Pool');
+v = tun5(4, 'stand');
+pruefe(v.duett && v.duett.mitglieder.length === 2 && v.duett.mitglieder.some((m) => m.name === 'Zwei F.'), 'Zwei F. kommt dazu → 2er-Team statt Trio', v.duett);
+tun5(6, 'anmelden', { name: 'Zwei G.' }); tun5(6, 'ab2Pool');
+t += L.TRIO_MS + 1000; for (const i of [0, 1, 2, 3, 4, 5]) tun5(i, 'stand');
+v = tun5(6, 'stand');
+pruefe(v.duett && v.duett.mitglieder.length === 3 && v.duett.phase === 'venn', 'am Ende niemand mehr auf der Suche → nach TRIO_MS ins jüngste AB-2-Team (Trio)', v.duett && v.duett.mitglieder.length);
 const z6 = L.leererRaum(t);
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'anmelden', name: 'Ganz A.', ab: 2 }, t);
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'ab2Pool', ab: 2 }, t);
@@ -279,6 +361,15 @@ pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz alle
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
 pruefe(Object.values(z6.duette)[0].phase === 'ziel2' && Object.values(z6.duette)[0].punkte.venn === 100, 'Solo: Venn fehlerfrei → AB 2 geschafft, 100 Punkte');
 pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok && Object.values(z6.duette)[0].gitter.start === t, 'Bonus-Etappen auch nach AB 2 offen');
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'anmelden', name: 'Spät B.', ab: 2 }, t);
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'ab2Pool', ab: 2 }, t);
+t += L.TRIO_MS + 1000; L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
+v = L.ausfuehren(z6, { geraeteId: id(8), aktion: 'stand', ab: 2 }, t);
+const d6 = Object.values(z6.duette)[0];
+pruefe(v.duett && v.duett.id === d6.id && d6.mitglieder.length === 2 && d6.phase === 'venn' && d6.art === 'ab2', 'Nachzüglerin bei AB 2: kommt zur Person, die allein war (Venn-Diagramm wieder offen)', d6.phase);
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'venn', platz: L.VENN_LOESUNG.replace(/^./, (c) => (c === 'm' ? 'k' : 'm')), ab: 2 }, t);
+t += 6000; L.ausfuehren(z6, { geraeteId: id(8), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
+pruefe(d6.phase === 'ziel2' && d6.punkte.venn === 100, 'Nachzüglerin fertig → wieder AB 2 geschafft, die 100 Punkte bleiben', d6.punkte);
 
 console.log('\n== AB 2 am selben Tag: Partner aus AB 1 ist weg');
 const z7 = L.leererRaum(t);

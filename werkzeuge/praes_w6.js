@@ -90,7 +90,7 @@ async function bauen(ab) {
     t(s, 'Scannen Sie jetzt!', { x: 10.75, y: 3.85, w: 2.15, h: 0.4, fontSize: 15, bold: true, align: 'center', color: C.petrol });
     karte(s, 0.6, 5.9, 12.1, 0.85, 'F2F2F2', 'BFBFBF', 'Ohne Handy');
     t(s, 'Kein Handy oder kein Netz?  Vorname A–L → Fall A, sonst Fall B. Wenn Sie fertig sind: Stehen Sie auf und suchen Sie jemanden mit dem anderen Fall.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
-    s.addNotes('Ablauf erklären, dann QR-Code scannen lassen (QR steht auch auf dem AB). Die Lehrkraft muss nichts starten: Das Handy bildet die 2er-Teams selbst, bevorzugt Fall A + Fall B. Wer „fertig“ drückt, bekommt drei kurze Kontrollfragen. Code-Tausch: Jedes Handy zeigt eine dreistellige Zahl; jede Person tippt die Zahl vom Handy des Partners ein – so müssen sich die Teams wirklich zusammensetzen. Bleibt jemand übrig, entsteht nach ca. 2 Minuten ein Trio. Beamer (freiwillig): …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2.');
+    s.addNotes('Ablauf erklären, dann QR-Code scannen lassen (QR steht auch auf dem AB). Die Lehrkraft muss nichts starten: Das Handy bildet die 2er-Teams selbst, bevorzugt Fall A + Fall B. Wer „fertig“ drückt, bekommt drei kurze Kontrollfragen. Code-Tausch: Jedes Handy zeigt eine dreistellige Zahl; jede Person tippt die Zahl vom Handy des Partners ein – so müssen sich die Teams wirklich zusammensetzen. Alle arbeiten im 2er-Team: Wer früh fertig ist, wartet auf den nächsten Partner (kein Allein-Start). Nur wer ganz am Ende übrig bleibt, kommt als Dritte/r in ein Team – das Team erklärt ihr/ihm die Fälle, seine Ergebnisse bleiben. Beamer (freiwillig): …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2.');
   }
 
   /* 3 Start: allein */
@@ -205,7 +205,7 @@ async function bauen(ab) {
     t(s, 'Scannen Sie jetzt!', { x: 10.75, y: 3.85, w: 2.15, h: 0.4, fontSize: 15, bold: true, align: 'center', color: C.petrol });
     karte(s, 0.6, 5.9, 12.1, 0.85, 'F2F2F2', 'BFBFBF', 'Ohne Handy');
     t(s, 'Kein Handy oder kein Netz?  Venn-Diagramm nur auf Papier – für die Schnellen gibt es das Wortgitter auf Seite 2.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
-    s.addNotes('Gleicher Tag wie AB 1: Das Handy kennt das Team – sobald beide den QR-Code von AB 2 gescannt haben, startet das Venn-Diagramm. Spätere Stunde: Der Raum vom letzten Mal ist gelöscht. Beide tippen gegenseitig den Code vom Handy des anderen ein. Fehlt der Partner: „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy bildet neue Teams aus allen, deren Partner fehlt (wer übrig bleibt, kommt nach knapp 2 Minuten als Dritte/r in ein Team oder arbeitet allein). Beamer (freiwillig): …/w6/beamer.html?klasse=k2&ab=2.');
+    s.addNotes('Gleicher Tag wie AB 1: Das Handy kennt das Team – sobald beide den QR-Code von AB 2 gescannt haben, startet das Venn-Diagramm. Spätere Stunde: Der Raum vom letzten Mal ist gelöscht. Beide tippen gegenseitig den Code vom Handy des anderen ein. Fehlt der Partner: „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy bildet neue Teams aus allen, deren Partner fehlt (wer übrig bleibt, wartet, solange noch jemand ein Team sucht, und kommt erst am Ende als Dritte/r in ein Team). Beamer (freiwillig): …/w6/beamer.html?klasse=k2&ab=2.');
   }
 
   /* AB 2 · 3 Venn-Diagramm */

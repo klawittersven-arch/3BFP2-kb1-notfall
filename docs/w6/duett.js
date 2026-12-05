@@ -457,6 +457,7 @@
     zeigen(
       '<div class="haltestelle">🚏</div><h2 class="mitte">Super, Sie sind fertig!</h2>' +
       '<p>Ihr Handy sucht jetzt Ihr <b>2er-Team</b> – am besten mit jemandem, der den anderen Fall hat. <b>Lassen Sie diese Seite offen.</b></p>' +
+      '<p class="klein">Sie bekommen auf jeden Fall einen Team-Partner – auch wenn es etwas dauert. Bleiben Sie am Ende als Letzte/r übrig, kommen Sie als Dritte/r in ein Team.</p>' +
       zahlenHtml(srv.statistik, 'warten') +
       '<p class="hinweis">Solange Sie warten: Lesen Sie schon <b>Fall ' + anderer(srv.ich.fall) + '</b> (' + esc(T.faelle[anderer(srv.ich.fall)].ort) + ').</p>' +
       '<button class="link-knopf" id="zurueck">Ich bin doch noch nicht fertig</button>', 'warten'
@@ -498,8 +499,11 @@
     var altFeld = el('code');
     var altWert = altFeld ? altFeld.value : '';
     var hatteFokus = altFeld && document.activeElement === altFeld;
+    var fehlen = a.filter(function (m) { return !m.codeOk; }).map(function (m) { return esc(m.name); });
+    var gesucht = d.codeGesucht || null;   // wer meinen Code noch eintippen muss (ältere Server: unbekannt)
+    var zeigeCode = !gesucht || gesucht.length > 0;
     var eingabe = ich.codeOk
-      ? '<div class="rueck gut">✔ Richtig! Jetzt muss ' + esc(a.filter(function (m) { return !m.codeOk; }).map(function (m) { return m.name; }).join(' und ') || 'niemand mehr') + ' noch Ihren Code eintippen.</div>'
+      ? '<div class="rueck gut">✔ Richtig!' + (gesucht && gesucht.length ? ' Jetzt tippt <b>' + gesucht.map(esc).join(' und ') + '</b> Ihren Code ein – zeigen Sie ihn.' : (fehlen.length ? ' Warten auf <b>' + fehlen.join(' und ') + '</b> …' : '')) + '</div>'
       : '<label for="code">Tippen Sie den Code vom Handy von <b>' + esc(d.codeVon) + '</b> ein:</label>' +
         '<div class="codezeile"><input type="text" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button class="knopf" id="codeOk">Prüfen</button></div>' +
         (srv.ich.codeLetzter === 'falsch' ? '<div class="rueck schlecht">✘ Der Code stimmt nicht. Schauen Sie genau auf das Handy von ' + esc(d.codeVon) + '.</div>' : '');
@@ -509,8 +513,10 @@
       a.map(function (m) { return '<div class="partner">' + esc(m.name) + '</div><div class="partnerfall">' + esc(T.faelle[m.fall].kurz) + '</div>'; }).join('') +
       '</div>' +
       '<p><b>Stehen Sie auf und setzen Sie sich zu Ihrem Team.</b> Ab jetzt treten Sie ' + (d.mitglieder.length > 2 ? 'zu dritt' : 'zu zweit') + ' gegen alle anderen Teams der Klasse an.</p>' +
-      (d.art === 'gleich' ? '<p class="hinweis">Sie haben beide denselben Fall – es war niemand mit dem anderen Fall frei. Kein Problem!</p>' : '') +
-      '<div class="codebox"><span>Ihr Team-Code</span><b>' + esc(d.meinCode) + '</b><small>Zeigen Sie diesen Code Ihrem Team.</small></div>' +
+      (d.nachzuegler ? '<div class="hinweis"><b>Neu in Ihrem Team: ' + esc(d.nachzuegler) + '</b> – als Letzte/r fertig geworden. Setzen Sie sich zusammen und erklären Sie ' + esc(d.nachzuegler) + ' gleich beide Fälle. Was Sie schon gelöst haben, bleibt gespeichert.</div>' : '') +
+      (d.binNachzuegler ? '<div class="hinweis">Sie sind als Letzte/r fertig geworden und kommen <b>als Dritte/r</b> in dieses Team. Ihr Team erklärt Ihnen gleich die Fälle.</div>' : '') +
+      (d.art === 'gleich' && !d.nachzuegler && !d.binNachzuegler ? '<p class="hinweis">Sie haben beide denselben Fall – es war niemand mit dem anderen Fall frei. Kein Problem!</p>' : '') +
+      (zeigeCode ? '<div class="codebox"><span>Ihr Team-Code</span><b>' + esc(d.meinCode) + '</b><small>Zeigen Sie diesen Code Ihrem Team.</small></div>' : '') +
       eingabe +
       '<p class="klein">Erst wenn alle im Team den Code eingetippt haben, beginnt Etappe 1.</p>' +
       partnerNotieren(d) +
@@ -549,12 +555,13 @@
       html += '<h2>Etappe 1: Erklären Sie sich gegenseitig Ihre Fälle</h2>' +
         '<p><b>Erst erklärt Fall A (Mia), dann Fall B (Nachtdienst).</b> Nutzen Sie Ihre Lösungen auf Seite 2. Wer zuhört, fragt nach, bis alles klar ist.</p>' +
         '<div class="karte"><b>Sie erklären ' + esc(F.kurz) + ':</b><ul class="leitfragen">' + F.leitfragen.map(function (x) { return '<li>' + fmt(x) + '</li>'; }).join('') + '</ul></div>' +
-        '<p class="hinweis"><b>Gut zuhören!</b> Gleich tragen Sie <b>beide</b> A1 und B1 am Handy ein – auch den Fall Ihres Team-Partners. Erst wenn bei Ihnen beiden alles richtig ist, geht es weiter.</p>';
+        '<p class="hinweis"><b>Gut zuhören!</b> Gleich tragen Sie <b>beide</b> A1 und B1 am Handy ein – auch den Fall Ihres Team-Partners. Erst wenn bei Ihnen ' + (d.mitglieder.length > 2 ? 'allen' : 'beiden') + ' alles richtig ist, geht es weiter.</p>';
     }
     html += partnerNotieren(d);
     if (meins.erklaert) {
       var offen = a.filter(function (m) { return !m.erklaert; });
-      html += '<div class="rueck gut">✔ Fertig getippt.' + (offen.length ? ' Warten auf: ' + offen.map(function (m) { return esc(m.name); }).join(', ') + ' …' : '') + '</div>';
+      html += '<div class="rueck gut">✔ Fertig getippt.' + (offen.length ? ' Warten auf: ' + offen.map(function (m) { return esc(m.name); }).join(', ') + ' …' : '') + '</div>' +
+        (d.nachzuegler && offen.length ? '<p class="hinweis">Erklären Sie <b>' + esc(d.nachzuegler) + '</b> beide Fälle – erst dann geht es weiter.</p>' : '');
     } else {
       html += '<button class="knopf knopf-gross" id="weiter">' + (d.art === 'solo' ? 'Gelesen – weiter zu Etappe 2' : 'Wir haben beide erklärt ✔') + '</button>' +
         (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.erklaert ? '✔ fertig' : 'noch nicht getippt'); }).join(' · ') + '</p>' : '');
@@ -583,6 +590,8 @@
       duettKopf(d) +
       '<h2>AB 2: Venn-Diagramm</h2>' +
       (a.length ? '' : '<p class="hinweis">Sie arbeiten allein. Den Fall von Mia und den Fall von Frau Kern finden Sie auf AB 1, Seite 2, und kurz auf AB 2.</p>') +
+      (d.nachzuegler ? '<div class="hinweis"><b>Neu in Ihrem Team: ' + esc(d.nachzuegler) + '</b> Setzen Sie sich zusammen und erklären Sie das Venn-Diagramm. Ihr Ergebnis bleibt gespeichert.</div>' : '') +
+      (d.binNachzuegler ? '<div class="hinweis">Sie kommen <b>als Dritte/r</b> in dieses Team. Setzen Sie sich dazu – Ihr Team erklärt Ihnen das Venn-Diagramm.</div>' : '') +
       '<p>Füllen Sie zuerst das <b>Venn-Diagramm auf AB 2</b> aus. Tragen Sie es dann hier ein: <b>Nummer antippen → Feld antippen</b>. Jede Person trägt auf dem <b>eigenen Handy</b> ein.</p>' +
       '<p class="klein">' + fmt(V.tipp) + '</p>' +
       '<p class="klein">Punkte: bis zu 100 – jeder Fehlversuch beim Prüfen kostet ' + T.fehlerPunkte + ' Punkte. Ihr Team ist fertig, wenn bei allen im Team alles richtig ist.</p>' +
