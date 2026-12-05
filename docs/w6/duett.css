@@ -238,3 +238,6 @@ details.aussagen ol { padding-left: 26px; }
 .fehlerorte { margin-top: 8px; padding-top: 6px; border-top: 1px solid #E6B3A9; }
 .fehlerorte ul { margin: 4px 0 4px 18px; padding: 0; }
 .fehlerorte li { margin: 2px 0; }
+/* Wortgitter zusammen: Funde des Teams orange, an Kreuzungen beide Farben */
+.gitter button.partner { background: #F9D2B8; border-color: var(--fallB); }
+.gitter button.beide { background: linear-gradient(135deg, #BFDCF5 50%, #F9D2B8 50%); }

@@ -178,7 +178,7 @@ var W6 = {
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
-    anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Team-Partner findet, sehen Sie nicht – nur, wie viele Wörter er oder sie schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
+    anleitung: '**Sie suchen zusammen** – jede Person auf dem eigenen Handy. Was Ihr Team-Partner findet, wird auch bei Ihnen markiert (orange). Sprechen Sie sich ab, wer wo sucht! **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
     // Training vor dem Spiel: kleines Gitter mit 4 Tieren, 2 waagerecht (→) und 2 senkrecht (↓) (Reihenfolge = Reihenfolge im Training).
     // richtung = Index in RICHTUNGEN (duett.js): 0 →, 1 ↓. Jedes Wort steht genau einmal im Gitter.
     uebung: {
@@ -193,7 +193,7 @@ var W6 = {
     },
     // Nur 2 Richtungen: duett.js baut das Gitter mit 8 Wörtern → und 8 Wörtern ↓ (nichts rückwärts, nichts schräg)
     richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht.',
-    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt **5 Punkte**, sobald jede Person im Team es gefunden hat (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
+    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Jedes Wort, das jemand im Team findet, bringt **5 Punkte** (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn alle 16 Wörter gefunden sind. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
   },
 
   /* ---------- Bonus-Etappe Skalen-Sprint ---------- */

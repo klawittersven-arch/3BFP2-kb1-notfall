@@ -318,7 +318,7 @@ try {
   const nachUnten = richtungen.filter((x) => x === 1).length;
   pruefe(nachRechts === 8 && nachUnten === 8, `leichter: ${nachRechts} Wörter →, ${nachUnten} Wörter ↓, nichts rückwärts oder schräg`);
 
-  // B findet ein Wort – bei A darf es NICHT markiert sein, A sieht nur die Anzahl
+  // B findet ein Wort – bei B blau, bei A orange (Team sucht zusammen)
   await d1[0].s.setViewportSize({ width: 390, height: 560 });
   await d1[0].s.evaluate(() => { document.getElementById('gitter').dataset.alt = '1'; window.scrollTo(0, 250); });
   const y0 = await d1[0].s.evaluate(() => window.scrollY);
@@ -327,46 +327,43 @@ try {
   await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].a}"]`);
   await d1[1].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('ich'), lagen[erstes][0].a, { timeout: 5000 });
   pruefe(true, 'B: gefundenes Wort „' + erstes + '“ wird blau');
-  await d1[0].s.waitForFunction(() => /1 von 16/.test(document.getElementById('gpartner').textContent), null, { timeout: 5000 });
-  const beiA = await d1[0].s.evaluate(() => ({ markiert: document.querySelectorAll('#gitter button.ich, #gitter button.partner, #gitter button.beide').length,
-    durch: document.querySelectorAll('#gliste .weg').length, partner: document.getElementById('gpartner').textContent, ich: document.getElementById('ganz').textContent }));
-  pruefe(beiA.markiert === 0 && beiA.durch === 0 && /Sie: 0 von 16/.test(beiA.ich), `A: Wort von B nicht markiert, A sieht nur den Stand („${beiA.partner}“)`, beiA);
+  await d1[0].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('partner'), lagen[erstes][0].a, { timeout: 5000 });
+  const beiA = await d1[0].s.evaluate(() => ({ partner: document.querySelectorAll('#gitter button.partner, #gitter button.beide').length,
+    ich: document.querySelectorAll('#gitter button.ich').length, durch: document.querySelectorAll('#gliste .weg').length, team: document.getElementById('ganz').textContent }));
+  pruefe(beiA.partner === erstes.length && beiA.ich === 0 && beiA.durch === 1 && /Team: 1 von 16/.test(beiA.team),
+    'A: Wort von B ist auch bei A markiert (orange) und in der Liste abgehakt – „Team: 1 von 16“', beiA);
   await warte(3000);   // mehrere Abfragen
   const nachher = await d1[0].s.evaluate(() => ({ y: window.scrollY, alt: document.getElementById('gitter').dataset.alt }));
   pruefe(y0 > 100 && nachher.y === y0 && nachher.alt === '1', `Ansicht bleibt stehen (scrollY ${y0} → ${nachher.y}), Gitter wird nicht neu gebaut`);
   await d1[0].s.setViewportSize({ width: 390, height: 844 });
   await d1[0].s.evaluate(() => window.scrollTo(0, 0));
-  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_6_gitter.png') });
+  // Schon gefundenes Wort noch einmal antippen: zählt nicht doppelt
+  await d1[0].s.click(`#gitter button[data-z="${lagen[erstes][0].a}"]`);
+  await d1[0].s.click(`#gitter button[data-z="${lagen[erstes][0].b}"]`);
+  await warte(1500);
+  pruefe(/Team: 1 von 16/.test(await d1[0].s.textContent('#ganz')), 'Wort vom Partner noch einmal antippen zählt nicht doppelt');
 
-  // A findet alle 16 Wörter selbst → wartet auf B
-  for (const w of woerter) {
-    const l = lagen[w][0];
+  // A findet alle außer dem letzten Wort, B das letzte → Team fertig
+  const letztesWort = woerter[woerter.length - 1];
+  for (let i = 1; i < woerter.length - 1; i++) {
+    const l = lagen[woerter[i]][0];
     await d1[0].s.click(`#gitter button[data-z="${l.a}"]`);
     await d1[0].s.click(`#gitter button[data-z="${l.b}"]`);
     await warte(80);
   }
-  await d1[0].s.waitForSelector('text=Sie haben alle Wörter gefunden', { timeout: 6000 });
-  const wartenA = await d1[0].s.textContent('main');
-  pruefe(/Sie: 16 von 16/.test(wartenA) && /1 von 16/.test(wartenA) && !(await d1[0].s.$('.ergebnis')), 'A hat alle 16 → wartet, sieht B mit 1 von 16; noch kein Ergebnis');
-  pruefe(!!(await d1[0].s.$('#zumsprint')) && /freigeschaltet/.test(wartenA) && /Helfen Sie Ihrem Team-Partner/.test(wartenA), 'A: Skalen-Sprint freigeschaltet, Tipp „Helfen Sie Ihrem Team-Partner“');
-  pruefe(!/Skalen-Sprint/.test(await d1[1].s.textContent('main')), 'B (noch nicht fertig) sieht den Skalen-Sprint nicht');
-  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6a_gitter_warten.png') });
-  const beiB = await d1[1].s.evaluate(() => document.querySelectorAll('#gitter button.ich').length);
-  pruefe(beiB === erstes.length, 'B: weiterhin nur das eigene Wort markiert (A-Funde nicht sichtbar)', beiB);
-
-  // B findet die restlichen Wörter → beide sehen das Ergebnis
-  for (let i = 1; i < woerter.length; i++) {
-    const l = lagen[woerter[i]][0];
-    await d1[1].s.click(`#gitter button[data-z="${l.a}"]`);
-    await d1[1].s.click(`#gitter button[data-z="${l.b}"]`);
-    await warte(80);
-  }
+  await d1[1].s.waitForFunction(() => /Team: 15 von 16/.test(document.getElementById('ganz').textContent), null, { timeout: 6000 });
+  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_6_gitter.png') });
+  pruefe(!(await d1[0].s.$('.ergebnis')) && !/Skalen-Sprint/.test(await d1[0].s.textContent('main')), 'noch ein Wort offen → kein Ergebnis, Skalen-Sprint noch verborgen');
+  const ll = lagen[letztesWort][0];
+  await d1[1].s.click(`#gitter button[data-z="${ll.a}"]`);
+  await d1[1].s.click(`#gitter button[data-z="${ll.b}"]`);
   await d1[0].s.waitForSelector('.ergebnis', { timeout: 8000 });
   await d1[1].s.waitForSelector('.ergebnis', { timeout: 8000 });
   const ergebnis = await d1[0].s.textContent('main');
   const gesamt = Number((await d1[0].s.textContent('.ziel .platz')).match(/\d+/)[0]);
-  pruefe(/Ihr Team ist fertig/.test(ergebnis) && /bis alle fertig waren/.test(ergebnis) && gesamt >= 80 + 15 && gesamt <= 100,
-    `Ergebnis erst, wenn beide fertig sind: 16 × 5 + Zeitbonus = ${gesamt} Punkte`);
+  pruefe(/Ihr Team hat alle Wörter gefunden/.test(ergebnis) && /Ihre Zeit als Team/.test(ergebnis) && gesamt >= 80 + 15 && gesamt <= 100,
+    `B findet das letzte Wort → beide sehen das Ergebnis: 16 × 5 + Zeitbonus = ${gesamt} Punkte`);
+  pruefe(!!(await d1[0].s.$('#zumsprint')) && /freigeschaltet/.test(ergebnis), 'Team fertig → Skalen-Sprint für beide freigeschaltet');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6b_gitter_ergebnis.png') });
 
   console.log('\n== Bonus: Skalen-Sprint');

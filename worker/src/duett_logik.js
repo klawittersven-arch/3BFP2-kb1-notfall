@@ -20,7 +20,7 @@
  * Rallye-Punkte (Gesamtwertung = Summe, alle Teams): jede Etappe bringt höchstens 100 Punkte.
  *   Etappenziel (Ziel-Quiz):  100 − 5 je Fehlversuch beim Prüfen und je falscher Antwort im Handeln-Check (mind. 40)
  *   AB 2 Venn-Diagramm:       100 − 5 je Fehlversuch (mind. 40)
- *   Wortgitter:               5 je Wort, das alle im Team gefunden haben (80) + Zeitbonus bis 20
+ *   Wortgitter:               5 je Wort, das jemand im Team gefunden hat (80) + Zeitbonus bis 20
  *   Skalen-Sprint:            Durchschnitt der Bestwerte im Team ÷ 15 (höchstens 100)
  *   Fehler werden auf ein 2er-Team umgerechnet (Trio: × 2/3, allein: × 2). Kein Tempo-Bonus am Etappenziel.
  * Etappenziel-Einlauf = Reihenfolge, in der die Teams das Etappenziel erreichen (Zeit).
@@ -59,9 +59,9 @@ export const FEHLER_PUNKTE = 5;
 export const ETAPPE_MIN = 40;
 export const WORT_PUNKTE = 5;
 export const SPRINT_TEILER = 15;
-// Wortgitter: Jede Person im Duett sucht alle Wörter selbst (Funde werden beim Partner nicht markiert).
-// Ein Wort bringt WORT_PUNKTE, sobald ALLE im Duett es gefunden haben. Das Duett ist fertig,
-// wenn alle alle Wörter haben. Kein Zeitlimit. Zeitbonus (Zeit bis die letzte Person fertig ist):
+// Wortgitter: Das Team sucht zusammen – was eine Person findet, ist bei allen im Team markiert.
+// Jedes gefundene Wort bringt WORT_PUNKTE. Das Team ist fertig, wenn alle Wörter gefunden sind
+// (dann ist für alle im Team der Skalen-Sprint frei). Kein Zeitlimit. Zeitbonus (Zeit bis zum letzten Wort):
 // 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 20 Punkte, nach 15 Minuten 0).
 export const BONUS_S = 15 * 60;
 export const BONUS_PRO_S = 45;
@@ -576,30 +576,39 @@ export function gitterWort(z, id, wort, jetzt) {
   const w = String(wort || '').toUpperCase();
   if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
   if (!d.gitter.funde) d.gitter.funde = {};
-  const meine = d.gitter.funde[id] || (d.gitter.funde[id] = {});
-  if (!meine[w] && !d.gitter.alleAt) {
-    meine[w] = jetzt;
-    // Wortgitter gelöst (alle Wörter selbst gefunden) → der Skalen-Sprint ist für diese Person frei
-    if (WOERTER.every((x) => meine[x])) p.gitterFertig = jetzt;
-    const vonAllen = (x) => d.mitglieder.every((m) => d.gitter.funde[m] && d.gitter.funde[m][x]);
-    let punkte = 0;
-    for (const x of WOERTER) if (vonAllen(x)) punkte += WORT_PUNKTE;
-    if (WOERTER.every(vonAllen)) {
+  const vomTeam = gitterTeamFunde(d);
+  if (!vomTeam[w] && !d.gitter.alleAt) {
+    (d.gitter.funde[id] || (d.gitter.funde[id] = {}))[w] = jetzt;
+    vomTeam[w] = id;
+    let punkte = Object.keys(vomTeam).length * WORT_PUNKTE;
+    if (WOERTER.every((x) => vomTeam[x])) {
       d.gitter.alleAt = jetzt;
       d.gitter.zeit = jetzt - d.gitter.start;
       d.gitter.bonus = gitterBonus(d.gitter.zeit);
       punkte += d.gitter.bonus;
+      // Wortgitter gelöst → der Skalen-Sprint ist für alle im Team frei
+      for (const m of d.mitglieder) if (z.personen[m]) z.personen[m].gitterFertig = jetzt;
     }
     d.gitter.punkte = punkte;
   }
   return { ok: true };
 }
 
-// Was ein Handy vom Wortgitter sieht: nur die eigenen Funde, vom Partner nur die Anzahl
+// Alle Wörter, die jemand im Team gefunden hat: { WORT: Geräte-ID der Person, die es gefunden hat }
+function gitterTeamFunde(d) {
+  const aus = {};
+  const funde = (d.gitter && d.gitter.funde) || {};
+  for (const m of Object.keys(funde)) for (const w of Object.keys(funde[m])) if (!aus[w]) aus[w] = m;
+  return aus;
+}
+
+// Was ein Handy vom Wortgitter sieht: alle Funde des Teams – eigene (meine) und die der anderen (partner)
 function gitterFuerHandy(z, d, id) {
   const funde = d.gitter.funde || {};
+  const vomTeam = gitterTeamFunde(d);
   return {
-    start: d.gitter.start, meine: Object.keys(funde[id] || {}), punkte: d.gitter.punkte,
+    start: d.gitter.start, meine: Object.keys(vomTeam).filter((w) => vomTeam[w] === id),
+    partner: Object.keys(vomTeam).filter((w) => vomTeam[w] !== id), punkte: d.gitter.punkte,
     zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0, fertig: !!d.gitter.alleAt,
     stand: d.mitglieder.map((m) => ({
       name: z.personen[m].name, ich: m === id, anzahl: Object.keys(funde[m] || {}).length,

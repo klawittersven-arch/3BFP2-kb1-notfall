@@ -150,8 +150,8 @@ async function bauen(ab) {
     const s = neu('Etappenziel – dann Punkte sammeln', 'Am Etappenziel geht es mit den Bonus-Etappen weiter (freiwillig)');
     const ks = [
       ['FaFlagCheckered', 'Etappenziel · bis 100', '100 Punkte, je Fehler bei A1/B1 oder im Handeln-Check 5 weniger. Am Beamer: Einlauf und Gesamtwertung.', C.petrol],
-      ['FaFont', 'Wortgitter · bis 100', 'Erst ein kurzes Training. Dann findet jede Person alle 16 Wörter selbst – nur → und ↓. 5 Punkte je Wort + Tempo-Bonus.', C.A],
-      ['FaLock', 'Geheime Etappe · bis 100', 'Öffnet sich erst, wenn Sie im Wortgitter alle 16 Wörter gefunden haben.', C.B]
+      ['FaFont', 'Wortgitter · bis 100', 'Erst ein kurzes Training. Dann sucht Ihr Team zusammen alle 16 Wörter – nur → und ↓. 5 Punkte je Wort + Tempo-Bonus.', C.A],
+      ['FaLock', 'Geheime Etappe · bis 100', 'Öffnet sich erst, wenn Ihr Team im Wortgitter alle 16 Wörter gefunden hat.', C.B]
     ];
     for (let i = 0; i < 3; i++) {
       const x = 0.6 + i * 4.1;
@@ -161,7 +161,7 @@ async function bauen(ab) {
       t(s, ks[i][2], { x: x + 0.3, y: 4.1, w: 3.25, h: 1.7, fontSize: 15, color: C.grau, align: 'center' });
     }
     t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass beide Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
-    s.addNotes('Rallye-Punkte: Etappenziel 100 − 5 je Fehler (mind. 40, ohne Tempo-Bonus), Wortgitter 5 je Wort + bis 20 Zeitbonus, Skalen-Sprint Durchschnitt der Bestwerte ÷ 15 (bis 100). Die „geheime Etappe“ ist der Skalen-Sprint: Er erscheint am Handy erst, wenn die Person alle 16 Wörter im Wortgitter gefunden hat (am Beamer erscheint die Spalte ⚡ erst mit den ersten Sprint-Punkten). Das Wortgitter hat nur noch 2 Richtungen: 8 Wörter →, 8 Wörter ↓. Beamer: drei feste Spalten – Unterwegs, Etappenziel-Einlauf, Gesamtwertung aller Teams mit Punkten je Etappe. Der Skalen-Sprint greift das Schmerzassessment spielerisch auf (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft; bei leichter Demenz Selbsteinschätzung).');
+    s.addNotes('Rallye-Punkte: Etappenziel 100 − 5 je Fehler (mind. 40, ohne Tempo-Bonus), Wortgitter 5 je Wort + bis 20 Zeitbonus, Skalen-Sprint Durchschnitt der Bestwerte ÷ 15 (bis 100). Die „geheime Etappe“ ist der Skalen-Sprint: Er erscheint am Handy erst, wenn das Team alle 16 Wörter im Wortgitter gefunden hat (das Team sucht zusammen, Funde des Partners sind auf beiden Handys markiert) (am Beamer erscheint die Spalte ⚡ erst mit den ersten Sprint-Punkten). Das Wortgitter hat nur noch 2 Richtungen: 8 Wörter →, 8 Wörter ↓. Beamer: drei feste Spalten – Unterwegs, Etappenziel-Einlauf, Gesamtwertung aller Teams mit Punkten je Etappe. Der Skalen-Sprint greift das Schmerzassessment spielerisch auf (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft; bei leichter Demenz Selbsteinschätzung).');
   }
 
   } else {
