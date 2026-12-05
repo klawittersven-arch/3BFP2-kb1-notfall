@@ -399,7 +399,10 @@ try {
   pruefe(pkt >= 8 * 100 + 2 * 150, 'Sprint fehlerfrei: ' + pkt + ' Punkte');
   await warte(1500);
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_2.png') });
-  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Etappenziel-Einlauf zeigt das Team');
+  const zielZeile = await beamer.textContent('#ziel li');
+  const kurz = (n) => Array.from(n.replace(/\s+\S\.?$/, '').split(/\s+/)[0]).slice(0, 4).join('');
+  pruefe(zielZeile.includes(kurz(d1[0].name) + ' & ' + kurz(d1[1].name)) && !zielZeile.includes(d1[0].name),
+    'Beamer: Etappenziel zeigt beide im Team mit den ersten 4 Buchstaben des Vornamens („' + kurz(d1[0].name) + ' & ' + kurz(d1[1].name) + '“)', zielZeile);
   await beamer.waitForFunction(() => document.querySelectorAll('#gesamt tr').length === 3, null, { timeout: 8000 });
   const gesamtZeile = await beamer.$$eval('#gesamt tr:nth-child(2) td', (t) => t.map((x, i) => (i === 1 ? x.textContent : (x.firstChild ? x.firstChild.textContent : '')).trim()));
   pruefe(gesamtZeile[1].includes(As[0].name) && gesamtZeile[2] === '85' && Number(gesamtZeile[5]) === 85 + Number(gesamtZeile[3]) + Number(gesamtZeile[4]) && !(await beamer.$('#etappe-titel')),

@@ -50,6 +50,18 @@
     return '<div class="team" style="background:' + d.farbe + '"><span class="tier">' + d.emoji + '</span><span>' + d.namen.map(esc).join(' & ') +
       (d.art === 'solo' ? ' · allein' : '') + '</span></div>';
   }
+  // Kurzname für die schmale Spalte „Etappenziel“: nur die ersten 4 Buchstaben des Vornamens,
+  // damit alle im Team in eine Zeile passen („Natasha K.“ → „Nata“, „Lest B smartphone S.“ → „Lest“)
+  var KURZ_ZEICHEN = 4;
+  function kurzName(name) {
+    var vorname = String(name || '').replace(/\s+\S\.?$/, '').trim() || String(name || '');
+    var erstes = vorname.split(/\s+/)[0];
+    return Array.from(erstes).slice(0, KURZ_ZEICHEN).join('');
+  }
+  function kurzNamen(namen) {
+    var k = namen.map(function (n) { return esc(kurzName(n)); });
+    return k.length > 2 ? k.slice(0, -1).join(', ') + ' & ' + k[k.length - 1] : k.join(' & ');
+  }
   function gruppe(titel, inhalt) { return inhalt ? '<div class="gruppe"><h3>' + titel + '</h3>' + inhalt + '</div>' : ''; }
 
   function zeichnen(b) {
@@ -82,8 +94,8 @@
       var d = nachId[id];
       var neu = !erstesMal && !bekannteZiele[id];
       bekannteZiele[id] = true;
-      return '<li class="' + (neu ? 'neu' : '') + '"><span class="pl">' + (k + 1) + '.</span><span class="tier">' + d.emoji + '</span><span class="wer">' + d.namen.map(esc).join(' & ') + '</span>' +
-        '<span class="zeit">' + mmss(d.zielAt - b.angelegt) + '<br><small>+' + d.punkte.ziel + ' P.</small></span></li>';
+      return '<li class="' + (neu ? 'neu' : '') + '"><span class="pl">' + (k + 1) + '.</span><span class="tier">' + d.emoji + '</span><span class="wer" title="' + esc(d.namen.join(' & ')) + '">' + kurzNamen(d.namen) + '</span>' +
+        '<span class="zeit">' + mmss(d.zielAt - b.angelegt) + (d.punkte.ziel ? '<br><small>+' + d.punkte.ziel + ' P.</small>' : '') + '</span></li>';
     }).join('') : '<li><span class="leer">Noch kein Team am Etappenziel.</span></li>';
 
     // Spalte 3: Gesamtwertung – alle Teams
