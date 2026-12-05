@@ -16,6 +16,17 @@ for (let i = 0; i < 9; i++) tun(i, 'anmelden', { name: 'Person ' + String.fromCh
 const faelle = Object.values(z.personen).map((p) => p.fall);
 const a = faelle.filter((f) => f === 'A').length;
 pruefe(Math.abs(a - (9 - a)) <= 1, 'Fälle gleichmäßig verteilt (A: ' + a + ', B: ' + (9 - a) + ')');
+pruefe(faelle.join('') === 'ABABABABA', 'Fälle bei der Anmeldung im Wechsel: A, B, A, B …', faelle.join(''));
+{
+  // Frühere Anmeldungen am selben Tag (z. B. ein Test vorher, Handys längst weg) zählen nicht mit
+  const zf = L.leererRaum(t);
+  for (let i = 0; i < 3; i++) L.ausfuehren(zf, { geraeteId: id(50 + i), aktion: 'anmelden', name: 'Alt ' + 'ABC'[i] + '.', fall: 'A' }, t);
+  const spaeter = t + L.ARBEITET_MS + 60000;
+  L.ausfuehren(zf, { geraeteId: id(60), aktion: 'anmelden', name: 'Neu A.' }, spaeter);
+  L.ausfuehren(zf, { geraeteId: id(61), aktion: 'anmelden', name: 'Neu B.' }, spaeter);
+  const neu = [zf.personen[id(60)].fall, zf.personen[id(61)].fall];
+  pruefe(neu[0] !== neu[1], 'zwei neue Handys nach einem alten Test (3 × A, längst weg) bekommen trotzdem A und B', neu);
+}
 pruefe(tun(0, 'anmelden', { name: '<b>' }).ok === false, 'ungültiger Name abgelehnt');
 pruefe(L.ausfuehren(z, { geraeteId: 'X', aktion: 'stand' }, t).ok === false, 'ungültige Geräte-ID abgelehnt');
 const fallVon = (i) => z.personen[id(i)].fall;
@@ -32,29 +43,38 @@ v = tun(As[0], 'stand');
 pruefe(v.duett && v.duett.art === 'ab' && v.duett.mitglieder.some((m) => m.name === z.personen[id(Bs[0])].name), 'erste A-Person bekommt die erste fertige B-Person', v.duett);
 pruefe(z.personen[id(As[1])].status === 'wartet', 'zweite A-Person wartet weiter');
 
-console.log('\n== Gleicher Fall nach langer Wartezeit');
-t += L.GLEICH_MS - 9000; tun(As[2], 'fertig');
+console.log('\n== Gleicher Fall nur im Notfall');
+tun(As[2], 'fertig');
+for (let k = 0; k < 6; k++) { t += 60000; for (let i = 0; i < 9; i++) tun(i, 'stand'); }   // 6 Minuten, B arbeiten noch
 v = tun(As[1], 'stand');
-pruefe(!v.duett, 'kurz vor GLEICH_MS noch kein gleiches Duett');
-t += 10000;
-// Alle aktiv halten
-for (let i = 0; i < 9; i++) tun(i, 'stand');
+pruefe(!v.duett && z.personen[id(As[2])].status === 'wartet', 'zwei A warten auch nach 6 Minuten weiter – solange noch B arbeiten, gibt es kein A + A');
+tun(Bs[1], 'fertig');
 v = tun(As[1], 'stand');
-pruefe(v.duett && v.duett.art === 'gleich', 'nach GLEICH_MS: A + A als Duett', v.duett && v.duett.art);
+pruefe(v.duett && v.duett.art === 'ab' && z.personen[id(As[2])].status === 'wartet', 'nächste B-Person fertig → A + B mit der Person, die am längsten wartet');
+{
+  // Notfall: zwei B warten, kein A arbeitet oder wartet mehr → erst nach GLEICH_MS ein B + B-Team
+  const zg = L.leererRaum(t);
+  const tg = (i, aktion, x = {}) => L.ausfuehren(zg, { geraeteId: id(70 + i), aktion, ...x }, t);
+  tg(0, 'anmelden', { name: 'Gleich A.', fall: 'B' }); tg(1, 'anmelden', { name: 'Gleich B.', fall: 'B' });
+  tg(0, 'fertig'); tg(1, 'fertig');
+  pruefe(!zg.personen[id(70)].duett, 'zwei B fertig, sonst niemand: noch kein B + B-Team');
+  t += L.GLEICH_MS + 1000; tg(0, 'stand'); tg(1, 'stand');
+  const dg = zg.duette[zg.personen[id(70)].duett];
+  pruefe(dg && dg.art === 'gleich' && dg.mitglieder.length === 2, 'nach GLEICH_MS ohne jede A-Person: B + B (Notfall)');
+}
 
 console.log('\n== Gesperrte Handys beim Arbeiten');
 pruefe(true, '(siehe oben: B-Personen hatten 60 s keine Meldung und zählten trotzdem als „arbeitet noch“)');
 
 console.log('\n== Inaktive Handys werden übersprungen');
-t += 1000; tun(Bs[1], 'fertig');
-t += L.AKTIV_MS + 1000;      // Bs[1] meldet sich nicht mehr
-tun(As[3] ?? Bs[2], 'stand');
-for (const i of [...As, ...Bs]) if (i !== Bs[1]) tun(i, 'stand');
+const inaktiv = As[2];   // wartet und meldet sich nicht mehr
+t += L.AKTIV_MS + 1000;
+for (const i of [...As, ...Bs]) if (i !== inaktiv) tun(i, 'stand');
 const rest = [...As, ...Bs].filter((i) => z.personen[id(i)].status === 'arbeitet');
 for (const i of rest) { tun(i, 'fertig'); t += 1000; }
-for (const i of [...As, ...Bs]) if (i !== Bs[1]) tun(i, 'stand');
-pruefe(z.personen[id(Bs[1])].status === 'wartet', 'inaktive Person wird nicht zugeteilt');
-const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(Bs[1]));
+for (const i of [...As, ...Bs]) if (i !== inaktiv) tun(i, 'stand');
+pruefe(z.personen[id(inaktiv)].status === 'wartet', 'inaktive Person wird nicht zugeteilt');
+const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(inaktiv));
 pruefe(offen.length <= 1, 'aktive Wartende sind verteilt (übrig: ' + offen.length + ')');
 
 console.log('\n== AB 1: Code-Tausch → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1, Handeln-Check) → Etappenziel');

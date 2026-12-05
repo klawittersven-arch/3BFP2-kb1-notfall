@@ -27,7 +27,9 @@
  *
  * Zuteilung (automatisch bei jeder Abfrage):
  *   - Die wartende Person, die am längsten wartet, bekommt die nächste wartende Person mit dem ANDEREN Fall.
- *   - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet – oder nach GLEICH_MS Wartezeit.
+ *   - Gleicher Fall nur im Notfall: wenn niemand mit dem anderen Fall mehr arbeitet oder wartet – und erst nach GLEICH_MS.
+ *     Solange noch jemand mit dem anderen Fall arbeitet, wird gewartet (ohne Zeitgrenze).
+ *   - Fälle werden bei der Anmeldung im Wechsel vergeben (ausgeglichen unter denen, die noch keinen Partner haben).
  *   - Immer im 2er-Team: Solange noch jemand am Blatt arbeitet, wartet eine übrige Person auf ihren Partner
  *     (kein Trio, kein Allein-Start nach Wartezeit).
  *   - Erst wenn niemand mehr arbeitet (am Ende bleibt eine Person übrig): nach TRIO_MS als Nachzügler/in ins Team,
@@ -170,12 +172,20 @@ export function leererRaum(jetzt) {
 
 const aktiv = (p, jetzt) => jetzt - p.gesehen < AKTIV_MS;
 
-function fallZuteilen(z) {
+// Fall A/B im Wechsel. Gezählt werden nur Personen, die noch keinen Partner haben und gerade dabei sind
+// (arbeiten oder warten, in letzter Zeit gemeldet) – nicht alle, die sich heute schon einmal angemeldet haben
+// (frühere Tests, Teams, die schon fertig sind, Handys, die weg sind). Der seltenere Fall gewinnt;
+// bei Gleichstand das Gegenteil des zuletzt vergebenen Falls (A, B, A, B …).
+function fallZuteilen(z, jetzt) {
   let a = 0; let b = 0;
-  for (const p of Object.values(z.personen)) { if (p.fall === 'A') a++; else if (p.fall === 'B') b++; }
-  if (a < b) return 'A';
-  if (b < a) return 'B';
-  return zufallZahl(2) === 0 ? 'A' : 'B';
+  for (const p of Object.values(z.personen)) {
+    if (p.status !== 'arbeitet' && p.status !== 'wartet') continue;
+    if (jetzt - p.gesehen >= ARBEITET_MS) continue;
+    if (p.fall === 'A') a++; else if (p.fall === 'B') b++;
+  }
+  const fall = a < b ? 'A' : (b < a ? 'B' : (z.letzterFall === 'A' ? 'B' : 'A'));
+  z.letzterFall = fall;
+  return fall;
 }
 
 /* ---------- Aktionen (jede bekommt den Raum z und die Uhrzeit) ---------- */
@@ -186,7 +196,7 @@ export function anmelden(z, id, name, jetzt, wunsch, ab2) {
   let p = z.personen[id];
   if (!p) {
     if (Object.keys(z.personen).length >= MAX_PERSONEN) return { ok: false, grund: 'voll' };
-    p = { id, name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
+    p = { id, name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z, jetzt)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
     z.personen[id] = p;
     if (ab2) ab2Markieren(z, id, jetzt);
   } else {
@@ -263,6 +273,8 @@ export function paaren(z, jetzt) {
   const wartend = () => personen.filter((p) => p.status === 'wartet' && aktiv(p, jetzt)).sort((a, b) => a.fertigAt - b.fertigAt);
   const arbeitetNoch = (p) => p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS;
   const arbeitendMitFall = (fall) => personen.some((p) => arbeitetNoch(p) && p.fall === fall);
+  // Wartende mit gesperrtem Handy zählen noch als mögliche Partner (sie werden übersprungen, bis sie sich melden)
+  const wartendMitFall = (fall) => personen.some((p) => p.status === 'wartet' && p.fall === fall && jetzt - p.gesehen < WARTET_NOCH_MS);
   const arbeitendIrgendwer = () => personen.some(arbeitetNoch);
   const wartetSonstNoch = (p) => personen.some((q) => q !== p && q.status === 'wartet' && jetzt - q.gesehen < WARTET_NOCH_MS);
 
@@ -274,7 +286,9 @@ export function paaren(z, jetzt) {
     const andere = w.slice(1);
     let partner = andere.find((q) => q.fall !== p.fall);
     let art = 'ab';
-    if (!partner && andere.length && (!arbeitendMitFall(p.fall === 'A' ? 'B' : 'A') || wartezeit >= GLEICH_MS)) {
+    // Gleicher Fall nur im Notfall: niemand mit dem anderen Fall arbeitet oder wartet noch – und erst nach GLEICH_MS
+    const anderer = p.fall === 'A' ? 'B' : 'A';
+    if (!partner && andere.length && !arbeitendMitFall(anderer) && !wartendMitFall(anderer) && wartezeit >= GLEICH_MS) {
       partner = andere[0];
       art = 'gleich';
     }

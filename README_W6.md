@@ -46,11 +46,11 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 ## Ablauf am Handy – AB 1
 
-1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** gleichmäßig.
+1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** **im Wechsel** (A, B, A, B …). Gezählt werden nur Personen, die gerade dabei sind und noch keinen Partner haben – frühere Anmeldungen am selben Tag (Tests, Handys, die weg sind, fertige Teams) zählen nicht mit. Ausnahme: Ein Handy, das am Anfang kein Netz hatte, behält den Fall, den es ohne Netz bekommen hat (nach Vorname, A–L → A).
 2. **Start allein** (Seiten 1 und 2, Handy darf in die Tasche). Dann **„Ich bin fertig“** → **Fertig-Check** (3 Fragen zum eigenen Fall, falsche Antwort = 5 s Pause).
 3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs) und bitten, den Namen oben auf AB 1 (Feld „Team-Partner“) einzutragen.
    - **Code-Tausch:** Jedes Handy zeigt einen dreistelligen **Team-Code**. Jede Person tippt den Code vom Handy des Partners ein (Trio: im Kreis). Erst dann beginnt Etappe 1 – so müssen sich die Teams wirklich zusammensetzen.
-   - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet oder nach 150 s Wartezeit.
+   - **Gleicher Fall nur im Notfall:** wenn niemand mit dem anderen Fall mehr arbeitet oder wartet – und erst nach 150 s. Solange noch jemand mit dem anderen Fall arbeitet, wird gewartet (ohne Zeitgrenze).
    - **Immer im 2er-Team:** Wer früh fertig ist und keinen Partner hat, wartet, solange noch jemand am Blatt arbeitet – ohne Zeitgrenze, kein Allein-Start.
    - **Am Ende eine Person übrig** (niemand arbeitet mehr, niemand sonst wartet): nach 100 s als **Nachzügler/in ins Team, das am wenigsten weit ist** (Trio). Das Team geht dafür zurück zum Code-Tausch (die neue Person tippt einen Code ein), erklärt ihr die Fälle; was die anderen schon gelöst haben, bleibt gespeichert, die Phasen laufen durch, sobald die neue Person so weit ist. War das Team schon am Etappenziel, bleiben Ankunftszeit und Punkte. Meldet sich die neue Person nicht („kommt nicht“), macht das Team dort weiter, wo es war.
    - **Solo** (liest den anderen Fall selbst, dann Ziel-Quiz) nur, wenn es gar kein Team gibt (z. B. nur eine Person im Raum).
