@@ -1,4 +1,4 @@
-/* Woche 6 – Duett-Rennen im Browser: 4 Handys (2 × Fall A, 2 × Fall B) + Beamer.
+/* Woche 6 – Team-Rallye im Browser: 4 Handys (2 × Fall A, 2 × Fall B) + Beamer.
  * Ein lokaler Test-Server liefert docs/ aus und beantwortet /api/duett mit derselben Logik wie der Worker.
  * Start (im Ordner tests/): node duett_e2e.test.mjs   (Playwright + Chromium nötig)
  * Bilder der Handys landen in tests/ergebnisse/w6_*.png */
@@ -80,7 +80,7 @@ try {
   const beamerCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
   const beamer = await beamerCtx.newPage();
   beamer.on('pageerror', (e) => konsole.push('Beamer: ' + e.message));
-  await beamer.goto(BASIS + 'beamer.html?klasse=k2');
+  await beamer.goto(BASIS + 'beamer.html?klasse=k2&wechsel=1');
   await warte(1500);
   pruefe((await beamer.textContent('#arbeiten')).includes('Ayşe K.'), 'Beamer zeigt die Arbeitenden');
 
@@ -129,9 +129,26 @@ try {
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_1.png') });
   pruefe((await beamer.$$('.duett')).length === 2, 'Beamer: 2 Duette unterwegs');
 
-  console.log('\n== Erklären mit Partner-Check');
+  console.log('\n== Code-Tausch beim Zusammensetzen');
   const d1 = [As[0], Bs[0]];
-  await d1[0].s.click('#weiter');
+  const cA = (await d1[0].s.textContent('.codebox b')).trim(), cB = (await d1[1].s.textContent('.codebox b')).trim();
+  pruefe(/^\d{3}$/.test(cA) && /^\d{3}$/.test(cB) && cA !== cB, 'jedes Handy zeigt einen eigenen Team-Code (' + cA + ', ' + cB + ')');
+  pruefe(!(await d1[0].s.$('#weiter')) && /Code vom Handy von/.test(await d1[0].s.textContent('main')), 'kein „Wir sitzen zusammen“-Knopf – erst Code-Tausch');
+  await d1[1].s.fill('#code', cA.slice(0, 2));   // B tippt gerade …
+  await d1[0].s.fill('#code', cB === '111' ? '112' : '111');
+  await d1[0].s.click('#codeOk');
+  await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
+  pruefe(true, 'falscher Code → Hinweis');
+  await d1[0].s.fill('#code', cB);
+  await d1[0].s.click('#codeOk');
+  await d1[0].s.waitForSelector('.rueck.gut', { timeout: 5000 });
+  await warte(2000);   // B bekommt neue Daten (A hat den Code) – das Eingabefeld darf nicht leer werden
+  pruefe(await d1[1].s.inputValue('#code') === cA.slice(0, 2), 'B: angefangene Eingabe bleibt beim Aktualisieren erhalten');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_3b_code.png') });
+  await d1[1].s.fill('#code', cA);
+  await d1[1].s.click('#codeOk');
+
+  console.log('\n== Etappe 1: Erklären mit Partner-Check');
   await d1[1].s.waitForSelector('.haken', { timeout: 5000 });
   pruefe(await d1[1].s.isDisabled('#weiter'), 'B (hört zu): „weiter“ gesperrt, bis alles abgehakt ist');
   pruefe((await d1[0].s.textContent('h2')).includes('Sie erklären'), 'A sieht: Sie erklären jetzt');
@@ -142,8 +159,37 @@ try {
   pruefe((await d1[1].s.textContent('h2')).includes('Sie erklären'), 'Rollen getauscht: B erklärt Fall B');
   for (const cb of await d1[0].s.$$('.haken input')) await cb.check();
   await d1[0].s.click('#weiter');
-  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Seite 2'), null, { timeout: 5000 });
-  pruefe(true, 'beide Handys: Seite 2');
+  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Venn'), null, { timeout: 5000 });
+  pruefe(true, 'beide Handys: Etappe 2 Venn-Diagramm');
+
+  console.log('\n== Etappe 2: Venn-Diagramm am Handy');
+  const loesung = await d1[0].s.evaluate(() => W6.venn.aussagen.map((a) => a.wo));
+  async function venn(h, falsche) {
+    for (let i = 0; i < loesung.length; i++) {
+      let k = loesung[i];
+      if (i < falsche) k = k === 'm' ? 'k' : 'm';
+      await h.s.click(`.vchip[data-nr="${i + 1}"]`);
+      await h.s.click(`.vfeld.v-${k}`);
+    }
+  }
+  pruefe(await d1[0].s.isDisabled('#vpruefen'), 'Prüfen gesperrt, solange Nummern ohne Feld sind');
+  await venn(d1[0], 2);
+  await d1[0].s.click('#vpruefen');
+  await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
+  const vText = await d1[0].s.textContent('#vrueck');
+  pruefe(/2 Nummern/.test(vText) && await d1[0].s.isDisabled('#vpruefen'), 'zwei Fehler → „2 Nummern stehen noch im falschen Feld“, kurze Pause', vText);
+  pruefe(!(await d1[0].s.$('.vfeld .falsch')), 'das Handy verrät nicht, welche Nummern falsch sind');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_4b_venn.png') });
+  for (let i = 0; i < 2; i++) { await d1[0].s.click(`.vchip[data-nr="${i + 1}"]`); await d1[0].s.click(`.vfeld.v-${loesung[i]}`); }
+  await d1[0].s.waitForSelector('#vpruefen:not([disabled])', { timeout: 8000 });
+  await d1[0].s.click('#vpruefen');
+  await d1[0].s.waitForSelector('.rueck.gut', { timeout: 5000 });
+  pruefe(/Warten auf/.test(await d1[0].s.textContent('#vrueck')), 'A fehlerfrei → wartet auf B');
+  await venn(d1[1], 0);
+  await d1[1].s.click('#vpruefen');
+  await d1[0].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 3'), null, { timeout: 6000 });
+  const banner = await d1[0].s.textContent('.etappe-banner');
+  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner), 'beide fehlerfrei → Etappe 3 mit Ergebnis von Etappe 2: ' + banner.trim());
   await d1[1].s.click('#weiter'); await d1[1].s.click('#ja');
 
   console.log('\n== Ziel-Quiz');
@@ -166,7 +212,9 @@ try {
   await quiz(d1[1], false);
   await d1[0].s.waitForSelector('.platz', { timeout: 6000 });
   const platz = await d1[0].s.textContent('.platz');
-  pruefe(platz.includes('Platz 1'), 'Duett im Ziel: ' + platz);
+  pruefe(platz.includes('Platz 1'), 'Team im Ziel: ' + platz);
+  const etappenText = await d1[0].s.textContent('.etappen');
+  pruefe(/Venn-Diagramm/.test(etappenText) && /Ziel-Quiz/.test(etappenText) && /Top 10/.test(etappenText), 'Ziel zeigt die Etappen mit Platz', etappenText);
   pruefe((await d1[0].s.textContent('.ziel')).includes('30'), '30 Strafsekunden angezeigt');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
 
@@ -296,7 +344,7 @@ try {
   const ergebnis = await d1[0].s.textContent('main');
   const summe = woerter.reduce((x, w) => x + w.length, 0);
   const gesamt = Number((await d1[0].s.textContent('.ziel .platz')).match(/\d+/)[0]);
-  pruefe(/Ihr Duett ist fertig/.test(ergebnis) && /bis alle fertig waren/.test(ergebnis) && gesamt > summe + 135 && gesamt <= summe + 150,
+  pruefe(/Ihr Team ist fertig/.test(ergebnis) && /bis alle fertig waren/.test(ergebnis) && gesamt > summe + 135 && gesamt <= summe + 150,
     `Ergebnis erst, wenn beide fertig sind: ${summe} Buchstaben + Zeitbonus = ${gesamt} Punkte`);
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6b_gitter_ergebnis.png') });
 
@@ -330,8 +378,12 @@ try {
   pruefe(pkt >= 8 * 100 + 2 * 150, 'Sprint fehlerfrei: ' + pkt + ' Punkte');
   await warte(1500);
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_2.png') });
-  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Zieleinlauf zeigt das Duett');
-  pruefe((await beamer.textContent('#sprint')).includes(String(pkt)), 'Beamer: Sprint-Bestenliste');
+  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Gesamtwertung zeigt das Team');
+  await beamer.waitForFunction((p) => /Skalen-Sprint/.test(document.getElementById('etappe-titel').textContent) && document.getElementById('etappe-liste').textContent.includes(p), String(pkt), { timeout: 8000 });
+  pruefe(true, 'Beamer: Etappen-Top-10 wechselt, Skalen-Sprint zeigt die Punkte');
+  await beamer.waitForFunction(() => /Venn/.test(document.getElementById('etappe-titel').textContent), null, { timeout: 8000 });
+  pruefe(/Ayşe K\.|Ben M\./.test(await beamer.textContent('#etappe-liste')), 'Beamer: Etappe Venn-Diagramm mit Team');
+  await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_3.png') });
 
   console.log('\n== Ohne Netz');
   const ctx = await browser.newContext(MOBIL);
@@ -347,7 +399,7 @@ try {
   await o.waitForSelector('#gefunden');
   await o.click('#gefunden');
   await o.waitForSelector('.haken, h2');
-  pruefe((await o.textContent('h2')).includes('Hören Sie zu') || (await o.textContent('h2')).includes('Sie erklären'), 'ohne Netz: Duett selbst gesucht → Erklären');
+  pruefe((await o.textContent('h2')).includes('Hören Sie zu') || (await o.textContent('h2')).includes('Sie erklären'), 'ohne Netz: Team selbst gesucht → Erklären');
 
   pruefe(konsole.length === 0, 'keine JavaScript-Fehler', konsole);
 } catch (e) {

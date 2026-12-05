@@ -1,6 +1,8 @@
-/* Woche 6 – Duett-Rennen: Logik ohne Browser und ohne Cloudflare.
+/* Woche 6 – Team-Rallye: Logik ohne Browser und ohne Cloudflare.
  * Start (im Ordner tests/): node duett_logik.test.mjs */
 import * as L from '../worker/src/duett_logik.js';
+import fs from 'node:fs';
+import vm from 'node:vm';
 
 let fehler = 0, zahl = 0;
 const pruefe = (b, t, x) => { zahl++; if (b) console.log('  ✓ ' + t); else { fehler++; console.log('  ✗ ' + t + (x !== undefined ? '  → ' + JSON.stringify(x) : '')); } };
@@ -55,13 +57,50 @@ pruefe(z.personen[id(Bs[1])].status === 'wartet', 'inaktive Person wird nicht zu
 const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(Bs[1]));
 pruefe(offen.length <= 1, 'aktive Wartende sind verteilt (übrig: ' + offen.length + ')');
 
-console.log('\n== Duett-Ablauf: treffen → erklären → papier → quiz → ziel');
+console.log('\n== Team-Ablauf: Code-Tausch → Etappe 1 erklären → Etappe 2 Venn → Etappe 3 Gipspass → Etappe 4 Quiz → Ziel');
 const d1 = Object.values(z.duette).find((d) => d.art === 'ab');
 const [m1, m2] = d1.mitglieder.map((m) => Number(m.slice(6)));
+const codeVon = (i) => z.duette[d1.id].codes[id(i)];
 tun(m1, 'weiter', { von: 'treffen' });
-tun(m2, 'weiter', { von: 'treffen' });   // Doppelklick des Partners darf nicht zwei Schritte gehen
-pruefe(z.duette[d1.id].phase === 'erklaeren1', 'Doppelklick überspringt keine Phase', z.duette[d1.id].phase);
-tun(m1, 'weiter', { von: 'erklaeren1' }); tun(m2, 'weiter', { von: 'erklaeren2' }); tun(m2, 'weiter', { von: 'papier' });
+pruefe(z.duette[d1.id].phase === 'treffen', '„Weiter“ ohne Code-Tausch geht nicht');
+v = tun(m1, 'stand');
+pruefe(/^[1-9]\d\d$/.test(v.duett.meinCode) && v.duett.codeVon === z.personen[id(m2)].name && codeVon(m1) !== codeVon(m2),
+  'jedes Handy hat einen eigenen 3-stelligen Code; A tippt den Code von B ein', { c: v.duett.meinCode, von: v.duett.codeVon });
+pruefe(!JSON.stringify(v).includes('"' + codeVon(m2) + '"'), 'das Handy von A bekommt den Code von B nicht übertragen');
+tun(m1, 'code', { code: codeVon(m1) === '999' ? '998' : '999' });
+v = tun(m1, 'stand');
+pruefe(v.ich.codeLetzter === 'falsch' && v.ich.codeFalsch === 1 && v.duett.phase === 'treffen', 'falscher Code → Hinweis, weiter in „treffen“');
+tun(m1, 'code', { code: codeVon(m2) });
+pruefe(z.duette[d1.id].phase === 'treffen' && z.duette[d1.id].codeOk[id(m1)], 'A richtig, B noch nicht → noch „treffen“');
+tun(m2, 'code', { code: ' ' + codeVon(m1) + ' ' });
+pruefe(z.duette[d1.id].phase === 'erklaeren1', 'beide Codes richtig → Etappe 1 beginnt', z.duette[d1.id].phase);
+tun(m1, 'weiter', { von: 'erklaeren1' });
+tun(m2, 'weiter', { von: 'erklaeren1' });   // Doppelklick des Partners darf nicht zwei Schritte gehen
+pruefe(z.duette[d1.id].phase === 'erklaeren2', 'Doppelklick überspringt keine Phase', z.duette[d1.id].phase);
+tun(m2, 'weiter', { von: 'erklaeren2' });
+pruefe(z.duette[d1.id].phase === 'venn', 'nach dem Erklären: Etappe 2 Venn', z.duette[d1.id].phase);
+tun(m1, 'weiter', { von: 'venn' });
+pruefe(z.duette[d1.id].phase === 'venn', '„Weiter“ überspringt das Venn-Diagramm nicht');
+pruefe(tun(m1, 'venn', { platz: 'mbk' }).ok === false && tun(m1, 'venn', { platz: 'x'.repeat(16) }).ok === false, 'ungültige Venn-Eingabe abgelehnt');
+t += 60000;
+const dreiFalsch = 'kkm' + L.VENN_LOESUNG.slice(3);
+tun(m1, 'venn', { platz: dreiFalsch });
+v = tun(m1, 'stand');
+pruefe(v.duett.venn.fehler === 3 && !v.duett.venn.fertig && v.duett.venn.versuche === 1, 'Venn mit 3 Fehlern → „3 falsch“, nicht fertig', v.duett.venn);
+pruefe(!JSON.stringify(v).includes(L.VENN_LOESUNG), 'die Lösung wird nicht an das Handy geschickt');
+tun(m1, 'venn', { platz: L.VENN_LOESUNG });
+v = tun(m2, 'stand');
+pruefe(v.duett.phase === 'venn' && v.duett.mitglieder.find((m) => !m.ich).vennFertig, 'A fehlerfrei, B noch nicht → B sieht „A fertig“, Etappe läuft weiter (auch wenn B das Handy 1 min gesperrt hatte)');
+t += 30000;
+tun(m2, 'venn', { platz: L.VENN_LOESUNG });
+v = tun(m1, 'stand');
+pruefe(v.duett.phase === 'papier' && v.duett.etappen.venn.wert === 90000 && v.duett.etappen.venn.platz === 1,
+  'beide fehlerfrei → Etappe 3; Venn-Zeit 1:30 min, Platz 1', v.duett.etappen);
+// Inhalte und Server passen zusammen
+const ctx = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
+pruefe(ctx.W.venn.aussagen.map((x) => x.wo).join('') === L.VENN_LOESUNG && ctx.W.venn.aussagen.every((x, i) => x.nr === i + 1), 'Venn-Lösung im Worker = Aussagen in inhalte.js');
+tun(m2, 'weiter', { von: 'papier' });
 pruefe(z.duette[d1.id].phase === 'quiz', 'Phase quiz erreicht', z.duette[d1.id].phase);
 const fA = ['za1', 'za2', 'za3', 'zg1'], fB = ['zb1', 'zb2', 'zb3', 'zg2'];
 t += 20000;
@@ -72,6 +111,7 @@ fB.forEach((f) => tun(m2, 'antwort', { frage: f, richtig: true, gesamt: 4 }));
 tun(m2, 'antwort', { frage: 'zb1', richtig: false, gesamt: 4 });  // zweite Antwort zählt nicht
 v = tun(m1, 'stand');
 pruefe(v.duett.phase === 'ziel' && v.duett.platz === 1 && v.duett.strafe === 30, 'im Ziel: Platz 1, 30 Strafsekunden', { p: v.duett.platz, s: v.duett.strafe });
+pruefe(v.duett.etappen.quiz.wert === 60000 && v.duett.etappen.quiz.platz === 1, 'Etappe 4: Quiz-Zeit 30 s + 30 Strafsekunden = 1:00 min', v.duett.etappen.quiz);
 
 console.log('\n== Bonus: Wortgitter und Skalen-Sprint');
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
@@ -146,16 +186,26 @@ pruefe(!!allein, 'eine Person bleibt übrig');
 t += L.TRIO_MS + 1000;
 for (let i = 0; i < 3; i++) tun3(i, 'stand');
 pruefe(allein.status === 'duett' && z3.duette[allein.duett].mitglieder.length === 3, 'nach TRIO_MS: Trio');
+const trio = z3.duette[allein.duett];
+pruefe(new Set(Object.values(trio.codes)).size === 3, 'Trio: drei verschiedene Codes');
+const tm = trio.mitglieder;
+tm.forEach((m, k) => L.ausfuehren(z3, { geraeteId: m, aktion: 'code', code: trio.codes[tm[(k + 1) % 3]] }, t));
+pruefe(trio.phase === 'erklaeren1', 'Trio: Code-Tausch im Kreis (1 → 2 → 3 → 1) → Etappe 1', trio.phase);
 const z4 = L.leererRaum(t);
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'anmelden', name: 'Solo S.' }, t);
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'fertig' }, t);
 t += L.TRIO_MS + 1000;
 v = L.ausfuehren(z4, { geraeteId: id(1), aktion: 'stand' }, t);
-pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'papier', 'ganz allein: Solo, startet bei Seite 2');
+pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz allein: Solo, startet bei Etappe 2 (Venn)');
+L.ausfuehren(z4, { geraeteId: id(1), aktion: 'venn', platz: L.VENN_LOESUNG }, t);
+pruefe(Object.values(z4.duette)[0].phase === 'papier', 'Solo: Venn fehlerfrei → Etappe 3');
 
 console.log('\n== Beamer-Ansicht');
 const b = L.beamerAnsicht(z, t);
 pruefe(b.ok && b.personen.length === 9 && b.rangliste.length === 1 && b.duette.length >= 3, 'Beamer: Personen, Duette, Rangliste', b.statistik);
+const bd = b.duette.find((x) => x.id === d1.id);
+pruefe(bd.venn === 90000 && bd.quiz === 60000, 'Beamer: Etappenzeiten Venn und Quiz', { venn: bd.venn, quiz: bd.quiz });
+pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer überträgt keine Team-Codes');
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 

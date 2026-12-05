@@ -171,7 +171,7 @@ export default {
         return antwort({ dienst: 'KB1 Notfallsituationen (3BFP2) – Beamer-Stunde', ok: true });
       }
 
-      // Woche 6: Duett-Rennen (eigener Raum je Klasse und Tag, ohne Raumcode) – siehe duett_logik.js
+      // Woche 6: Team-Rallye (eigener Raum je Klasse und Tag, ohne Raumcode) – siehe duett_logik.js
       if (weg === '/api/duett' || weg.startsWith('/api/duett/')) {
         return await duettWeg(request, url, duettRaum(env), antwort);
       }

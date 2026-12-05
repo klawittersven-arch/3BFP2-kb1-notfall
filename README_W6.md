@@ -1,8 +1,10 @@
-# KB I · Woche 6 (SW 11) – „Zwei Brüche, ein Gips“: Duett-Rennen
+# KB I · Woche 6 (SW 11) – „Zwei Brüche, ein Gips“: Team-Rallye
 
 Arbeitsblatt zu **Frakturen Teil 2** (alte Planung: Radius- und Grünholzfraktur, Gips, DMS) als **digitales Lerntempoduett**
-(Mattes, Methoden für den Unterricht, S. 52). Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen
-Aufgabentypen. Kompartmentsyndrom bewusst weggelassen; Schmerzassessment nur als freiwilliger Bonus (kommt in TB 3).
+(Mattes, Methoden für den Unterricht, S. 52) – für die SuS als **Team-Rallye**: Nach dem Start allein treten sie als
+**2er-Team gegen alle anderen Teams der Klasse** an, in vier Etappen mit eigener Top 10 und einer Gesamtwertung.
+Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen Aufgabentypen. Kompartmentsyndrom nur in einem
+Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe.
 
 **Die Lehrkraft muss nichts starten.** Die SuS scannen den QR-Code auf dem AB; der Raum entsteht beim ersten Handy
 automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ansicht ist freiwillig.
@@ -10,24 +12,39 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 | Adresse | wofür |
 |---|---|
 | https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy** (QR-Code auf dem AB: `qr/qr_w6_duett.png`) |
-| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – mit QR-Code für Nachzügler |
+| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – Gesamtwertung und Etappen-Top-10 (wechselt alle 8 s), QR-Code für Nachzügler |
 | …/w6/duett.html?probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
+## Arbeitsblatt (2 Blätter, 4 Seiten)
+
+1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu Woche 5: Reposition/Retention → Gips;
+   warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur; Schmerz nach Alter einschätzen), **DMS-Karte**
+   (ohne Alarmzeichen hochlagern, bei Alarmzeichen **auf Herzhöhe** – Ich-kann-Liste KA 2).
+2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,
+   normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, Maßnahmen, Mia kindgerecht
+   antworten, Skala ankreuzen. Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
+   danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, Maßnahmen, warum Herr Weber nicht
+   dringend ist, woran man die Wirkung erkennt.
+3. **Seite 3 (im Team):** Etappe 1 erklären; Etappe 2 Venn-Diagramm mit Erklärung (Beispiel Hund/Katze), 16 Aussagen, danach am Handy.
+4. **Seite 4 (im Team):** Etappe 3 Gipspass mit Checkliste und Beispielsätzen; Etappe 4 Ziel-Quiz; Bonus-Etappen; Wörterhilfe.
+
 ## Ablauf am Handy
 
-1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Frau Kern, 72)** gleichmäßig.
-2. **Allein arbeiten** auf Seite 1 (Handy darf in die Tasche). Dann **„Ich bin fertig“** → **Fertig-Check** (3 Fragen zum eigenen Fall, falsche Antwort = 5 s Pause).
-3. **Warten → Duett:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Fuchs) – „Stehen Sie auf und setzen Sie sich zusammen“.
+1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** gleichmäßig.
+2. **Start allein** (Seiten 1 und 2, Handy darf in die Tasche). Dann **„Ich bin fertig“** → **Fertig-Check** (3 Fragen zum eigenen Fall, falsche Antwort = 5 s Pause).
+3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs).
+   - **Code-Tausch:** Jedes Handy zeigt einen dreistelligen **Team-Code**. Jede Person tippt den Code vom Handy des Partners ein (Trio: im Kreis). Erst dann beginnt Etappe 1 – so müssen sich die Teams wirklich zusammensetzen.
    - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet oder nach 150 s Wartezeit.
-   - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo**.
+   - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo** (beginnt bei Etappe 2).
    - Handys mit gesperrtem Bildschirm zählen beim Arbeiten weiter als „arbeitet noch“; beim Warten werden sie übersprungen, bis sie sich wieder melden.
-   - „Mein Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Duett wird aufgelöst, die Person steht vorne in der Warteschlange.
-4. **Erklären mit Partner-Check:** Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste** zum Abhaken; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
-5. **Seite 2** zusammen (D1 Venn-Diagramm, D2 Gipspass), dann **Ziel-Quiz**: jede Person 3 Fragen zum Fall der anderen + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**.
-6. **Ziel:** Platz im Zieleinlauf. **Bonus (freiwillig):** *Wortgitter-Duell* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Duett das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben – die App zeigt die Richtungen als Kompass und erinnert unter dem Gitter an „rückwärts“; kein Zeitlimit und keine Uhr; jede Person sucht alle Wörter selbst – Funde werden beim Partner nicht markiert, man sieht nur dessen Anzahl; ein Wort bringt Punkte (1 je Buchstabe), sobald alle im Duett es gefunden haben; fertig ist das Duett, wenn alle alle Wörter haben; Zeitbonus bis dahin: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Duett).
+   - „Mein Team-Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Team wird aufgelöst, die Person steht vorne in der Warteschlange.
+4. **Etappe 1 – Erklären mit Partner-Check** (ohne Wertung): Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste**; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
+5. **Etappe 2 – Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Weiter erst, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Wertung: Zeit für diese Etappe.**
+6. **Etappe 3 – Gipspass** (ohne Wertung), dann **Etappe 4 – Ziel-Quiz**: jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
+7. **Ziel:** Platz in der **Gesamtwertung** (Zieleinlauf) und die Plätze der Etappen. **Bonus-Etappen (freiwillig, Wertung nach Punkten):** *Wortgitter* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; ein Wort bringt Punkte, sobald alle im Team es gefunden haben; Zeitbonus: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Team).
 
-**Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (Fall nach Vorname: A–L → A), Partner selbst suchen, keine Rangliste.
+**Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (Fall nach Vorname: A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; das Venn-Diagramm prüft das Handy selbst.
 Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
 
 ## Technik
@@ -37,18 +54,18 @@ Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
   (reine Abfragen werden höchstens einmal pro Minute gespeichert).
 - **Handy:** `docs/w6/duett.html`, `duett.js`, `duett.css`; Texte in `docs/w6/inhalte.js`, Einstellungen in `docs/w6/config.js`
   (Abfrage alle 2,5 s, wenn etwas passieren kann, sonst alle 8 s).
-- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Duett, Quiz- und Bonuspunkte. Löschung 14 h nach dem ersten Handy des Tages. Keine Protokolle bei Cloudflare.
+- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Team (im Code „Duett“), Team-Codes, Venn-Versuche, Quiz- und Bonuspunkte. Löschung 14 h nach dem ersten Handy des Tages. Keine Protokolle bei Cloudflare.
 
 ## Arbeitsblatt, Lösung, Folien
 
-`node werkzeuge/ab_w6.js` → `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (2 Seiten; LSG mit Ablauf und Quellen)
+`node werkzeuge/ab_w6.js` → `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (4 Seiten = 2 Blätter; LSG mit Ablauf und Quellen) · Druckfassung `…_AFG_Druck.pdf`
 `node werkzeuge/praes_w6.js` → `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_Folie.pptx` (5 Folien, feste Farben zum Einfügen in eigene Präsentationen)
-`node werkzeuge/w6_bilder.js` (Venn-Diagramm) · `node werkzeuge/qr_w6.js` (QR-Code)
+`node werkzeuge/w6_bilder.js` (Venn-Diagramm leer/Lösung und Beispiel Hund/Katze) · `node werkzeuge/qr_w6.js` (QR-Code)
 
 ## Tests
 
 ```
 cd tests
-node duett_logik.test.mjs     # Zuteilung, Phasen, Quiz, Bonus, Trio/Solo (ohne Browser)
+node duett_logik.test.mjs     # Zuteilung, Code-Tausch, Venn, Etappen, Quiz, Bonus, Trio/Solo (ohne Browser)
 node duett_e2e.test.mjs       # 4 Handys + Beamer im Browser (Playwright), Bilder in tests/ergebnisse/w6_*.png
 ```
