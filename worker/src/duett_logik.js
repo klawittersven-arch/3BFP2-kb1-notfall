@@ -8,7 +8,7 @@
  *
  * Ablauf je Person:  arbeitet → (Fertig-Check am Handy) → wartet → duett
  * Ablauf je Duett:   treffen (Code-Tausch) → erklaeren1 → erklaeren2 (Etappe 1) → venn (Etappe 2)
- *                    → papier (Etappe 3, Gipspass) → quiz (Etappe 4) → ziel   (danach Bonus-Etappen)
+ *                    → quiz (Etappe 3) → ziel   (danach Bonus-Etappen)
  * Etappenwertungen (Top 10): venn und quiz nach der Zeit für genau diese Etappe (quiz inkl. Strafsekunden),
  * Wortgitter und Skalen-Sprint nach Punkten. Gesamtwertung = Zieleinlauf.
  *
@@ -41,7 +41,7 @@ export const BONUS_S = 15 * 60;
 export const BONUS_PRO_S = 6;
 export const MAX_PERSONEN = 60;
 
-export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'papier', 'quiz', 'ziel'];
+export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
 
 // Lösung des Venn-Diagramms (Etappe 2), Aussage 1–16: m = nur Mia, k = nur Frau Kern, b = beide.
 // Muss zu W6.venn.aussagen in docs/w6/inhalte.js und zum AB passen.
@@ -243,7 +243,7 @@ export function paaren(z, jetzt) {
     // Allein übrig
     if (!andere.length && ((!arbeitendIrgendwer() && wartezeit >= TRIO_MS) || wartezeit >= TRIO_SPAET_MS)) {
       const ziel = Object.values(z.duette)
-        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'papier'].includes(d.phase))
+        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2', 'venn'].includes(d.phase))
         .sort((a, b) => b.angelegt - a.angelegt)[0];
       if (ziel) {
         ziel.mitglieder.push(p.id);
@@ -276,7 +276,7 @@ export function weiter(z, id, von, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
   if (!d) return { ok: false, grund: 'kein-duett' };
-  if (d.phase === von && ['erklaeren1', 'erklaeren2', 'papier'].includes(von)) setzePhase(d, naechstePhase(d), jetzt);
+  if (d.phase === von && ['erklaeren1', 'erklaeren2'].includes(von)) setzePhase(d, naechstePhase(d), jetzt);
   return { ok: true };
 }
 
@@ -320,7 +320,7 @@ export function vennPruefen(z, id, platz, jetzt) {
   return { ok: true };
 }
 
-// Alle im Team fehlerfrei (oder die anderen sind schon lange weg) → Etappe 3
+// Alle im Team fehlerfrei (oder die anderen sind schon lange weg) → Etappe 3 (Ziel-Quiz, die Zeit läuft ab jetzt)
 function vennFertig(z, d, jetzt) {
   if (d.phase !== 'venn') return;
   const v = d.venn || {};
@@ -330,7 +330,7 @@ function vennFertig(z, d, jetzt) {
   if (!alle) return;
   if (!d.etappen) d.etappen = {};
   d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
-  setzePhase(d, 'papier', jetzt);
+  setzePhase(d, 'quiz', jetzt);
 }
 
 // Partner kommt nicht: Duett in der Phase „treffen“ auflösen, wenn die anderen sich nicht mehr melden.

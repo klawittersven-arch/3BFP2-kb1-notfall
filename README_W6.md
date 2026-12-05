@@ -2,7 +2,7 @@
 
 Arbeitsblatt zu **Frakturen Teil 2** (alte Planung: Radius- und Grünholzfraktur, Gips, DMS) als **digitales Lerntempoduett**
 (Mattes, Methoden für den Unterricht, S. 52) – für die SuS als **Team-Rallye**: Nach dem Start allein treten sie als
-**2er-Team gegen alle anderen Teams der Klasse** an, in vier Etappen mit eigener Top 10 und einer Gesamtwertung.
+**2er-Team gegen alle anderen Teams der Klasse** an, in drei Etappen (Top 10 für Etappe 2 und 3) und einer Gesamtwertung.
 Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen Aufgabentypen. Kompartmentsyndrom nur in einem
 Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe.
 
@@ -19,15 +19,16 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 ## Arbeitsblatt (2 Blätter, 4 Seiten)
 
 1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu Woche 5: Reposition/Retention → Gips;
-   warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur; Schmerz nach Alter einschätzen), **DMS-Karte**
+   warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur im Vergleich mit zwei Bildfeldern; Schmerz nach Alter einschätzen), **DMS-Karte**
    (ohne Alarmzeichen hochlagern, bei Alarmzeichen **auf Herzhöhe** – Ich-kann-Liste KA 2).
 2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,
-   normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, Maßnahmen, Mia kindgerecht
-   antworten, Skala ankreuzen. Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
-   danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, Maßnahmen, warum Herr Weber nicht
-   dringend ist, woran man die Wirkung erkennt.
+   normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, drei Maßnahmen. Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
+   danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, drei Maßnahmen.
+   A2 und B2 haben je zwei Teilaufgaben mit großen Schreibzeilen.
 3. **Seite 3 (im Team):** Etappe 1 erklären; Etappe 2 Venn-Diagramm mit Erklärung (Beispiel Hund/Katze), 16 Aussagen, danach am Handy.
-4. **Seite 4 (im Team):** Etappe 3 Gipspass mit Checkliste und Beispielsätzen; Etappe 4 Ziel-Quiz; Bonus-Etappen; Wörterhilfe.
+4. **Seite 4:** Etappe 3 Ziel-Quiz, Bonus-Etappen, Wörterhilfe.
+
+**Bilder auf Seite 1:** Liegen `werkzeuge/bilder/w6_radius.png` und `w6_gruenholz.png` (quadratisch) vor, setzt `node werkzeuge/ab_w6.js` sie in die beiden Bildfelder (4,2 cm); sonst bleiben gestrichelte Platzhalter.
 
 ## Ablauf am Handy
 
@@ -41,7 +42,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
    - „Mein Team-Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Team wird aufgelöst, die Person steht vorne in der Warteschlange.
 4. **Etappe 1 – Erklären mit Partner-Check** (ohne Wertung): Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste**; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
 5. **Etappe 2 – Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Weiter erst, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Wertung: Zeit für diese Etappe.**
-6. **Etappe 3 – Gipspass** (ohne Wertung), dann **Etappe 4 – Ziel-Quiz**: jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
+6. **Etappe 3 – Ziel-Quiz** (startet sofort, wenn das Venn-Diagramm bei allen richtig ist): jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
 7. **Ziel:** Platz in der **Gesamtwertung** (Zieleinlauf) und die Plätze der Etappen. **Bonus-Etappen (freiwillig, Wertung nach Punkten):** *Wortgitter* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; ein Wort bringt Punkte, sobald alle im Team es gefunden haben; Zeitbonus: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Team).
 
 **Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (Fall nach Vorname: A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; das Venn-Diagramm prüft das Handy selbst.

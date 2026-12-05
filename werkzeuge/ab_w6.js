@@ -3,7 +3,9 @@
      S. 1  Titel, Team-Rallye (QR), Infobox „Warum ist das wichtig?“, DMS-Karte
      S. 2  Fall A (Mia) | Fall B (Nachtdienst: Frau Kern, Herr Weber) – allein
      S. 3  Im Team: Etappe 1 erklären, Etappe 2 Venn-Diagramm (mit Erklärung, danach am Handy)
-     S. 4  Etappe 3 Gipspass (ausführliche Anleitung), Etappe 4 Ziel-Quiz, Bonus-Etappen, Wörterhilfe
+     S. 4  Etappe 3 Ziel-Quiz, Bonus-Etappen, Wörterhilfe
+   Auf S. 1 sind zwei quadratische Felder (4,2 cm) für Bilder frei: distale Radiusfraktur und Grünholzfraktur.
+   Liegen die Bilder als werkzeuge/bilder/w6_radius.png und w6_gruenholz.png vor, werden sie eingesetzt.
    Erzeugt TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx und …_LSG.docx im Ordner arbeitsblatt/.
    Optik wie die AB der Wochen 3/4 (Klawitter): Schulkopf mit 5 Feldern, Titelkasten mit Lernziel,
    lachsfarbene Infokästen, blauer Handy-Kasten mit QR-Code.
@@ -32,9 +34,9 @@ const LERNZIEL = 'Lernziel: Ich kann DMS kontrollieren, Alarmzeichen erkennen, r
 
 const SCHRITTE = [
   ['①', 'QR-Code scannen, anmelden. Ihr Handy sagt Ihnen: **Fall A** oder **Fall B**.'],
-  ['②', '**Start – allein:** Infobox und DMS-Karte lesen. Dann **nur Ihren Fall** auf Seite 2 bearbeiten.'],
+  ['②', '**Start – allein:** Infobox und DMS-Karte lesen. Dann **nur Ihren Fall** auf Seite 2 bearbeiten. Schwierige Wörter: **Wörterhilfe auf Seite 4**.'],
   ['③', 'Fertig? Am Handy **„Ich bin fertig“** → Fertig-Check → Ihr Handy bildet Ihr **2er-Team**. **Setzen Sie sich zusammen** und tippen Sie den **Team-Code** Ihres Partners ein.'],
-  ['④', '**Ihr Team gegen alle Teams der Klasse:** Etappe 1 Fälle erklären · Etappe 2 Venn-Diagramm (S. 3) · Etappe 3 Gipspass (S. 4) · Etappe 4 Ziel-Quiz. Für Etappe 2 und 4 gibt es eine **Top 10**, am Ende die **Gesamtwertung**.']
+  ['④', '**Ihr Team gegen alle Teams der Klasse:** Etappe 1 Fälle erklären · Etappe 2 Venn-Diagramm (S. 3) · Etappe 3 Ziel-Quiz. Für Etappe 2 und 3 gibt es eine **Top 10**, am Ende die **Gesamtwertung**.']
 ];
 const OHNE_HANDY = 'Kein Handy? Vorname A–L → Fall A, sonst Fall B. Fertig? Suchen Sie jemanden mit dem anderen Fall.';
 
@@ -42,8 +44,11 @@ const OHNE_HANDY = 'Kein Handy? Vorname A–L → Fall A, sonst Fall B. Fertig? 
 const INFO = [
   { kopf: '🦴 Vom Bruch zum Gips', text: 'Aus Woche 5 kennen Sie: Nach einer Fraktur wird der Knochen eingerichtet (**Reposition**) und ruhiggestellt (**Retention**) – oft mit einem **Gips** oder einem leichteren **Kunststoffverband**. Ist die Fraktur ganz frisch, gibt es zuerst eine **Gipsschiene**: Sie umschließt den Arm nicht ganz, denn er schwillt noch an. Ein Gips braucht ca. **24 Stunden**, bis er hart ist.' },
   { kopf: '⚠️ Warum DMS kontrollieren?', text: 'In den ersten Stunden und Tagen schwillt der Arm unter dem Gips weiter an. Der Gips gibt nicht nach – er kann **Blutgefäße und Nerven abdrücken**. Im schlimmsten Fall entsteht ein **Kompartmentsyndrom**: Der Druck im Gewebe steigt so stark, dass Muskeln und Nerven keinen Sauerstoff mehr bekommen. Sie können in wenigen Stunden absterben. Pflegefachpersonen sind am häufigsten bei den Betroffenen. Sie kontrollieren **DMS** und erkennen Alarmzeichen oft als Erste.' },
-  { kopf: '🩻 Zwei typische Brüche am Arm', text: '**Distale Radiusfraktur:** Die Speiche (Radius) bricht nahe am Handgelenk – typisch bei älteren Menschen nach einem Sturz auf die ausgestreckte Hand.\n**Grünholzfraktur:** nur bei Kindern. Ihr Knochen ist noch elastisch. Er bricht, aber die Knochenhaut bleibt erhalten – wie bei einem grünen Zweig.' },
-  { kopf: '😣 Schmerz passend zum Alter einschätzen', text: 'Erwachsene: eine Zahl von 0 bis 10 (**NRS**). Kinder ab ca. 4 Jahren: **Gesichterskala** (Smileys). Menschen mit Demenz, die keine Auskunft geben können: beobachten, z. B. mit der **BESD**.\n**Achtung:** Nicht alle sagen deutlich, wie es ihnen geht. Achten Sie deshalb immer auch auf die **DMS-Befunde**.' }
+  { kopf: '😣 Schmerz passend zum Alter einschätzen', text: 'Erwachsene: eine Zahl von 0 bis 10 (**NRS**). Kinder ab ca. 4 Jahren: **Gesichterskala** (Smileys). Menschen mit Demenz, die keine Auskunft geben können: beobachten, z. B. mit der **BESD**. **Achtung:** Nicht alle sagen deutlich, wie es ihnen geht – achten Sie immer auch auf die **DMS-Befunde**.' }
+];
+const BRUECHE = [
+  { bild: 'w6_radius.png', platzhalter: 'Bild 1: distale Radiusfraktur', kopf: 'Distale Radiusfraktur', text: 'Die Speiche (Radius) bricht nahe am Handgelenk – typisch bei **älteren Menschen** nach einem Sturz auf die ausgestreckte Hand.' },
+  { bild: 'w6_gruenholz.png', platzhalter: 'Bild 2: Grünholzfraktur', kopf: 'Grünholzfraktur', text: 'Nur bei **Kindern**: Der Knochen ist noch elastisch. Er bricht, aber die **Knochenhaut bleibt erhalten** – wie bei einem grünen Zweig.' }
 ];
 
 const DMS = [
@@ -67,14 +72,11 @@ const MIA = [
   { wer: '💬', text: '„Der Gips ist so schwer und langweilig.“', dms: '–', alarm: false }
 ];
 const A2 = [
-  { frage: 'a) Mias Vater sagt: **„Kinder übertreiben doch immer. Das ist bestimmt nichts.“** **Beurteilen** Sie die Aussage. Begründen Sie mit **zwei** Alarmzeichen aus A1.', zeilen: 3,
+  { frage: 'a) Mias Vater sagt: **„Kinder übertreiben doch immer. Das ist bestimmt nichts.“** **Beurteilen** Sie die Aussage. Begründen Sie mit **zwei** Alarmzeichen aus A1.', zeilen: 5,
     lsg: ['z. B.: Die Aussage ist **falsch** (1 P.). Alarmzeichen (je 1 P., höchstens 2): Kribbeln („Ameisen“) · kleiner Finger spürt nichts (Taubheit) · Finger werden dicker (Schwellung nimmt zu) · Nagel bleibt länger als 2 s weiß · Zeigefinger bewegt sich kaum · Gips drückt, Schmerz nimmt zu. Kinder beschreiben Beschwerden mit eigenen Worten → ernst nehmen.'] },
-  { frage: 'b) **Nennen** Sie **drei** Maßnahmen, die Sie jetzt sofort durchführen.', zeilen: 3,
-    lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · Mia und den Vater beruhigen und informieren'] },
-  { frage: 'c) Mia fragt ängstlich: **„Was macht ihr jetzt mit meinem Arm?“** Antworten Sie Mia in **zwei kurzen Sätzen**, die ein Kind mit 7 Jahren versteht.', zeilen: 2,
-    lsg: ['z. B.: „Dein Gips ist vielleicht ein bisschen zu eng. Eine Ärztin schaut sich deinen Arm gleich an und macht den Gips lockerer – ich bleibe bei dir.“ (2 P.: kindgerecht, ehrlich, beruhigend)'] }
+  { frage: 'b) **Nennen** Sie **drei** Maßnahmen, die Sie jetzt sofort durchführen.', zeilen: 5,
+    lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · Mia und den Vater beruhigen und informieren'] }
 ];
-const SKALEN = ['NRS (0–10)', 'Gesichterskala', 'BESD'];
 
 const NACHT_TEXT = 'Sie haben Nachtdienst. **Frau Kern (72)** ist im Bad auf die ausgestreckte linke Hand gestürzt: **distale Radiusfraktur**, seit dem Nachmittag eine frische Gipsschiene. Sie möchte niemandem zur Last fallen. **Herr Weber (80)** hat seit 3 Tagen einen Unterarmgips rechts. Er klingelt oft.';
 const KERN = [
@@ -89,14 +91,10 @@ const WEBER = [
   { zeit: '02:00', befund: 'Befund wie um 20:30 Uhr.', sagt: '„Jetzt muss ich auch noch auf die Toilette. Und der Gips stört!“', alarm: false }
 ];
 const B2 = [
-  { frage: 'a) **Ab welcher Uhrzeit** müssen Sie handeln – und **bei wem**? Begründen Sie mit **zwei** Alarmzeichen.', zeilen: 2,
+  { frage: 'a) **Ab welcher Uhrzeit** müssen Sie handeln – und **bei wem**? Begründen Sie mit **zwei** Alarmzeichen.', zeilen: 4,
     lsg: ['**00:00 Uhr bei Frau Kern** (1 P.). Alarmzeichen (je 1 P., höchstens 2): Finger dick, blass, kühler als rechts · Nagel erst nach 4 s rosa · bewegt die Finger kaum · Daumen kribbelt. 22:00 Uhr ist **kein** Alarm: Beide Hände sind kühl (Seitenvergleich).'] },
-  { frage: 'b) Was tun Sie direkt, nachdem Sie die Alarmzeichen erkannt haben? **Nennen** Sie **drei** Maßnahmen.', zeilen: 3,
-    lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · bei Frau Kern bleiben, beruhigen'] },
-  { frage: 'c) Herr Weber beschwert sich am meisten. **Begründen** Sie, warum er trotzdem nicht der dringendste Fall ist.', zeilen: 2,
-    lsg: ['z. B.: Seine DMS-Befunde sind bei jeder Kontrolle normal (1 P.). Juckreiz, Gewicht und schlechter Schlaf sind unangenehm, aber keine Alarmzeichen (1 P.). Entscheidend sind die Befunde, nicht wie laut jemand klagt – Frau Kern verharmlost ihre Beschwerden.'] },
-  { frage: 'd) Woran erkennen Sie um 01:00 Uhr, dass Ihre Maßnahmen gewirkt haben? **Nennen** Sie **zwei** Zeichen.', zeilen: 2,
-    lsg: ['z. B. (je 1 P., höchstens 2): Finger wieder rosig und warm wie rechts · Nagel nach 2 s rosa · bewegt und spürt alle Finger · kein Kribbeln mehr · weniger Schmerzen (2 von 10)'] }
+  { frage: 'b) Was tun Sie direkt, nachdem Sie die Alarmzeichen erkannt haben? **Nennen** Sie **drei** Maßnahmen.', zeilen: 4,
+    lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · bei Frau Kern bleiben, beruhigen'] }
 ];
 
 // Gleiche Aussagen wie in docs/w6/inhalte.js (W6.venn) – Lösung: VENN_LOESUNG im Worker
@@ -117,22 +115,6 @@ const AUSSAGEN = [
   { nr: 14, text: 'Mit dem Alter steigt das Risiko, sich bei einem Sturz einen Knochen zu brechen.', wo: 'Frau Kern' },
   { nr: 15, text: 'Ein Gips aus Kunststoff ist leichter – gut für Kinder und für ältere Menschen.', wo: 'beide' },
   { nr: 16, text: 'Den Arm in den ersten Tagen kühlen.', wo: 'beide' }
-];
-
-const GIPSPASS_REGELN = [
-  'Schreiben Sie so, als ob **Mia selbst** spricht: „Ich …“',
-  '**Kurze Sätze**, **keine Fachwörter** – nicht „Sensibilität“, sondern „Ich spüre …“.',
-  'In jedes Feld **mindestens drei** eigene Sätze. Das Beispiel zählt nicht mit.',
-  'Nutzen Sie die **DMS-Karte** (Seite 1) und die Aussagen aus **D1** (Seite 3).',
-  'Zum Schluss laut vorlesen: Würde ein Kind mit 7 Jahren **alles** verstehen?'
-];
-const GIPSPASS = [
-  { kopf: '✅ Das mache ich:', beispiel: '„Ich lege meinen Arm auf ein Kissen.“', zeilen: 3,
-    lsg: 'z. B.: Ich trage meinen Arm am Tag in der Schlinge. · Ich bewege oft meine Finger. · Ich lasse den Gips am ersten Tag in Ruhe trocknen. · Ich kühle meinen Arm in den ersten Tagen. · Ich schütze den Gips beim Waschen.' },
-  { kopf: '❌ Das mache ich nicht:', beispiel: '„Ich mache meinen Gips nicht nass.“', zeilen: 3,
-    lsg: 'z. B.: Ich stecke nichts in den Gips, auch wenn es juckt. · Ich decke den frischen Gips nicht zu. · Ich mache den Gips nicht selbst auf.' },
-  { kopf: '🚨 Ich sage sofort Mama oder Papa Bescheid, wenn …', beispiel: '„… meine Finger kribbeln.“', zeilen: 3,
-    lsg: 'z. B.: … sich meine Finger wie eingeschlafen anfühlen oder ich nichts spüre · … meine Finger kalt, weiß oder blau werden · … meine Finger dick werden · … der Gips drückt oder es immer mehr wehtut · … ich die Finger nicht mehr gut bewegen kann.' }
 ];
 
 const WOERTER = [
@@ -193,10 +175,6 @@ function bauen(lsg) {
   // Ankreuzfeld (eine Zelle je Möglichkeit); in der LSG gelb markiert
   const kreuz = (an, w) => zelle([p([new TextRun({ text: lsg && an ? '☒' : '☐', font: 'Segoe UI Symbol', size: 22, highlight: lsg && an ? 'yellow' : undefined })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })], w, { borders: rahmen('7F7F7F', 4), verticalAlign: VerticalAlign.CENTER, margins: { top: 20, bottom: 20, left: 20, right: 20 } });
   const kopfZelle = (t, w, fill) => new TableCell({ width: { size: w, type: WidthType.DXA }, margins: { top: 30, bottom: 30, left: 40, right: 40 }, shading: hell(fill), borders: rahmen('7F7F7F', 4), verticalAlign: VerticalAlign.CENTER, children: [p(runs(t, { size: 16 }), { spacing: { after: 0 }, alignment: AlignmentType.CENTER })] });
-  const ankreuzZeile = (optionen, richtig, gross = 19) => p(optionen.flatMap((o, i) => [
-    new TextRun({ text: (lsg && i === richtig ? '☒' : '☐') + ' ', font: 'Segoe UI Symbol', size: gross + 2, highlight: lsg && i === richtig ? 'yellow' : undefined }),
-    new TextRun({ text: o + (i < optionen.length - 1 ? '     ' : ''), font: SCHRIFT, size: gross })
-  ]), { spacing: { before: 20, after: 20 } });
 
   /* ---------- Kopf, Fuß ---------- */
   const r4 = rahmen('000000', 4);
@@ -224,8 +202,8 @@ function bauen(lsg) {
   /* ---------- LSG: Lehrkraft-Kasten ---------- */
   if (lsg) {
     kinder.push(kasten([emo('🧑‍🏫 '), new TextRun({ text: 'Lösung und Ablauf für Lehrkräfte (nicht austeilen)', bold: true, font: SCHRIFT })], [
-      p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären 2 × 4 min · Etappe 2 Venn (Papier + Handy) ca. 12 min · Etappe 3 Gipspass ca. 12 min · Etappe 4 Ziel-Quiz 3 min · Sicherung im Plenum 15 min (A1/B2, Venn, Gipspass). Wer im Ziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit Training, Skalen-Sprint).', { run: { size: 18 } }),
-      p('**Methode:** Lerntempoduett (Mattes, Methoden für den Unterricht, S. 52) als **Team-Rallye**: Das Handy bildet die 2er-Teams zufällig, bevorzugt Fall A + Fall B. Zusammensetzen wird mit einem **Team-Code** geprüft (jede Person tippt den Code vom Handy des Partners ein). Venn-Diagramm: Jede Person trägt am eigenen Handy ein; das Handy nennt nur die **Anzahl** der Fehler. **Wertungen:** Gesamtwertung = Zieleinlauf; Top 10 je Etappe: Venn (Zeit für die Etappe), Ziel-Quiz (Zeit + Strafsekunden), Wortgitter und Skalen-Sprint (Punkte). Erklären und Gipspass ohne Wertung.', { run: { size: 18 } }),
+      p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären 2 × 4 min · Etappe 2 Venn (Papier + Handy) ca. 12 min · Etappe 3 Ziel-Quiz 3 min · Sicherung im Plenum 15 min (A1/A2, B1/B2, Venn). Wer im Ziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit Training, Skalen-Sprint).', { run: { size: 18 } }),
+      p('**Methode:** Lerntempoduett (Mattes, Methoden für den Unterricht, S. 52) als **Team-Rallye**: Das Handy bildet die 2er-Teams zufällig, bevorzugt Fall A + Fall B. Zusammensetzen wird mit einem **Team-Code** geprüft (jede Person tippt den Code vom Handy des Partners ein). Venn-Diagramm: Jede Person trägt am eigenen Handy ein; das Handy nennt nur die **Anzahl** der Fehler. **Wertungen:** Gesamtwertung = Zieleinlauf; Top 10 je Etappe: Venn (Zeit für die Etappe), Ziel-Quiz (Zeit + Strafsekunden), Wortgitter und Skalen-Sprint (Punkte). Erklären ohne Wertung.', { run: { size: 18 } }),
       p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen.', { run: { size: 18 } }),
       p('**Quellen:** Pflegias Bd. 2 S. 353–355 (Gipsschiene bei frischer Fraktur, Aushärten ca. 24 h, Kunststoff leichter für Kinder und Ältere, hochlagern, Schlinge, kühlen, Komplikationen sofort melden), S. 474–475 (Grünholzfraktur, DMS, Ruhigstellung); Bd. 1 S. 729–731 (Schmerzskalen); Ich-kann-Liste KA 2 W5/6 (DMS, Warnzeichen, **Kompartmentsyndrom** – steht nicht in Pflegias –, Lagerung auf Herzhöhe bei Verdacht, Gipspflege, Schmerzinstrumente nach Alter). Achtung: Ohne Alarmzeichen wird hochgelagert, bei Alarmzeichen auf Herzhöhe.', { run: { size: 18 } })
     ], { fill: F.GELB_HELL, kopfFill: 'FFE699', rand: 'BF9000' }));
@@ -263,10 +241,38 @@ function bauen(lsg) {
     p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
     ...x.text.split('\n').map((t) => p(runs(t, { size: 18 }), { spacing: { after: 30, line: 240 } }))
   ], halb, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 80, right: 80 } });
+  // Zwei Bildfelder (quadratisch, 4,2 cm) mit Erklärung daneben – Bild wird eingesetzt, wenn die Datei vorhanden ist
+  const BILD_CM = 4.2, BILD_DXA = 2390;
+  const textW = Math.floor((BREITE - 200) / 2) - BILD_DXA;
+  const bildFeld = (b) => {
+    const datei = path.join(__dirname, 'bilder', b.bild);
+    const inhalt = fs.existsSync(datei)
+      ? [p([bild(datei, BILD_CM, BILD_CM)], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })]
+      : [p([new TextRun({ text: b.platzhalter, font: SCHRIFT, size: 16, color: '8C8C8C', italics: true })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }),
+        p([new TextRun({ text: '(quadratisch, 4,2 cm)', font: SCHRIFT, size: 14, color: 'A6A6A6' })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })];
+    const strich = { style: BorderStyle.DASHED, size: 6, color: 'A6A6A6' };
+    return new TableCell({ width: { size: BILD_DXA, type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      borders: fs.existsSync(datei) ? ohneRaender : { top: strich, bottom: strich, left: strich, right: strich }, shading: hell('FFFFFF'), children: inhalt });
+  };
+  const bruchText = (b) => zelle([
+    p(runs('**' + b.kopf + '**', { size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
+    p(runs(b.text, { size: 18 }), { spacing: { after: 0, line: 240 } })
+  ], textW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 100, right: 80 } });
+  const brueche = tab([BILD_DXA, textW, BILD_DXA, BREITE - 200 - 2 * BILD_DXA - textW], [new TableRow({ height: { value: BILD_DXA, rule: HeightRule.EXACT }, cantSplit: true, children: [
+    bildFeld(BRUECHE[0]), bruchText(BRUECHE[0]), bildFeld(BRUECHE[1]), bruchText(BRUECHE[1])
+  ] })], { borders: ohneRaender });
+  const breitFeld = (x) => zelle([
+    p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
+    ...x.text.split('\n').map((t) => p(runs(t, { size: 18 }), { spacing: { after: 30, line: 240 } }))
+  ], BREITE - 200, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 80, right: 80 }, columnSpan: 2 });
   kinder.push(kasten([emo('💡 '), new TextRun({ text: 'Warum ist das wichtig? – Gips und DMS im Pflegealltag', bold: true, font: SCHRIFT, size: 20 })], [
     tab([halb, BREITE - 200 - halb], [
       new TableRow({ children: [infoFeld(INFO[0]), infoFeld(INFO[1])] }),
-      new TableRow({ children: [infoFeld(INFO[2]), infoFeld(INFO[3])] })
+      new TableRow({ children: [zelle([
+        p(runs('🩻 Zwei typische Brüche am Arm – im Vergleich', { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 40 } }),
+        brueche
+      ], BREITE - 200, { borders: ohneRaender, margins: { top: 40, bottom: 60, left: 80, right: 80 }, columnSpan: 2 })] }),
+      new TableRow({ children: [breitFeld(INFO[2])] })
     ], { borders: ohneRaender })
   ]));
   kinder.push(abstand());
@@ -323,9 +329,7 @@ function bauen(lsg) {
     p([new TextRun({ text: '💬 Mia sagt  ·  👨 der Vater sagt  ·  👀 Sie sehen oder prüfen', font: SCHRIFT, size: 15, color: GRAU })], { spacing: { after: 30 } }),
     miaTab,
     auftrag('⚖️', 'A2 Beurteilen und handeln', '👤 allein', BLAU_D, 60),
-    ...A2.flatMap((x) => [p(runs(x.frage, { size: 18 }), { spacing: { before: 20, after: 10, line: 228 } }), linien(x.zeilen, innen, x.lsg, 320)]),
-    p(runs('d) Mit welcher Skala fragen Sie Mia nach ihren Schmerzen? Kreuzen Sie an.', { size: 18 }), { spacing: { before: 40, after: 0, line: 232 } }),
-    ankreuzZeile(SKALEN, 1, 17)
+    ...A2.flatMap((x) => [p(runs(x.frage, { size: 18 }), { spacing: { before: 40, after: 10, line: 228 } }), linien(x.zeilen, innen, x.lsg, 440)])
   ];
 
   // Fall B
@@ -352,13 +356,12 @@ function bauen(lsg) {
     abstand(40),
     verlauf('Herr Weber – Gips rechts · sagt …', WEBER, 'EDEDED'),
     auftrag('🚑', 'B2 Entscheiden und handeln', '👤 allein', ORANGE_D, 60),
-    ...B2.flatMap((x) => [p(runs(x.frage, { size: 18 }), { spacing: { before: 20, after: 10, line: 228 } }), linien(x.zeilen, innen, x.lsg, 320)])
+    ...B2.flatMap((x) => [p(runs(x.frage, { size: 18 }), { spacing: { before: 40, after: 10, line: 228 } }), linien(x.zeilen, innen, x.lsg, 440)])
   ];
   kinder.push(tab([spalte, BREITE - spalte], [new TableRow({ children: [
     zelle(fallA, spalte, { borders: rahmen(BLAU, 12), margins: { top: 80, bottom: 80, left: 100, right: 100 } }),
     zelle(fallB, BREITE - spalte, { borders: rahmen(ORANGE, 12), margins: { top: 80, bottom: 80, left: 100, right: 100 } })
   ] })]));
-  kinder.push(p([emo('🔤 ', { size: 16 }), new TextRun({ text: 'Schwierige Wörter? Die Wörterhilfe steht auf Seite 4.', italics: true, font: SCHRIFT, size: 16, color: GRAU })], { spacing: { before: 40, after: 0 } }));
 
   /* ================= SEITE 3: Im Team – Etappe 1 und 2 ================= */
   kinder.push(neueSeite());
@@ -392,33 +395,17 @@ function bauen(lsg) {
   ] }))));
   kinder.push(p([bild(path.join(__dirname, 'bilder', lsg ? 'w6_venn_lsg.png' : 'w6_venn_leer.png'), 14.2, 5.34)], { alignment: AlignmentType.CENTER, spacing: { before: 60, after: 40 } }));
   kinder.push(kasten([emo('📱 '), new TextRun({ text: 'Dann am Handy eintragen', bold: true, font: SCHRIFT, size: 19, color: BLAU_D })], [
-    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt Ihnen, **wie viele** Nummern noch falsch sind – aber nicht, welche. Dann besprechen Sie es im Team und prüfen noch einmal. Erst wenn bei Ihnen **beiden** alles richtig ist, geht es weiter zu Etappe 3.', { size: 18 }), { spacing: { after: 30, line: 240 } }),
+    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt Ihnen, **wie viele** Nummern noch falsch sind – aber nicht, welche. Dann besprechen Sie es im Team und prüfen noch einmal. Erst wenn bei Ihnen **beiden** alles richtig ist, startet **sofort Etappe 3: das Ziel-Quiz**.', { size: 18 }), { spacing: { after: 30, line: 240 } }),
     p([emo('🏅 '), ...runs('**Wertung:** die Zeit, die Ihr Team für diese Etappe braucht – Top 10 am Beamer.', { size: 18 })], { spacing: { after: 0 } })
   ], { fill: F.BLAU_HELL, kopfFill: 'BDD7EE', rand: BLAU }));
 
-  /* ================= SEITE 4: Etappe 3 und 4, Bonus, Wörterhilfe ================= */
+  /* ================= SEITE 4: Etappe 3, Bonus, Wörterhilfe ================= */
   kinder.push(neueSeite());
-  kinder.push(auftrag('🎫', 'Etappe 3 · D2 Ein Gipspass für Mia', '👥 im Team', BLAU_D, 0, 24));
-  kinder.push(p(runs('Mia darf morgen nach Hause. Schreiben Sie zusammen einen **Gipspass** für Mia und ihre Eltern. Ein Gipspass ist ein kleiner Zettel für zu Hause, z. B. für den Kühlschrank. Er erklärt in einfachen Worten: **Was mache ich mit meinem Gips? Was mache ich nicht? Wann sage ich sofort Bescheid?**', { size: 19 }), { spacing: { after: 60, line: 244 } }));
-  kinder.push(kasten([emo('✍️ '), new TextRun({ text: 'So schreiben Sie den Gipspass – haken Sie ab:', bold: true, font: SCHRIFT, size: 19 })], [
-    ...GIPSPASS_REGELN.map((t) => p([new TextRun({ text: '☐  ', font: 'Segoe UI Symbol', size: 20 }), ...runs(t, { size: 18 })], { spacing: { after: 20, line: 236 } }))
-  ], { fill: 'F2F2F2', kopfFill: 'D9D9D9', rand: 'A6A6A6' }));
-  kinder.push(abstand(80));
-  const pw = BREITE - 800;
-  const passZeilen = GIPSPASS.map((g) => [
-    p([emo(g.kopf.split(' ')[0] + ' ', { size: 20 }), new TextRun({ text: g.kopf.split(' ').slice(1).join(' '), bold: true, font: SCHRIFT, size: 20, color: BLAU_D })], { spacing: { before: 60, after: 10 } }),
-    p([new TextRun({ text: 'Beispiel: ' + g.beispiel, italics: true, font: SCHRIFT, size: 18, color: '7F7F7F' })], { spacing: { after: 10 } }),
-    lsg ? p(loes(g.lsg, { size: 18 }), { spacing: { after: 30, line: 240 } }) : linien(g.zeilen, pw - 300, [], 400)
-  ]).flat();
-  kinder.push(tab([pw], [
-    new TableRow({ children: [zelle([p([emo('🦴 ', { size: 26 }), new TextRun({ text: 'Mein Gipspass', bold: true, font: 'Calibri Light', size: 30, color: ORANGE_D }), new TextRun({ text: '      Name: Mia, 7 Jahre', font: SCHRIFT, size: 20, color: GRAU })], { spacing: { after: 0 } })], pw, { shading: hell('FFF2CC'), borders: rahmen(ORANGE, 12) })] }),
-    new TableRow({ children: [zelle(passZeilen, pw, { borders: rahmen(ORANGE, 12), margins: { top: 40, bottom: 100, left: 150, right: 150 } })] })
-  ], { alignment: AlignmentType.CENTER }));
-
-  // Etappe 4, Ziel, Bonus
-  kinder.push(abstand(100));
+  // Etappe 3, Ziel, Bonus
+  kinder.push(auftrag('🏁', 'Etappe 3 · Ziel-Quiz', '👥 im Team, jede Person am eigenen Handy', BLAU_D, 0, 24));
   kinder.push(kasten(null, [
-    p([emo('🏁 '), ...runs('**Etappe 4: Ziel-Quiz** am Handy – Fragen zum Fall Ihres Team-Partners. Die Zeit läuft, jede falsche Antwort = **30 Strafsekunden**. Danach: **Zieleinlauf** – die Gesamtwertung.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
+    p([emo('📱 '), ...runs('Das Ziel-Quiz startet am Handy, sobald Ihr Venn-Diagramm bei Ihnen **beiden** richtig ist. Jede Person beantwortet Fragen zum **Fall ihres Team-Partners** und eine Frage zum Gips. Die Zeit läuft, jede falsche Antwort = **30 Strafsekunden**.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
+    p([emo('🏅 '), ...runs('**Wertung:** die Zeit für das Quiz plus Strafsekunden – Top 10 am Beamer. Danach: **Zieleinlauf** – die Gesamtwertung.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
     p([emo('🏆 '), ...runs('**Für die Schnellen – Bonus-Etappen am Handy:** **Wortgitter** (mit kurzem Training) und **Skalen-Sprint**. Auch hier gibt es eine Top 10.', { size: 18 })], { spacing: { after: 0, line: 240 } })
   ], { fill: F.BLAU_HELL, rand: BLAU }));
   kinder.push(abstand(100));

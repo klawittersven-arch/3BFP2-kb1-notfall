@@ -1,6 +1,6 @@
 /* KB I · Woche 6 – Team-Rallye (Handy). Für die SuS heißen die Paare „2er-Teams“ (im Code weiter „Duett“).
  * Ablauf: Anmelden → Fall A/B → (Papier, allein) → Fertig-Check → Warten → Team: treffen (Code-Tausch)
- *   → Etappe 1 erklären → Etappe 2 Venn-Diagramm (am Handy geprüft) → Etappe 3 Gipspass → Etappe 4 Ziel-Quiz → Ziel → Bonus-Etappen.
+ *   → Etappe 1 erklären → Etappe 2 Venn-Diagramm (am Handy geprüft) → Etappe 3 Ziel-Quiz → Ziel → Bonus-Etappen.
  * Die Lehrkraft muss nichts starten: Der Raum (Klasse + Tag) entsteht beim ersten Handy auf dem Server.
  * Ohne Netz läuft alles auf dem Handy weiter (Partner selbst suchen, keine Rangliste).
  * Alle Texte stehen in inhalte.js, alle Einstellungen in config.js. */
@@ -17,7 +17,7 @@
   var KLASSEN = C.KLASSEN || [{ kuerzel: 'k1', name: '3BFP2/1' }, { kuerzel: 'k2', name: '3BFP2/2' }];
   var SCHNELL = 1000 * (C.ABFRAGE_SCHNELL_SEKUNDEN || 2.5);
   var LANGSAM = 1000 * (C.ABFRAGE_LANGSAM_SEKUNDEN || 8);
-  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'papier', 'quiz', 'ziel'];
+  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
 
   var $inhalt = document.getElementById('inhalt');
   var $netz = document.getElementById('netz');
@@ -230,7 +230,7 @@
       var v = du.venn || { versuche: 0, fehler: 0, fertig: 0 };
       v.versuche++; v.fehler = fehler; if (!fehler) v.fertig = jetzt;
       du.venn = v;
-      if (!fehler) du.phase = 'papier';
+      if (!fehler) du.phase = 'quiz';
     } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
       if (!(d.frage in ich.quiz.antworten)) ich.quiz.antworten[d.frage] = d.richtig;
       if (Object.keys(ich.quiz.antworten).length >= d.gesamt) {
@@ -288,7 +288,6 @@
     if (d.phase === 'treffen') return treffenZeigen(d);
     if (d.phase === 'erklaeren1' || d.phase === 'erklaeren2') return erklaerenZeigen(d);
     if (d.phase === 'venn') return vennZeigen(d);
-    if (d.phase === 'papier') return papierZeigen(d);
     if (d.phase === 'quiz') return quizZeigen(d);
     return zielZeigen(d);
   }
@@ -427,7 +426,7 @@
   function duettKopf(d) {
     var i = PHASEN.indexOf(d.phase);
     return '<div class="duettkopf" style="background:' + d.farbe + '"><span class="mini">' + d.emoji + '</span><span>Team ' + esc(d.tier) + ' · mit ' + esc(partnerText(d)) + '</span></div>' +
-      '<div class="schritte" aria-hidden="true">' + PHASEN.slice(0, 6).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>';
+      '<div class="schritte" aria-hidden="true">' + PHASEN.slice(0, 5).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>';
   }
   // „Etappe 2 · Venn-Diagramm: 4:12 min – Platz 3 von 5 Teams“ (Platz kann sich noch ändern)
   function etappeText(d, key) {
@@ -559,7 +558,7 @@
       '<h2>Etappe 2: Venn-Diagramm</h2>' +
       (d.art === 'solo' ? '<p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter. Lesen Sie zuerst den anderen Fall auf Seite 2.</p>' : '') +
       '<p>Füllen Sie zuerst <b>D1 auf dem AB</b> aus (Seite 3). Tragen Sie es dann hier ein: <b>Nummer antippen → Feld antippen</b>. Jede Person trägt auf dem <b>eigenen Handy</b> ein.</p>' +
-      '<p class="klein">Wertung: die Zeit für diese Etappe. Weiter geht es erst, wenn bei allen im Team alles richtig ist.</p>' +
+      '<p class="klein">Wertung: die Zeit für diese Etappe. Weiter geht es erst, wenn bei allen im Team alles richtig ist – dann startet sofort Etappe 3 (Ziel-Quiz).</p>' +
       '<div id="vbereich"></div>' +
       '<button class="knopf knopf-gross" id="vpruefen">Prüfen</button>' +
       '<div id="vrueck">' + rueck + '</div>' +
@@ -633,22 +632,6 @@
     });
   }
 
-  /* ---------- Etappe 3: Gipspass (nur auf Papier, ohne Wertung) ---------- */
-  function papierZeigen(d) {
-    zeigen(
-      duettKopf(d) + etappeBanner(d, 'venn') +
-      '<h2>Etappe 3: Gipspass</h2>' +
-      (d.art === 'solo' ? '<p class="hinweis">Sie arbeiten allein weiter.</p>' : '') +
-      '<div class="karte"><b>D2 – Ein Gipspass für Mia (Seite 4)</b><br>Schreiben Sie zusammen. Jede Person schreibt auf ihr eigenes AB: kurze Sätze, Ich-Form, keine Fachwörter.</div>' +
-      '<p class="klein">Diese Etappe hat keine Wertung – schreiben Sie sorgfältig. Danach kommt <b>Etappe 4: Ziel-Quiz</b>. Dort zählt die Zeit.</p>' +
-      '<button class="knopf knopf-gross" id="weiter">Gipspass fertig → Etappe 4 🏁</button><div id="sicher"></div>', 'papier-' + d.id
-    );
-    el('weiter').onclick = function () {
-      el('sicher').innerHTML = '<p class="hinweis">Sind alle im Team mit dem Gipspass fertig? Danach startet das Ziel-Quiz – die Zeit läuft.</p><button class="knopf" id="ja">Ja, Ziel-Quiz starten</button>';
-      el('ja').onclick = function () { aktion({ aktion: 'weiter', von: 'papier' }); };
-    };
-  }
-
   /* ---------- Ziel-Quiz ---------- */
   var quiz = { offen: false };
   function quizFragen() {
@@ -675,7 +658,8 @@
     quiz.offen = true;
     zeigen(
       duettKopf(d) +
-      '<h2>Etappe 4: Ziel-Quiz 🏁</h2>' +
+      etappeBanner(d, 'venn') +
+      '<h2>Etappe 3: Ziel-Quiz 🏁</h2>' +
       '<p class="klein">Fragen zum Fall Ihres Team-Partners. Die Zeit läuft. Jede falsche Antwort: +' + T.strafeSekunden + ' Sekunden.</p>' +
       '<div class="punkte-zeile"><span>Frage ' + (nr + 1) + ' von ' + fragen.length + '</span></div>' +
       '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +

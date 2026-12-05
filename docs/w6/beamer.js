@@ -10,7 +10,7 @@
   var klasse = params.get('klasse');
   var demo = params.get('demo') === '1';
   var KLASSEN = C.KLASSEN || [];
-  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'papier', 'quiz', 'ziel'];
+  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
   var ETAPPEN = ['venn', 'quiz', 'gitter', 'sprint'];
   var etappeNr = 0;
   var letzte = null;
@@ -57,7 +57,7 @@
       var i = PHASEN.indexOf(d.phase);
       return '<div class="duett" style="background:' + d.farbe + '"><div class="tier">' + d.emoji + '</div><div><div class="wer">' + d.namen.map(esc).join(' & ') + '</div>' +
         '<div class="wo">' + esc(T.phasenNamen[d.phase] || d.phase) + (d.art === 'gleich' ? ' · gleicher Fall' : '') + (d.art === 'solo' ? ' · allein' : '') + '</div>' +
-        '<div class="stufen">' + PHASEN.slice(0, 6).map(function (p, k) { return '<i class="' + (k <= i ? 'an' : '') + '"></i>'; }).join('') + '</div></div></div>';
+        '<div class="stufen">' + PHASEN.slice(0, 5).map(function (p, k) { return '<i class="' + (k <= i ? 'an' : '') + '"></i>'; }).join('') + '</div></div></div>';
     }).join('') : '<span class="leer">Noch keine Teams unterwegs.</span>';
 
     var nachId = {}; b.duette.forEach(function (d) { nachId[d.id] = d; });
@@ -107,18 +107,18 @@
     var namen = ['Ayşe K.', 'Ben M.', 'Chiara L.', 'Dawit T.', 'Elif S.', 'Fatima R.', 'Goran P.', 'Hanna W.', 'Ilir B.', 'Jana F.', 'Kofi A.', 'Lina D.', 'Marko V.', 'Nour H.', 'Olga Z.', 'Paul E.'];
     var zeichen = [['🦊', '#F28C28'], ['🐬', '#2E86DE'], ['🐸', '#27AE60'], ['🦄', '#D35DB3'], ['🐝', '#F1C40F'], ['🐙', '#8E44AD'], ['🦁', '#C0752B']];
     var personen = [], duette = [], rang = [];
-    var phasen = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'papier', 'quiz', 'ziel'];
+    var phasen = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
     var nD = Math.min(7, Math.floor(t / 6));
     for (var i = 0; i < namen.length; i++) {
       var fall = i % 2 ? 'B' : 'A';
       var di = Math.floor(i / 2);
       if (di < nD) {
-        var p = phasen[Math.min(6, Math.floor((t - di * 6) / 4))];
+        var p = phasen[Math.min(5, Math.floor((t - di * 6) / 4))];
         var pi = phasen.indexOf(p);
         personen.push({ name: namen[i], fall: fall, status: 'duett', aktiv: true, duett: 'd' + di, wartetSeit: 0 });
         if (i % 2 === 0) duette.push({ id: 'd' + di, nr: di + 1, emoji: zeichen[di][0], farbe: zeichen[di][1], art: 'ab', phase: p, namen: [namen[i], namen[i + 1]],
           zielAt: demoStart + (di * 6 + 25) * 1000 + 1500 * 1000, strafe: (di % 3) * 30, gitter: p === 'ziel' ? 240 - di * 17 : 0, gitterAlle: p === 'ziel' && di % 2 === 0, sprint: p === 'ziel' ? 900 - di * 60 : 0,
-          venn: pi >= 4 ? (200 + ((di * 53) % 170)) * 1000 : 0, quiz: pi >= 6 ? (70 + ((di * 37) % 90) + (di % 3) * 30) * 1000 : 0 });
+          venn: pi >= 4 ? (200 + ((di * 53) % 170)) * 1000 : 0, quiz: pi >= 5 ? (70 + ((di * 37) % 90) + (di % 3) * 30) * 1000 : 0 });
       } else if (i < nD * 2 + 3) personen.push({ name: namen[i], fall: fall, status: 'wartet', aktiv: true, wartetSeit: 4000 * (i - nD * 2 + 1) });
       else personen.push({ name: namen[i], fall: fall, status: 'arbeitet', aktiv: i % 5 !== 0, wartetSeit: 0 });
     }

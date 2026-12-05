@@ -57,7 +57,7 @@ pruefe(z.personen[id(Bs[1])].status === 'wartet', 'inaktive Person wird nicht zu
 const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(Bs[1]));
 pruefe(offen.length <= 1, 'aktive Wartende sind verteilt (übrig: ' + offen.length + ')');
 
-console.log('\n== Team-Ablauf: Code-Tausch → Etappe 1 erklären → Etappe 2 Venn → Etappe 3 Gipspass → Etappe 4 Quiz → Ziel');
+console.log('\n== Team-Ablauf: Code-Tausch → Etappe 1 erklären → Etappe 2 Venn → Etappe 3 Ziel-Quiz → Ziel');
 const d1 = Object.values(z.duette).find((d) => d.art === 'ab');
 const [m1, m2] = d1.mitglieder.map((m) => Number(m.slice(6)));
 const codeVon = (i) => z.duette[d1.id].codes[id(i)];
@@ -94,14 +94,14 @@ pruefe(v.duett.phase === 'venn' && v.duett.mitglieder.find((m) => !m.ich).vennFe
 t += 30000;
 tun(m2, 'venn', { platz: L.VENN_LOESUNG });
 v = tun(m1, 'stand');
-pruefe(v.duett.phase === 'papier' && v.duett.etappen.venn.wert === 90000 && v.duett.etappen.venn.platz === 1,
-  'beide fehlerfrei → Etappe 3; Venn-Zeit 1:30 min, Platz 1', v.duett.etappen);
+pruefe(v.duett.phase === 'quiz' && v.duett.etappen.venn.wert === 90000 && v.duett.etappen.venn.platz === 1,
+  'beide fehlerfrei → sofort Etappe 3 (Ziel-Quiz); Venn-Zeit 1:30 min, Platz 1', v.duett.etappen);
 // Inhalte und Server passen zusammen
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
 pruefe(ctx.W.venn.aussagen.map((x) => x.wo).join('') === L.VENN_LOESUNG && ctx.W.venn.aussagen.every((x, i) => x.nr === i + 1), 'Venn-Lösung im Worker = Aussagen in inhalte.js');
-tun(m2, 'weiter', { von: 'papier' });
-pruefe(z.duette[d1.id].phase === 'quiz', 'Phase quiz erreicht', z.duette[d1.id].phase);
+tun(m2, 'weiter', { von: 'quiz' });
+pruefe(z.duette[d1.id].phase === 'quiz', '„Weiter“ überspringt das Quiz nicht', z.duette[d1.id].phase);
 const fA = ['za1', 'za2', 'za3', 'zg1'], fB = ['zb1', 'zb2', 'zb3', 'zg2'];
 t += 20000;
 fA.forEach((f, k) => tun(m1, 'antwort', { frage: f, richtig: k !== 1, gesamt: 4 }));
@@ -111,7 +111,7 @@ fB.forEach((f) => tun(m2, 'antwort', { frage: f, richtig: true, gesamt: 4 }));
 tun(m2, 'antwort', { frage: 'zb1', richtig: false, gesamt: 4 });  // zweite Antwort zählt nicht
 v = tun(m1, 'stand');
 pruefe(v.duett.phase === 'ziel' && v.duett.platz === 1 && v.duett.strafe === 30, 'im Ziel: Platz 1, 30 Strafsekunden', { p: v.duett.platz, s: v.duett.strafe });
-pruefe(v.duett.etappen.quiz.wert === 60000 && v.duett.etappen.quiz.platz === 1, 'Etappe 4: Quiz-Zeit 30 s + 30 Strafsekunden = 1:00 min', v.duett.etappen.quiz);
+pruefe(v.duett.etappen.quiz.wert === 60000 && v.duett.etappen.quiz.platz === 1, 'Etappe 3: Quiz-Zeit 30 s + 30 Strafsekunden = 1:00 min', v.duett.etappen.quiz);
 
 console.log('\n== Bonus: Wortgitter und Skalen-Sprint');
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
@@ -198,7 +198,7 @@ t += L.TRIO_MS + 1000;
 v = L.ausfuehren(z4, { geraeteId: id(1), aktion: 'stand' }, t);
 pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz allein: Solo, startet bei Etappe 2 (Venn)');
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'venn', platz: L.VENN_LOESUNG }, t);
-pruefe(Object.values(z4.duette)[0].phase === 'papier', 'Solo: Venn fehlerfrei → Etappe 3');
+pruefe(Object.values(z4.duette)[0].phase === 'quiz', 'Solo: Venn fehlerfrei → Etappe 3 (Ziel-Quiz)');
 
 console.log('\n== Beamer-Ansicht');
 const b = L.beamerAnsicht(z, t);

@@ -2,8 +2,8 @@
    TEXTE Woche 6 – Team-Rallye „Zwei Brüche, ein Gips“
    Passend zum AB TB2_W6_KB1_AB1_DMS_Gipspflege (4 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
-   Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Venn-Diagramm → Etappe 3 Gipspass → Etappe 4 Ziel-Quiz → Ziel,
-   danach Bonus-Etappen Wortgitter und Skalen-Sprint. Top 10 je Etappe (außer Erklären und Gipspass).
+   Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Venn-Diagramm → Etappe 3 Ziel-Quiz → Ziel,
+   danach Bonus-Etappen Wortgitter und Skalen-Sprint. Top 10 je Etappe (außer Erklären).
    **fett** wird fett gedruckt. Kennungen (id) nicht ändern – der Server kennt sie.
    Fachquellen: Pflegias Bd. 2 S. 353–355 (Gips), 474–475 (Frakturen, DMS), Bd. 1 S. 729–731 (Schmerzskalen);
    Ich-kann-Liste KA 2 (W5/6: DMS, Kompartmentsyndrom, Gipspflege, Schmerzinstrumente).
@@ -109,7 +109,7 @@ var W6 = {
     ]
   },
 
-  /* ---------- Etappe 4: Ziel-Quiz – Fragen zum Fall der Team-Partnerin / des Team-Partners + 1 Gipsfrage ---------- */
+  /* ---------- Etappe 3: Ziel-Quiz – Fragen zum Fall der Team-Partnerin / des Team-Partners + 1 Gipsfrage ---------- */
   // Wer Fall A bearbeitet hat, bekommt die Fragen zu Fall B (fallB) – und umgekehrt.
   zielQuiz: {
     fallA: [
@@ -231,13 +231,13 @@ var W6 = {
 
   phasenNamen: {
     arbeitet: 'arbeitet allein', wartet: 'wartet auf ein Team', treffen: 'setzen sich zusammen', erklaeren1: 'Etappe 1 · Fall A erklären',
-    erklaeren2: 'Etappe 1 · Fall B erklären', venn: 'Etappe 2 · Venn-Diagramm', papier: 'Etappe 3 · Gipspass', quiz: 'Etappe 4 · Ziel-Quiz', ziel: 'im Ziel'
+    erklaeren2: 'Etappe 1 · Fall B erklären', venn: 'Etappe 2 · Venn-Diagramm', quiz: 'Etappe 3 · Ziel-Quiz', ziel: 'im Ziel'
   },
 
   // Etappen mit eigener Top 10 (Zeit zählt nur für diese Etappe; Bonus-Etappen nach Punkten)
   etappen: {
     venn: { name: 'Etappe 2 · Venn-Diagramm', art: 'zeit' },
-    quiz: { name: 'Etappe 4 · Ziel-Quiz', art: 'zeit' },
+    quiz: { name: 'Etappe 3 · Ziel-Quiz', art: 'zeit' },
     gitter: { name: 'Bonus-Etappe Wortgitter', art: 'punkte' },
     sprint: { name: 'Bonus-Etappe Skalen-Sprint', art: 'punkte' }
   }

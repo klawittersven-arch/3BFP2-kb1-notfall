@@ -187,10 +187,9 @@ try {
   pruefe(/Warten auf/.test(await d1[0].s.textContent('#vrueck')), 'A fehlerfrei → wartet auf B');
   await venn(d1[1], 0);
   await d1[1].s.click('#vpruefen');
-  await d1[0].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 3'), null, { timeout: 6000 });
+  await d1[0].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 3: Ziel-Quiz'), null, { timeout: 6000 });
   const banner = await d1[0].s.textContent('.etappe-banner');
-  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner), 'beide fehlerfrei → Etappe 3 mit Ergebnis von Etappe 2: ' + banner.trim());
-  await d1[1].s.click('#weiter'); await d1[1].s.click('#ja');
+  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner), 'beide fehlerfrei → sofort Etappe 3 (Ziel-Quiz) mit Ergebnis von Etappe 2: ' + banner.trim());
 
   console.log('\n== Ziel-Quiz');
   async function quiz(h, falschBeiErster) {

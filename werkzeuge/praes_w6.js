@@ -69,7 +69,7 @@ async function icon(name, farbe) {
       ['FaQrcode', 'QR-Code scannen', 'Anmelden. Ihr Handy sagt Ihnen: Fall A oder Fall B.'],
       ['FaPencilAlt', 'Start: allein', 'Infobox und DMS-Karte lesen, dann nur Ihren Fall auf Seite 2.'],
       ['FaUserFriends', 'Ihr 2er-Team', '„Ich bin fertig“ → Fertig-Check → Team. Zusammensetzen und Team-Code tauschen.'],
-      ['FaFlagCheckered', 'Vier Etappen', 'Erklären · Venn · Gipspass · Ziel-Quiz. Top 10 je Etappe, am Ende die Gesamtwertung.']
+      ['FaFlagCheckered', 'Drei Etappen', 'Erklären · Venn-Diagramm · Ziel-Quiz. Top 10 je Etappe, am Ende die Gesamtwertung.']
     ];
     for (let i = 0; i < 4; i++) {
       const x = 0.6 + i * 2.55, y = 2.0;
@@ -102,38 +102,37 @@ async function icon(name, farbe) {
     t(s, 'Fall A – Mia', { x: 6.85, y: 2.12, w: 5.6, h: 0.45, fontSize: 20, bold: true, color: C.A });
     t(s, [
       { text: 'A1 Was steckt dahinter? ', options: { bold: true } }, { text: '10 Sätze und Beobachtungen: D, M, S oder Schmerz – normal oder Alarm? Nicht alles ist ein Alarm!', options: { breakLine: true } },
-      { text: 'A2 Beurteilen und handeln: ', options: { bold: true } }, { text: '„Kinder übertreiben doch immer.“ – Maßnahmen, Mia kindgerecht antworten.' }
+      { text: 'A2 Beurteilen und handeln: ', options: { bold: true } }, { text: '„Kinder übertreiben doch immer.“ – beurteilen, drei Maßnahmen.' }
     ], { x: 6.85, y: 2.6, w: 5.6, h: 1.55, fontSize: 15, paraSpaceAfter: 4 });
     karte(s, 6.6, 4.45, 6.1, 2.05, C.Bhell, C.B, 'Aufgaben B');
     t(s, 'Fall B – Nachtdienst', { x: 6.85, y: 4.57, w: 5.6, h: 0.45, fontSize: 20, bold: true, color: C.B });
     t(s, [
       { text: 'B1 Den DMS-Verlauf lesen: ', options: { bold: true } }, { text: 'zwei Bewohner, mehrere Uhrzeiten – wann ist es Alarm?', options: { breakLine: true } },
-      { text: 'B2 Entscheiden und handeln: ', options: { bold: true } }, { text: 'Ab wann, bei wem, was tun – und hat es gewirkt?' }
+      { text: 'B2 Entscheiden und handeln: ', options: { bold: true } }, { text: 'Ab wann und bei wem? Drei Maßnahmen.' }
     ], { x: 6.85, y: 5.05, w: 5.6, h: 1.35, fontSize: 15, paraSpaceAfter: 4 });
     s.addNotes('Seite 1 zeigen: Infobox (Bezug zu Woche 5, warum DMS, zwei Brüche, Schmerz nach Alter) und DMS-Karte (immer an den Fingern, im Seitenvergleich). Wichtig: Ohne Alarmzeichen hochlagern, bei Alarmzeichen auf Herzhöhe (Ich-kann-Liste KA 2). Jede Person bearbeitet NUR ihren Fall auf Seite 2 (A links, B rechts), ca. 20–25 Minuten. Allein arbeiten, das Handy darf in die Tasche.');
   }
 
-  /* 4 Im Team: vier Etappen */
+  /* 4 Im Team: drei Etappen */
   {
-    const s = neu('Im Team: vier Etappen', 'Ihr 2er-Team gegen alle anderen Teams der Klasse');
+    const s = neu('Im Team: drei Etappen', 'Ihr 2er-Team gegen alle anderen Teams der Klasse');
     const box = [
       ['FaComments', 'Etappe 1 · Fälle erklären', 'Wer zuhört, hakt am Handy ab und fragt nach. Ohne Wertung – gründlich zählt.', C.petrol],
       ['FaDotCircle', 'Etappe 2 · Venn-Diagramm', 'Erst auf dem AB, dann jede Person am eigenen Handy. Weiter erst, wenn beide alles richtig haben.', C.A],
-      ['FaIdCard', 'Etappe 3 · Gipspass für Mia', 'Kurze Sätze, die ein Kind mit 7 Jahren versteht. Ohne Wertung.', C.petrol],
-      ['FaStopwatch', 'Etappe 4 · Ziel-Quiz', 'Fragen zum Fall des Partners. Die Zeit läuft, falsche Antwort = 30 Strafsekunden.', C.B]
+      ['FaStopwatch', 'Etappe 3 · Ziel-Quiz', 'Startet sofort nach dem Venn-Diagramm. Fragen zum Fall des Partners, falsche Antwort = 30 Strafsekunden.', C.B]
     ];
-    for (let i = 0; i < 4; i++) {
-      const y = 1.95 + i * 1.18;
-      karte(s, 0.6, y, 7.3, 1.05, C.petrolHell, 'C5D8DC', box[i][1]);
-      await kreisIcon(s, 0.78, y + 0.13, 0.8, box[i][3], box[i][0], box[i][1]);
-      t(s, box[i][1], { x: 1.75, y: y + 0.07, w: 6.0, h: 0.4, fontSize: 18, bold: true });
-      t(s, box[i][2], { x: 1.75, y: y + 0.46, w: 6.0, h: 0.55, fontSize: 14, color: C.grau });
+    for (let i = 0; i < 3; i++) {
+      const y = 2.0 + i * 1.5;
+      karte(s, 0.6, y, 7.3, 1.3, C.petrolHell, 'C5D8DC', box[i][1]);
+      await kreisIcon(s, 0.8, y + 0.2, 0.9, box[i][3], box[i][0], box[i][1]);
+      t(s, box[i][1], { x: 1.9, y: y + 0.12, w: 5.8, h: 0.42, fontSize: 19, bold: true });
+      t(s, box[i][2], { x: 1.9, y: y + 0.55, w: 5.8, h: 0.7, fontSize: 15, color: C.grau });
     }
     s.addImage({ path: VENN, x: 8.2, y: 1.95, w: 4.5, h: 1.7, objectName: 'Venn-Diagramm' });
-    karte(s, 8.2, 3.95, 4.5, 2.75, C.gelb, 'BF9000', 'Wertung');
+    karte(s, 8.2, 3.95, 4.5, 2.6, C.gelb, 'BF9000', 'Wertung');
     t(s, '🏅 Top 10 am Beamer', { x: 8.4, y: 4.05, w: 4.1, h: 0.45, fontSize: 19, bold: true });
-    t(s, 'Etappe 2 und 4: Es zählt nur die Zeit für diese Etappe – auch Teams, die später starten, können gewinnen. Gesamtwertung: der Zieleinlauf.', { x: 8.4, y: 4.55, w: 4.1, h: 2.05, fontSize: 15 });
-    s.addNotes('Seiten 3 und 4 kurz zeigen. Venn-Diagramm: Die Erklärung mit dem Beispiel Hund/Katze steht auf dem AB. Am Handy erfahren die SuS nur, WIE VIELE Nummern falsch sind; nach einem Fehlversuch gibt es 5 Sekunden Pause. Gipspass: Checkliste und Beispielsätze stehen auf Seite 4. Sicherung im Plenum: A1/B2, Venn-Diagramm, Gipspass (Lösung in der LSG).');
+    t(s, 'Etappe 2 und 3: Es zählt nur die Zeit für diese Etappe – auch Teams, die später starten, können gewinnen. Gesamtwertung: der Zieleinlauf.', { x: 8.4, y: 4.55, w: 4.1, h: 1.9, fontSize: 15 });
+    s.addNotes('Seite 3 kurz zeigen. Venn-Diagramm: Die Erklärung mit dem Beispiel Hund/Katze steht auf dem AB. Am Handy erfahren die SuS nur, WIE VIELE Nummern falsch sind; nach einem Fehlversuch gibt es 5 Sekunden Pause. Sobald beide fehlerfrei sind, startet das Ziel-Quiz. Sicherung im Plenum: A1/A2, B1/B2, Venn-Diagramm (Lösung in der LSG).');
   }
 
   /* 5 Ziel und Bonus-Etappen */
@@ -151,7 +150,7 @@ async function icon(name, farbe) {
       t(s, ks[i][1], { x: x + 0.2, y: 3.5, w: 3.45, h: 0.55, fontSize: 18, bold: true, align: 'center' });
       t(s, ks[i][2], { x: x + 0.3, y: 4.1, w: 3.25, h: 1.7, fontSize: 15, color: C.grau, align: 'center' });
     }
-    t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass alle vier Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
+    t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass alle drei Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
     s.addNotes('Gesamtwertung: Zeit seit Beginn + 30 s je falscher Quiz-Antwort. Etappen-Top-10 am Beamer wechseln alle 8 Sekunden (Venn, Ziel-Quiz, Wortgitter, Skalen-Sprint). Der Skalen-Sprint greift das Schmerzassessment spielerisch auf (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft; bei leichter Demenz Selbsteinschätzung).');
   }
 
