@@ -1,4 +1,5 @@
 /* Woche 6 – Team-Rallye im Browser: 4 Handys (2 × Fall A, 2 × Fall B) + Beamer.
+ * AB 1 (Erklären, Ziel-Quiz, Bonus) und AB 2 (gleicher Tag im selben Team, neue Personen per Code-Tausch).
  * Ein lokaler Test-Server liefert docs/ aus und beantwortet /api/duett mit derselben Logik wie der Worker.
  * Start (im Ordner tests/): node duett_e2e.test.mjs   (Playwright + Chromium nötig)
  * Bilder der Handys landen in tests/ergebnisse/w6_*.png */
@@ -159,37 +160,8 @@ try {
   pruefe((await d1[1].s.textContent('h2')).includes('Sie erklären'), 'Rollen getauscht: B erklärt Fall B');
   for (const cb of await d1[0].s.$$('.haken input')) await cb.check();
   await d1[0].s.click('#weiter');
-  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Venn'), null, { timeout: 5000 });
-  pruefe(true, 'beide Handys: Etappe 2 Venn-Diagramm');
-
-  console.log('\n== Etappe 2: Venn-Diagramm am Handy');
-  const loesung = await d1[0].s.evaluate(() => W6.venn.aussagen.map((a) => a.wo));
-  async function venn(h, falsche) {
-    for (let i = 0; i < loesung.length; i++) {
-      let k = loesung[i];
-      if (i < falsche) k = k === 'm' ? 'k' : 'm';
-      await h.s.click(`.vchip[data-nr="${i + 1}"]`);
-      await h.s.click(`.vfeld.v-${k}`);
-    }
-  }
-  pruefe(await d1[0].s.isDisabled('#vpruefen'), 'Prüfen gesperrt, solange Nummern ohne Feld sind');
-  await venn(d1[0], 2);
-  await d1[0].s.click('#vpruefen');
-  await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
-  const vText = await d1[0].s.textContent('#vrueck');
-  pruefe(/2 Nummern/.test(vText) && await d1[0].s.isDisabled('#vpruefen'), 'zwei Fehler → „2 Nummern stehen noch im falschen Feld“, kurze Pause', vText);
-  pruefe(!(await d1[0].s.$('.vfeld .falsch')), 'das Handy verrät nicht, welche Nummern falsch sind');
-  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_4b_venn.png') });
-  for (let i = 0; i < 2; i++) { await d1[0].s.click(`.vchip[data-nr="${i + 1}"]`); await d1[0].s.click(`.vfeld.v-${loesung[i]}`); }
-  await d1[0].s.waitForSelector('#vpruefen:not([disabled])', { timeout: 8000 });
-  await d1[0].s.click('#vpruefen');
-  await d1[0].s.waitForSelector('.rueck.gut', { timeout: 5000 });
-  pruefe(/Warten auf/.test(await d1[0].s.textContent('#vrueck')), 'A fehlerfrei → wartet auf B');
-  await venn(d1[1], 0);
-  await d1[1].s.click('#vpruefen');
-  await d1[0].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 3: Ziel-Quiz'), null, { timeout: 6000 });
-  const banner = await d1[0].s.textContent('.etappe-banner');
-  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner), 'beide fehlerfrei → sofort Etappe 3 (Ziel-Quiz) mit Ergebnis von Etappe 2: ' + banner.trim());
+  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 2: Ziel-Quiz'), null, { timeout: 5000 });
+  pruefe(true, 'beide Handys: Etappe 2 Ziel-Quiz (kein Venn-Diagramm in AB 1)');
 
   console.log('\n== Ziel-Quiz');
   async function quiz(h, falschBeiErster) {
@@ -213,7 +185,9 @@ try {
   const platz = await d1[0].s.textContent('.platz');
   pruefe(platz.includes('Platz 1'), 'Team im Ziel: ' + platz);
   const etappenText = await d1[0].s.textContent('.etappen');
-  pruefe(/Venn-Diagramm/.test(etappenText) && /Ziel-Quiz/.test(etappenText) && /Top 10/.test(etappenText), 'Ziel zeigt die Etappen mit Platz', etappenText);
+  pruefe(!/Venn-Diagramm/.test(etappenText) && /Ziel-Quiz/.test(etappenText) && /Top 10/.test(etappenText), 'Ziel zeigt die Etappe Ziel-Quiz mit Platz', etappenText);
+  const notiz = await d1[0].s.textContent('.notiz');
+  pruefe(notiz.includes('AB 1, Seite 3') && notiz.includes(d1[1].name), 'Ziel: Hinweis „Team-Partner auf AB 1 notieren“ mit Namen', notiz);
   pruefe((await d1[0].s.textContent('.ziel')).includes('30'), '30 Strafsekunden angezeigt');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
 
@@ -380,8 +354,73 @@ try {
   pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Gesamtwertung zeigt das Team');
   await beamer.waitForFunction((p) => /Skalen-Sprint/.test(document.getElementById('etappe-titel').textContent) && document.getElementById('etappe-liste').textContent.includes(p), String(pkt), { timeout: 8000 });
   pruefe(true, 'Beamer: Etappen-Top-10 wechselt, Skalen-Sprint zeigt die Punkte');
-  await beamer.waitForFunction(() => /Venn/.test(document.getElementById('etappe-titel').textContent), null, { timeout: 8000 });
-  pruefe(/Ayşe K\.|Ben M\./.test(await beamer.textContent('#etappe-liste')), 'Beamer: Etappe Venn-Diagramm mit Team');
+
+  console.log('\n== AB 2 am selben Tag: dasselbe Team');
+  await d1[0].s.goto(BASIS + 'duett.html?ab=2');
+  await d1[0].s.waitForFunction(() => /Warten auf/.test(document.querySelector('main').textContent), null, { timeout: 6000 });
+  const wartenAb2 = await d1[0].s.textContent('main');
+  pruefe(wartenAb2.includes(d1[1].name) && /QR-Code auf AB 2/.test(wartenAb2) && /selben Team wie bei AB 1/.test(wartenAb2), 'A öffnet AB 2: gleiches Team, wartet auf B (muss AB 2 auch scannen)');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_8_ab2_warten.png') });
+  await d1[1].s.goto(BASIS + 'duett.html?ab=2');
+  await d1[0].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('AB 2: Venn-Diagramm'), null, { timeout: 6000 });
+  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('AB 2: Venn-Diagramm'), null, { timeout: 6000 });
+  pruefe(/Regeln zur Pflege mit Gips/.test(await d1[0].s.textContent('main')), 'beide bei AB 2 → Venn-Diagramm, mit Tipp „Regeln für alle mit Gips“');
+
+  console.log('\n== AB 2: Venn-Diagramm am Handy');
+  const loesung = await d1[0].s.evaluate(() => W6.venn.aussagen.map((a) => a.wo));
+  async function venn(h, falsche) {
+    for (let i = 0; i < loesung.length; i++) {
+      let k = loesung[i];
+      if (i < falsche) k = k === 'm' ? 'k' : 'm';
+      await h.s.click(`.vchip[data-nr="${i + 1}"]`);
+      await h.s.click(`.vfeld.v-${k}`);
+    }
+  }
+  pruefe(await d1[0].s.isDisabled('#vpruefen'), 'Prüfen gesperrt, solange Nummern ohne Feld sind');
+  await venn(d1[0], 2);
+  await d1[0].s.click('#vpruefen');
+  await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
+  const vText = await d1[0].s.textContent('#vrueck');
+  pruefe(/2 Nummern/.test(vText) && await d1[0].s.isDisabled('#vpruefen'), 'zwei Fehler → „2 Nummern stehen noch im falschen Feld“, kurze Pause', vText);
+  pruefe(!(await d1[0].s.$('.vfeld .falsch')), 'das Handy verrät nicht, welche Nummern falsch sind');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_4b_venn.png') });
+  for (let i = 0; i < 2; i++) { await d1[0].s.click(`.vchip[data-nr="${i + 1}"]`); await d1[0].s.click(`.vfeld.v-${loesung[i]}`); }
+  await d1[0].s.waitForSelector('#vpruefen:not([disabled])', { timeout: 8000 });
+  await d1[0].s.click('#vpruefen');
+  await d1[0].s.waitForSelector('.rueck.gut', { timeout: 5000 });
+  pruefe(/Warten auf/.test(await d1[0].s.textContent('#vrueck')), 'A fehlerfrei → wartet auf B');
+  await venn(d1[1], 0);
+  await d1[1].s.click('#vpruefen');
+  await d1[0].s.waitForFunction(() => /AB 2 geschafft/.test(document.querySelector('main').textContent), null, { timeout: 6000 });
+  const banner = await d1[0].s.textContent('.etappe-banner');
+  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner) && !!(await d1[0].s.$('#b1')), 'beide fehlerfrei → AB 2 geschafft, Venn Platz 1, Bonus-Etappen weiter offen: ' + banner.trim());
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_9_ab2_ziel.png') });
+
+  console.log('\n== AB 2 mit neuen Handys: Team per Code-Tausch');
+  const neu = [];
+  for (const [vor, nach] of [['Elif', 'Sahin'], ['Fatima', 'Rahimi']]) {
+    const c = await browser.newContext(MOBIL);
+    const s2 = await c.newPage();
+    s2.on('pageerror', (e) => konsole.push(vor + ': ' + e.message));
+    await s2.goto(BASIS + 'duett.html?ab=2');
+    pruefe(/AB 2/.test(await s2.textContent('main')), vor + ': Anmeldung nennt AB 2');
+    await s2.fill('#vor', vor); await s2.fill('#nach', nach); await s2.check('input[value=k2]'); await s2.click('#los');
+    await s2.waitForSelector('#code2', { timeout: 6000 });
+    neu.push({ s: s2, vor, code: (await s2.textContent('.codebox b')).trim() });
+  }
+  pruefe(neu.every((x) => /^\d{3}$/.test(x.code)) && neu[0].code !== neu[1].code && /AB 1, Seite 3/.test(await neu[0].s.textContent('main')), 'beide sehen „Team finden“ mit eigenem Code und Hinweis auf AB 1, Seite 3');
+  await neu[0].s.fill('#code2', neu[1].code); await neu[0].s.click('#code2Ok');
+  await neu[1].s.waitForFunction(() => /hat Ihren Code eingetippt/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe(true, 'B sieht: „Elif S. hat Ihren Code eingetippt“');
+  await neu[1].s.screenshot({ path: path.join(ERG, 'w6_10_ab2_code.png') });
+  await neu[1].s.fill('#code2', neu[0].code); await neu[1].s.click('#code2Ok');
+  for (const x of neu) await x.s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('AB 2: Venn-Diagramm'), null, { timeout: 6000 });
+  pruefe((await neu[0].s.textContent('.duettkopf')).includes('Fatima R.'), 'Code gegenseitig → Team, direkt beim Venn-Diagramm');
+
+  await warte(1500);
+  await beamer.waitForFunction(() => /Venn/.test(document.getElementById('etappe-titel').textContent), null, { timeout: 10000 });
+  pruefe(/Ayşe K\.|Ben M\./.test(await beamer.textContent('#etappe-liste')), 'Beamer: Etappe AB 2 · Venn-Diagramm mit Team');
+  pruefe(/AB 2 · Venn-Diagramm/.test(await beamer.textContent('#duette')), 'Beamer: neues AB-2-Team unterwegs');
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_3.png') });
 
   console.log('\n== Ohne Netz');
@@ -399,6 +438,11 @@ try {
   await o.click('#gefunden');
   await o.waitForSelector('.haken, h2');
   pruefe((await o.textContent('h2')).includes('Hören Sie zu') || (await o.textContent('h2')).includes('Sie erklären'), 'ohne Netz: Team selbst gesucht → Erklären');
+  await o.goto(BASIS + 'duett.html?ab=2');
+  await o.waitForSelector('#gefunden', { timeout: 10000 });
+  await o.click('#gefunden');
+  await o.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('AB 2: Venn-Diagramm'), null, { timeout: 5000 });
+  pruefe(true, 'ohne Netz, AB 2: Team selbst gesucht → Venn-Diagramm');
 
   pruefe(konsole.length === 0, 'keine JavaScript-Fehler', konsole);
 } catch (e) {

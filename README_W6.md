@@ -1,8 +1,14 @@
 # KB I · Woche 6 (SW 11) – „Zwei Brüche, ein Gips“: Team-Rallye
 
-Arbeitsblatt zu **Frakturen Teil 2** (alte Planung: Radius- und Grünholzfraktur, Gips, DMS) als **digitales Lerntempoduett**
+Zwei Arbeitsblätter zu **Frakturen Teil 2** (alte Planung: Radius- und Grünholzfraktur, Gips, DMS) als **digitales Lerntempoduett**
 (Mattes, Methoden für den Unterricht, S. 52) – für die SuS als **Team-Rallye**: Nach dem Start allein treten sie als
-**2er-Team gegen alle anderen Teams der Klasse** an, in drei Etappen (Top 10 für Etappe 2 und 3) und einer Gesamtwertung.
+**2er-Team gegen alle anderen Teams der Klasse** an.
+
+- **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (Top 10) → Gesamtwertung, danach Bonus-Etappen.
+  In sich abgeschlossen – die Stunde kann nach AB 1 enden.
+- **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team (Top 10). Direkt im Anschluss oder in einer späteren Stunde.
+  Die SuS notieren dafür ihren Team-Partner auf AB 1, Seite 3 (das Handy zeigt den Namen an).
+
 Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen Aufgabentypen. Kompartmentsyndrom nur in einem
 Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe.
 
@@ -11,41 +17,57 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 | Adresse | wofür |
 |---|---|
-| https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy** (QR-Code auf dem AB: `qr/qr_w6_duett.png`) |
-| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – Gesamtwertung und Etappen-Top-10 (wechselt alle 8 s), QR-Code für Nachzügler |
-| …/w6/duett.html?probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
+| https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy, AB 1** (QR-Code auf AB 1: `qr/qr_w6_duett.png`) |
+| …/w6/duett.html?ab=2 | **Handy, AB 2** (QR-Code auf AB 2: `qr/qr_w6_duett_ab2.png`) |
+| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – Gesamtwertung und Etappen-Top-10 (wechselt alle 8 s, nur Etappen mit Ergebnis), QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
+| …/w6/duett.html?probe=1 · …/w6/duett.html?ab=2&probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
-## Arbeitsblatt (2 Blätter, 4 Seiten)
+## AB 1 (2 Blätter, 4 Seiten) – Pflicht
 
 1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu den vorherigen Stunden, ohne Wochenangabe: Reposition/Retention → Gips;
-   warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur im Vergleich mit zwei Bildfeldern; Schmerz nach Alter einschätzen), **DMS-Karte**
+   warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur im Vergleich mit zwei Bildern; Schmerz nach Alter einschätzen), **DMS-Karte**
    (ohne Alarmzeichen hochlagern, bei Alarmzeichen **auf Herzhöhe** – Ich-kann-Liste KA 2).
 2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,
    normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, drei Maßnahmen. Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
    danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, drei Maßnahmen.
    A2 und B2 haben je zwei Teilaufgaben mit großen Schreibzeilen.
-3. **Seite 3 (im Team):** Etappe 1 erklären; Etappe 2 Venn-Diagramm mit Erklärung (Beispiel Hund/Katze), 16 Aussagen, danach am Handy.
-4. **Seite 4:** Etappe 3 Ziel-Quiz, Bonus-Etappen, Wörterhilfe, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy, festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
+3. **Seite 3 (im Team):** Feld **„Mein Team-Partner (für AB 2)“**, Etappe 1 erklären mit Notizzeilen zum Fall des Partners, Etappe 2 Ziel-Quiz, Bonus-Etappen.
+4. **Seite 4:** Wörterhilfe, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy, festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
+
+## AB 2 (1 Blatt, 2 Seiten) – Maximalplanung „Kind oder alter Mensch? Zwei Brüche im Vergleich“
+
+1. **Seite 1:** Titel, Team-Rallye AB 2 mit eigenem QR-Code, Feld „Mein Team-Partner aus AB 1“, **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze).
+2. **Seite 2:** Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“), 16 Aussagen, großes Venn-Diagramm, Eintrag am Handy, Bonus.
+   Die Aussagen sind trennscharf: jede ist entweder ein **Merkmal aus einem Fall** (nur Mia / nur Frau Kern) oder eine **Regel für alle mit Gips** (beide).
+   Texte und Lösung stehen nur in `docs/w6/inhalte.js` (`W6.venn`) – AB, LSG und Handy lesen sie von dort; die Lösung muss zu `VENN_LOESUNG` im Worker passen.
 
 **Bilder auf Seite 1:** Die Originale (`werkzeuge/bilder/w6_radius_original.png`, `w6_gruenholz_original.png`, quadratisch, Hand nach oben) dreht `node werkzeuge/w6_bruchbilder.js` um 90° im Uhrzeigersinn und schneidet sie gleich groß zu (Querformat ≈ 2,1 : 1, Kinderhand bleibt sichtbar kleiner) → `w6_radius.png`, `w6_gruenholz.png`. `node werkzeuge/ab_w6.js` setzt sie nebeneinander ein (je 6,0 cm breit, Erklärung darunter); fehlt eine Datei, erscheint ein gestrichelter Platzhalter. Seite 1 ist damit voll – Bilder nicht größer machen, sonst rutscht die DMS-Karte auf Seite 2.
 
-## Ablauf am Handy
+## Ablauf am Handy – AB 1
 
 1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** gleichmäßig.
 2. **Start allein** (Seiten 1 und 2, Handy darf in die Tasche). Dann **„Ich bin fertig“** → **Fertig-Check** (3 Fragen zum eigenen Fall, falsche Antwort = 5 s Pause).
-3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs).
+3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs) und bitten, den Namen auf AB 1, Seite 3 zu notieren.
    - **Code-Tausch:** Jedes Handy zeigt einen dreistelligen **Team-Code**. Jede Person tippt den Code vom Handy des Partners ein (Trio: im Kreis). Erst dann beginnt Etappe 1 – so müssen sich die Teams wirklich zusammensetzen.
    - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet oder nach 150 s Wartezeit.
-   - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo** (beginnt bei Etappe 2).
+   - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo** (liest den anderen Fall selbst und hakt ab, dann Ziel-Quiz).
    - Handys mit gesperrtem Bildschirm zählen beim Arbeiten weiter als „arbeitet noch“; beim Warten werden sie übersprungen, bis sie sich wieder melden.
    - „Mein Team-Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Team wird aufgelöst, die Person steht vorne in der Warteschlange.
 4. **Etappe 1 – Erklären mit Partner-Check** (ohne Wertung): Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste**; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
-5. **Etappe 2 – Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Weiter erst, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Wertung: Zeit für diese Etappe.**
-6. **Etappe 3 – Ziel-Quiz** (startet sofort, wenn das Venn-Diagramm bei allen richtig ist): jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
-7. **Ziel:** Platz in der **Gesamtwertung** (Zieleinlauf) und die Plätze der Etappen. **Bonus-Etappen (freiwillig, Wertung nach Punkten):** *Wortgitter* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; ein Wort bringt Punkte, sobald alle im Team es gefunden haben; Zeitbonus: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Team).
+5. **Etappe 2 – Ziel-Quiz** (startet, wenn beide erklärt haben): jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
+6. **Ziel:** Platz in der **Gesamtwertung** (Zieleinlauf), Hinweis auf AB 2. **Bonus-Etappen (freiwillig, Wertung nach Punkten):** *Wortgitter* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; ein Wort bringt Punkte, sobald alle im Team es gefunden haben; Zeitbonus: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Team).
 
-**Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (Fall nach Vorname: A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; das Venn-Diagramm prüft das Handy selbst.
+## Ablauf am Handy – AB 2 (`duett.html?ab=2`)
+
+Die App merkt sich Teams **nur am selben Tag** (der Raum wird nach 14 h gelöscht; auf iPhones löscht Safari außerdem gespeicherte Daten oft nach 7 Tagen). Deshalb steht der Name des Partners auf AB 1.
+
+- **Gleicher Tag wie AB 1:** Das Handy kennt das Team. Wer AB 2 öffnet, sieht „Warten auf …“, bis alle im Team den QR-Code von AB 2 gescannt haben – dann startet das Venn-Diagramm. Meldet sich ein Team-Mitglied nicht mehr (60 s), führt „Mein Team-Partner ist heute nicht da“ zur Team-Suche; das AB-1-Ergebnis bleibt beim alten Team.
+- **Spätere Stunde (neuer Raum):** Anmelden ohne Fall. Jedes Handy zeigt einen **Code**; beide tippen **gegenseitig** den Code des anderen ein → neues Team, direkt beim Venn-Diagramm. Das Handy zeigt, wer schon den eigenen Code eingetippt hat.
+- **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ → Zuteilung: immer zu zweit; wer allein übrig bleibt, kommt nach 100 s als Dritte/r ins jüngste AB-2-Team oder arbeitet allein.
+- **Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Im Ziel, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Wertung: Zeit für das Venn-Diagramm.** Danach sind die Bonus-Etappen offen.
+
+**Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (AB 1: Fall nach Vorname, A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; bei AB 2 prüft das Handy das Venn-Diagramm selbst.
 Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
 
 ## Technik
@@ -55,18 +77,18 @@ Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
   (reine Abfragen werden höchstens einmal pro Minute gespeichert).
 - **Handy:** `docs/w6/duett.html`, `duett.js`, `duett.css`; Texte in `docs/w6/inhalte.js`, Einstellungen in `docs/w6/config.js`
   (Abfrage alle 2,5 s, wenn etwas passieren kann, sonst alle 8 s).
-- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Team (im Code „Duett“), Team-Codes, Venn-Versuche, Quiz- und Bonuspunkte. Löschung 14 h nach dem ersten Handy des Tages. Keine Protokolle bei Cloudflare.
+- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Team (im Code „Duett“), Team-Codes (AB 1 und AB 2), Venn-Versuche, Quiz- und Bonuspunkte. Löschung 14 h nach dem ersten Handy des Tages – über Tage hinweg wird nichts gespeichert. Keine Protokolle bei Cloudflare.
 
 ## Arbeitsblatt, Lösung, Folien
 
-`node werkzeuge/ab_w6.js` → `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (4 Seiten = 2 Blätter; LSG mit Ablauf und Quellen) · Druckfassung `…_AFG_Druck.pdf`
-`node werkzeuge/praes_w6.js` → `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_Folie.pptx` (5 Folien, feste Farben zum Einfügen in eigene Präsentationen)
-`node werkzeuge/w6_bilder.js` (Venn-Diagramm leer/Lösung und Beispiel Hund/Katze) · `node werkzeuge/qr_w6.js` (QR-Code)
+`node werkzeuge/ab_w6.js` → AB 1 `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (4 Seiten) und AB 2 `arbeitsblatt/TB2_W6_KB1_AB2_Bruchvergleich_AFG.docx` / `…_LSG.docx` (2 Seiten); LSG mit Ablauf, Planungshinweis (AB 1 Pflicht, AB 2 Maximalplanung) und Quellen · Druckfassungen `…_AFG_Druck.pdf`
+`node werkzeuge/praes_w6.js` → `…_AB1_DMS_Gipspflege_Folie.pptx` (5 Folien) und `…_AB2_Bruchvergleich_Folie.pptx` (3 Folien), feste Farben zum Einfügen in eigene Präsentationen
+`node werkzeuge/w6_bilder.js` (Venn-Diagramm leer/Lösung und Beispiel Hund/Katze) · `node werkzeuge/qr_w6.js` (QR-Codes AB 1 und AB 2)
 
 ## Tests
 
 ```
 cd tests
-node duett_logik.test.mjs     # Zuteilung, Code-Tausch, Venn, Etappen, Quiz, Bonus, Trio/Solo (ohne Browser)
-node duett_e2e.test.mjs       # 4 Handys + Beamer im Browser (Playwright), Bilder in tests/ergebnisse/w6_*.png
+node duett_logik.test.mjs     # Zuteilung, Code-Tausch, Quiz, AB 2 (gleicher Tag, Code-Tausch, Zuteilung), Venn, Bonus, Trio/Solo (ohne Browser)
+node duett_e2e.test.mjs       # 4 + 2 Handys + Beamer im Browser (Playwright), AB 1 und AB 2, Bilder in tests/ergebnisse/w6_*.png
 ```
