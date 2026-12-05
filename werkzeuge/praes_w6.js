@@ -36,7 +36,7 @@ async function icon(name, farbe) {
     s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: W, h: H, fill: { color: C.weiss }, line: { color: C.weiss }, objectName: 'Hintergrund' });
     t(s, titel, { x: 0.6, y: 0.4, w: 12.1, h: 0.8, fontSize: 36, bold: true, color: C.petrol, valign: 'middle', objectName: 'Titel' });
     if (unter) t(s, unter, { x: 0.6, y: 1.2, w: 12.1, h: 0.5, fontSize: 18, color: C.grau, objectName: 'Untertitel' });
-    t(s, 'KB I · Woche 6 · Frakturen Teil 2', { x: 0.6, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.grau, objectName: 'Fuß' });
+    t(s, 'KB I · Notfallsituationen · Frakturen Teil 2', { x: 0.6, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.grau, objectName: 'Fuß' });
     return s;
   }
   const karte = (s, x, y, w, h, fill, rand, name) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: fill }, line: { color: rand, width: 2 }, objectName: name });
@@ -59,7 +59,7 @@ async function icon(name, farbe) {
     }
     karte(s, 0.6, 5.45, 12.1, 1.25, C.gelb, 'BF9000', 'Leitfrage');
     t(s, 'Was ist mit einem frischen Gips normal – und wann schlagen wir Alarm?', { x: 0.9, y: 5.6, w: 11.5, h: 0.95, fontSize: 26, bold: true, italic: true, align: 'center', valign: 'middle' });
-    s.addNotes('Einstieg (ca. 3 min): Beide Fälle kurz vorstellen. Leitfrage stellen, Vermutungen sammeln (nicht auflösen). Bezug zu Woche 5: Reposition und Retention (Ruhigstellung) sind bekannt – hier geht es um die Zeit danach: Der Arm schwillt im Gips an, der Gips gibt nicht nach. Die Infobox auf Seite 1 fasst das zusammen (auch Kompartmentsyndrom in einem Satz).');
+    s.addNotes('Einstieg (ca. 3 min): Beide Fälle kurz vorstellen. Leitfrage stellen, Vermutungen sammeln (nicht auflösen). Bezug zu den vorherigen Stunden (Frakturen Teil 1): Reposition und Retention (Ruhigstellung) sind bekannt – hier geht es um die Zeit danach: Der Arm schwillt im Gips an, der Gips gibt nicht nach. Die Infobox auf Seite 1 fasst das zusammen (auch Kompartmentsyndrom in einem Satz).');
   }
 
   /* 2 So läuft die Team-Rallye */
@@ -110,7 +110,7 @@ async function icon(name, farbe) {
       { text: 'B1 Den DMS-Verlauf lesen: ', options: { bold: true } }, { text: 'zwei Bewohner, mehrere Uhrzeiten – wann ist es Alarm?', options: { breakLine: true } },
       { text: 'B2 Entscheiden und handeln: ', options: { bold: true } }, { text: 'Ab wann und bei wem? Drei Maßnahmen.' }
     ], { x: 6.85, y: 5.05, w: 5.6, h: 1.35, fontSize: 15, paraSpaceAfter: 4 });
-    s.addNotes('Seite 1 zeigen: Infobox (Bezug zu Woche 5, warum DMS, zwei Brüche, Schmerz nach Alter) und DMS-Karte (immer an den Fingern, im Seitenvergleich). Wichtig: Ohne Alarmzeichen hochlagern, bei Alarmzeichen auf Herzhöhe (Ich-kann-Liste KA 2). Jede Person bearbeitet NUR ihren Fall auf Seite 2 (A links, B rechts), ca. 20–25 Minuten. Allein arbeiten, das Handy darf in die Tasche.');
+    s.addNotes('Seite 1 zeigen: Infobox (Bezug zu den vorherigen Stunden, warum DMS, zwei Brüche, Schmerz nach Alter) und DMS-Karte (immer an den Fingern, im Seitenvergleich). Wichtig: Ohne Alarmzeichen hochlagern, bei Alarmzeichen auf Herzhöhe (Ich-kann-Liste KA 2). Jede Person bearbeitet NUR ihren Fall auf Seite 2 (A links, B rechts), ca. 20–25 Minuten. Allein arbeiten, das Handy darf in die Tasche.');
   }
 
   /* 4 Im Team: drei Etappen */

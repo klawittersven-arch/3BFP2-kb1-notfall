@@ -18,7 +18,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 ## Arbeitsblatt (2 Blätter, 4 Seiten)
 
-1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu Woche 5: Reposition/Retention → Gips;
+1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu den vorherigen Stunden, ohne Wochenangabe: Reposition/Retention → Gips;
    warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur im Vergleich mit zwei Bildfeldern; Schmerz nach Alter einschätzen), **DMS-Karte**
    (ohne Alarmzeichen hochlagern, bei Alarmzeichen **auf Herzhöhe** – Ich-kann-Liste KA 2).
 2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,

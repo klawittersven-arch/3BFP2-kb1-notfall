@@ -40,9 +40,9 @@ const SCHRITTE = [
 ];
 const OHNE_HANDY = 'Kein Handy? Vorname A–L → Fall A, sonst Fall B. Fertig? Suchen Sie jemanden mit dem anderen Fall.';
 
-// Infobox: Relevanz, Bezug zu Woche 5, Inhalte der Stunde (Pflegias Bd. 2 S. 353–355, 474–475; Ich-kann-Liste KA 2)
+// Infobox: Relevanz, Bezug zu den vorherigen Stunden (Frakturen Teil 1), Inhalte der Stunde (Pflegias Bd. 2 S. 353–355, 474–475; Ich-kann-Liste KA 2)
 const INFO = [
-  { kopf: '🦴 Vom Bruch zum Gips', text: 'Aus Woche 5 kennen Sie: Nach einer Fraktur wird der Knochen eingerichtet (**Reposition**) und ruhiggestellt (**Retention**) – oft mit einem **Gips** oder einem leichteren **Kunststoffverband**. Ist die Fraktur ganz frisch, gibt es zuerst eine **Gipsschiene**: Sie umschließt den Arm nicht ganz, denn er schwillt noch an. Ein Gips braucht ca. **24 Stunden**, bis er hart ist.' },
+  { kopf: '🦴 Vom Bruch zum Gips', text: 'Aus den letzten Stunden kennen Sie: Nach einer Fraktur wird der Knochen eingerichtet (**Reposition**) und ruhiggestellt (**Retention**) – oft mit einem **Gips** oder einem leichteren **Kunststoffverband**. Ist die Fraktur ganz frisch, gibt es zuerst eine **Gipsschiene**: Sie umschließt den Arm nicht ganz, denn er schwillt noch an. Ein Gips braucht ca. **24 Stunden**, bis er hart ist.' },
   { kopf: '⚠️ Warum DMS kontrollieren?', text: 'In den ersten Stunden und Tagen schwillt der Arm unter dem Gips weiter an. Der Gips gibt nicht nach – er kann **Blutgefäße und Nerven abdrücken**. Im schlimmsten Fall entsteht ein **Kompartmentsyndrom**: Der Druck im Gewebe steigt so stark, dass Muskeln und Nerven keinen Sauerstoff mehr bekommen. Sie können in wenigen Stunden absterben. Pflegefachpersonen sind am häufigsten bei den Betroffenen. Sie kontrollieren **DMS** und erkennen Alarmzeichen oft als Erste.' },
   { kopf: '😣 Schmerz passend zum Alter einschätzen', text: 'Erwachsene: eine Zahl von 0 bis 10 (**NRS**). Kinder ab ca. 4 Jahren: **Gesichterskala** (Smileys). Menschen mit Demenz, die keine Auskunft geben können: beobachten, z. B. mit der **BESD**. **Achtung:** Nicht alle sagen deutlich, wie es ihnen geht – achten Sie immer auch auf die **DMS-Befunde**.' }
 ];
