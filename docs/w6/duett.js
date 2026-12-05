@@ -64,13 +64,14 @@
     return g;
   }
 
-  // „Lena Kraus“ / „Lena K“ → „Lena K.“
+  // „Lena Kraus“ / „Lena K“ → „Lena K.“ · nur Vorname („Lena“) reicht auch
+  // (gibt es den Namen schon, fragt das Handy nach: „Sind Sie das?“ – sonst Nachnamen-Buchstabe)
   function normalisiereName(vor, nach) {
     var v = String(vor || '').replace(/\s+/g, ' ').trim();
     var n = String(nach || '').replace(/[^\p{L}]/gu, '');
-    if (!v || !n) return null;
-    var name = v.charAt(0).toUpperCase() + v.slice(1) + ' ' + n.charAt(0).toUpperCase() + '.';
-    if (name.length > 24 || !/^\p{L}[\p{L}' -]*\p{L} \p{L}\.$/u.test(name)) return null;
+    if (!v) return null;
+    var name = v.charAt(0).toUpperCase() + v.slice(1) + (n ? ' ' + n.charAt(0).toUpperCase() + '.' : '');
+    if (name.length > 24 || !/^\p{L}[\p{L}' -]*\p{L}( \p{L}\.)?$/u.test(name)) return null;
     var flach = name.toLowerCase().replace(/[^\p{L}]/gu, '');
     var sperr = (C.SPERRWOERTER || []).some(function (w) { return flach.indexOf(w) >= 0; });
     return sperr ? null : name;
@@ -79,7 +80,7 @@
     var n = lokalLesen(NAME);
     if (!n) return null;
     var m = String(n).trim().match(/^(.+) (\S)[^ ]*$/);
-    return m ? normalisiereName(m[1], m[2]) : null;
+    return m ? normalisiereName(m[1], m[2]) : normalisiereName(n, '');
   }
 
   /* ---------- Zustand ---------- */
@@ -130,9 +131,28 @@
     $netz.innerHTML = text;
   }
 
-  function anmeldenServer(wieder) {
+  function anmeldenServer(wieder, bestaetigt) {
     var wunsch = sitzLesen('fallOhneNetz', null);
-    return senden({ aktion: 'anmelden', name: name, fall: wunsch || undefined, wieder: wieder === true ? true : undefined });
+    return senden({ aktion: 'anmelden', name: name, fall: wunsch || undefined, wieder: wieder === true ? true : undefined,
+      bestaetigt: bestaetigt === true ? true : undefined }).then(function (j) {
+      // „Das bin ich“: dieses Handy übernimmt die Kennung des vorhandenen Eintrags
+      if (j && typeof j.geraeteId === 'string' && /^[a-f0-9]{16,64}$/.test(j.geraeteId)) {
+        geraet = j.geraeteId;
+        lokalSchreiben(GERAET, geraet);
+      }
+      return j;
+    });
+  }
+  // Gleicher Name schon in der Team-Rallye: „Sind Sie das?“
+  function zeigeNamensfrage(vorhanden) {
+    zeigen('<h2>Gibt es Sie schon?</h2>' +
+      '<p>Den Namen <b>„' + esc(vorhanden) + '“</b> gibt es hier schon. Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?</p>' +
+      '<button class="knopf knopf-gross" id="ja-ich">Ja, das bin ich</button>' +
+      '<button class="knopf" id="nein-anders">Nein, ich bin jemand anderes</button>');
+    el('ja-ich').onclick = function () { verbinden(true); };
+    el('nein-anders').onclick = function () {
+      zeigeAnmeldung('Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens.', name.replace(/ \p{L}\.$/u, ''));
+    };
   }
   // Die Lehrkraft hat diesen Eintrag am Beamer entfernt (z. B. alter Test): nicht still neu anmelden, sondern fragen
   var entfernt = false;
@@ -158,12 +178,13 @@
     return uebernehmen(j);
   }
 
-  function verbinden() {
+  function verbinden(bestaetigt) {
     zeigen('<p class="laden">Verbinde …</p>');
     if (!SERVER) { ohneNetzStarten(); return; }
     var versuch = 0;
     (function los() {
-      anmeldenServer().then(function (j) {
+      anmeldenServer(false, bestaetigt).then(function (j) {
+        if (j.__status === 409 && j.grund === 'name') { zeigeNamensfrage(j.vorhanden || name); return; }
         if (j.__status === 400) { zeigeAnmeldung('Bitte prüfen Sie Ihren Namen (nur Buchstaben).'); return; }
         if (j.__status === 410) { entferntZeigen(); return; }
         if (!uebernehmen(j)) throw new Error('Antwort');
@@ -368,7 +389,7 @@
   }
 
   /* ---------- Anmeldung ---------- */
-  function zeigeAnmeldung(fehler) {
+  function zeigeAnmeldung(fehler, vorname) {
     var kl = PROBE ? '<p class="hinweis">Probe-Modus: eigener Raum „Probe“ (zählt nicht für die Klassen).</p>' :
       '<label>Ihre Klasse</label><div class="klassen">' + KLASSEN.map(function (k) {
         return '<label><input type="radio" name="klasse" value="' + esc(k.kuerzel) + '"' + (klasse === k.kuerzel ? ' checked' : '') + '>' + esc(k.name) + '</label>';
@@ -377,17 +398,17 @@
       '<h2>Anmelden</h2>' +
       (AB === 2 ? '<p>' + T.ab2.anmelden + '</p>' :
         '<p>Heute ist <b>Team-Rallye</b>: Ihr Handy bildet gleich ein <b>2er-Team</b> mit Ihnen. Ihr Team tritt gegen alle anderen Teams der Klasse an. Dafür braucht das Handy Ihren Namen.</p>') +
-      '<label for="vor">Vorname</label><input type="text" id="vor" autocomplete="given-name" maxlength="20">' +
+      '<label for="vor">Vorname</label><input type="text" id="vor" autocomplete="given-name" maxlength="20" value="' + esc(vorname || '') + '">' +
       '<label for="nach">Nachname (der erste Buchstabe reicht)</label><input type="text" id="nach" autocomplete="family-name" maxlength="20">' +
       kl +
       (fehler ? '<p class="fehler">' + esc(fehler) + '</p>' : '') +
       '<button class="knopf knopf-gross" id="los">Los geht’s</button>' +
-      '<p class="datenschutz">Gespeichert werden nur Vorname, erster Buchstabe des Nachnamens, Klasse und Ihr Fortschritt. Alles wird am selben Tag automatisch gelöscht.</p>'
+      '<p class="datenschutz">Gespeichert werden nur Vorname, ggf. erster Buchstabe des Nachnamens, Klasse und Ihr Fortschritt. Alles wird am selben Tag automatisch gelöscht.</p>'
     );
     el('los').onclick = function () {
       var n = normalisiereName(el('vor').value, el('nach').value);
       var gewaehlt = PROBE ? 'probe' : (document.querySelector('input[name=klasse]:checked') || {}).value;
-      if (!n) { zeigeAnmeldung('Bitte Vorname und Nachname (Anfangsbuchstabe) eingeben – nur Buchstaben.'); return; }
+      if (!n) { zeigeAnmeldung('Bitte geben Sie Ihren Vornamen ein (nur Buchstaben) – gern mit dem ersten Buchstaben Ihres Nachnamens.'); return; }
       if (!gewaehlt) { zeigeAnmeldung('Bitte wählen Sie Ihre Klasse.'); return; }
       name = n; klasse = gewaehlt;
       lokalSchreiben(NAME, n);

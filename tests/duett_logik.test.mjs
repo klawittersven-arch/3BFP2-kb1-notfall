@@ -505,5 +505,20 @@ console.log('\n== Siegerehrung: Bearbeitung schließen und wieder öffnen');
   pruefe(JSON.stringify(papierGitter().feld) === JSON.stringify(g.feld), 'Papier-Wortgitter: immer gleich (AFG = LSG)');
 }
 
+console.log('\n== Gleicher Name auf einem zweiten Handy');
+{
+  const zn = L.leererRaum(t);
+  const tu = (g, x) => L.ausfuehren(zn, { geraeteId: g, aktion: 'anmelden', ...x }, t);
+  const g1 = 'a'.repeat(32), g2 = 'b'.repeat(32), g3 = 'c'.repeat(32);
+  pruefe(tu(g1, { name: 'Lena' }).ok, 'nur Vorname „Lena“ angenommen');
+  let r = tu(g2, { name: 'lena' });
+  pruefe(!r.ok && r.grund === 'name' && r.vorhanden === 'Lena', 'zweites Handy „lena“ → Rückfrage', r);
+  pruefe(Object.keys(zn.personen).length === 1, 'Rückfrage legt keine zweite Person an');
+  r = tu(g2, { name: 'Lena', bestaetigt: true });
+  pruefe(r.ok && r.geraeteId === g1 && r.ich.name === 'Lena' && Object.keys(zn.personen).length === 1, '„Das bin ich“ → übernimmt den Eintrag (Kennung zurück)', r.geraeteId);
+  r = tu(g3, { name: 'Lena K.' });
+  pruefe(r.ok && Object.keys(zn.personen).length === 2, 'andere Lena mit Buchstaben → eigene Person');
+}
+
 console.log(`\n${zahl - fehler} von ${zahl} Prüfungen bestanden.`);
 process.exit(fehler ? 1 : 0);

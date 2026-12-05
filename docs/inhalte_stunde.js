@@ -576,6 +576,11 @@ var STUNDE = {
     fehlerRaum: 'Bitte geben Sie den vierstelligen Raumcode vom Beamer ein.',
     fehlerUnbekannt: 'Diesen Raumcode gibt es nicht (mehr). Bitte prüfen Sie den Code am Beamer.',
     fehlerVoll: 'Der Raum ist voll. Bitte melden Sie sich bei Ihrer Lehrkraft.',
+    // gleicher Name schon im Raum ({x} = vorhandener Name, {v} = eingegebener Vorname)
+    konfliktText: 'Den Namen „{x}“ gibt es hier schon. Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?',
+    konfliktJa: 'Ja, das bin ich',
+    konfliktNein: 'Nein, ich bin jemand anderes',
+    konfliktNachname: 'Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens – z. B. „{v} K“.',
     fehlerEntfernt: 'Ihre Lehrkraft hat Sie aus dem Raum genommen. Melden Sie sich bitte neu an.',
     fehlerNetz: 'Keine Verbindung. Bitte prüfen Sie das WLAN und versuchen Sie es noch einmal.',
     verbinden: 'Verbindung wird hergestellt …',

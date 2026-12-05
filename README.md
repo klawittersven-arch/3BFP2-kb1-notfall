@@ -246,3 +246,17 @@ node stunde.test.js        # ganze Stunde: Beamer + 6 Handys (eins ohne Live-Ver
 node probe.test.js         # Probestunde: erfundene Klasse + ein Handy der Lehrkraft
 ```
 Playwright und Chromium sind in der Testumgebung vorinstalliert; sonst `npm install` und `npx playwright install chromium`.
+
+## Namen und Fortschritt (seit Dezember 2026)
+
+Gleiche Regeln wie in den KB-II- und 3BFP3-Apps:
+
+- **Vorname reicht.** Gibt es den Namen im Raum (bzw. in der Klasse und Übung) schon, fragt das Handy: „Sind Sie das –
+  z. B. auf einem anderen Handy oder Browser?“ **Ja** = das Handy übernimmt den vorhandenen Eintrag (gleiche Gruppe,
+  gleicher Stand), **Nein** = Anfangsbuchstaben des Nachnamens ergänzen. So entstehen keine doppelten Namen mehr.
+- **Stand geht nie zurück:** Wer eine Übung fertig hatte und sie neu öffnet (0 von n), bleibt am Beamer fertig.
+- Beamer-Stunde: `worker/src/index.js` (`anmelden`, `melden`), Handy `docs/stunde.js`; Team-Rallye W6:
+  `worker/src/duett_logik.js` (`anmelden`), Handy `docs/w6/duett.js`; TB-2-Übungen: `docs/tb2/anmeldung.js`
+  (dieselbe Datei wie in KB II, Server ist der KB-II-Worker).
+- Tests ohne wrangler: `tests/namen.test.mjs` (Start: `node --import ./cf-registrieren.mjs namen.test.mjs`),
+  `tests/namen_handy.test.js`, `tests/duett_logik.test.mjs`.

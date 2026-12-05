@@ -109,3 +109,8 @@ details.info p { margin: 0 0 12px; }
 .bilanz-zahl { font-size: 18px; font-weight: 800; color: var(--dunkelpetrol); }
 .bilanz-liste { display: grid; gap: 8px; text-align: left; margin-top: 10px; }
 .bilanz-zeile { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #D5DEE5; }
+
+/* Rückfrage bei gleichem Namen */
+.anmelde-konflikt { margin: 4px 0 12px; padding: 12px; border-radius: 12px; background: #fff; border: 2px solid var(--petrol); }
+.anmelde-konflikt p { margin: 0 0 10px; font-weight: 600; }
+.anmelde-konflikt .knopf { margin-top: 8px; }

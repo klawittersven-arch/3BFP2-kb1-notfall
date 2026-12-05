@@ -9,7 +9,9 @@
  *   GET  /api/stand?raum=&schluessel=      Beamer-Stand (Reserve ohne Live-Verbindung)
  *   GET  /api/zustand?raum=&geraeteId=     Handy-Stand (Reserve ohne Live-Verbindung)
  *   POST /api/lehrer   { raum, schluessel, typ, … }   Folie, Uhr, Gruppen einteilen …
- *   POST /api/anmelden { raum, geraeteId, name }
+ *   POST /api/anmelden { raum, geraeteId, name, bestaetigt? }
+ *                      Gibt es den Namen im Raum schon (anderes Handy), kommt 409 { grund: 'name', vorhanden }.
+ *                      Mit bestaetigt: true („Das bin ich“) übernimmt das Handy den vorhandenen Eintrag → { geraeteId } im Stand.
  *   POST /api/aktion   { raum, geraeteId, typ: 'fertig', schritt: 'team'|'stamm', wert }
  *   POST /api/melden   { raum, geraeteId, name, seite, geloest, gesamt, status, fehler? }   Fortschritt einer Übung
  *                      (fehler: optional, Kennungen der Fehler beim ersten Versuch – Beamer zeigt „Häufige Fehler“)
@@ -227,7 +229,7 @@ export default {
           const name = namePruefen(d.name);
           const geraeteId = String(d.geraeteId ?? '');
           if (!name || !ID_MUSTER.test(geraeteId)) return antwort({ ok: false, grund: 'ungueltig' }, 400);
-          erg = await stub.anmelden(geraeteId, name);
+          erg = await stub.anmelden(geraeteId, name, d.bestaetigt === true);
         } else if (weg === '/api/aktion') {
           const geraeteId = String(d.geraeteId ?? '');
           if (!ID_MUSTER.test(geraeteId)) return antwort({ ok: false, grund: 'ungueltig' }, 400);
@@ -445,10 +447,21 @@ export class Raum extends DurableObject {
   }
 
   /* ---------- Handy ---------- */
-  async anmelden(id, name) {
+  async anmelden(id, name, bestaetigt) {
     const d = await this.laden();
     if (!d) return { ok: false, grund: 'unbekannt' };
     if (await this.ctx.storage.get('x:' + id)) return { ok: false, grund: 'entfernt' };
+    // Gleicher Name auf einem anderen Handy (z. B. zweiter Browser oder Scanner-App): erst nachfragen.
+    // „Das bin ich“ → dieses Handy übernimmt den vorhandenen Eintrag (gleiche Kennung, gleiche Gruppe, gleicher Stand).
+    const klein = name.toLocaleLowerCase('de');
+    let anderer = null;
+    for (const [gid, v] of d.geraete) if (gid !== id && String(v.name).toLocaleLowerCase('de') === klein) { anderer = gid; break; }
+    if (anderer && !bestaetigt) return { ok: false, grund: 'name', vorhanden: d.geraete.get(anderer).name };
+    if (anderer) {
+      const erg = await this.anmelden(anderer, d.geraete.get(anderer).name, false);
+      if (erg.ok) erg.geraeteId = anderer;
+      return erg;
+    }
     let g = d.geraete.get(id);
     if (!g) {
       if (d.geraete.size >= MAX_GERAETE) return { ok: false, grund: 'voll' };
@@ -501,8 +514,16 @@ export class Raum extends DurableObject {
     }
     if (!eintrag.seiten[m.seite] && Object.keys(eintrag.seiten).length >= MAX_SEITEN) return { ok: false, grund: 'ungueltig' };
     const jetzt = Date.now();
-    eintrag.seiten[m.seite] = { geloest: m.geloest, gesamt: m.gesamt, status: m.status, um: jetzt };
-    if (m.fehler) eintrag.seiten[m.seite].fehler = m.fehler;
+    // Der Stand einer Übung geht nie zurück: Wer fertig war und die Übung neu öffnet (0 von n), bleibt fertig.
+    const alt = eintrag.seiten[m.seite];
+    if (alt && alt.gesamt === m.gesamt && (alt.geloest > m.geloest || (alt.status !== 'arbeitet' && m.status === 'arbeitet'))) {
+      alt.um = jetzt;
+      if (m.fehler && !alt.fehler) alt.fehler = m.fehler;
+    } else {
+      eintrag.seiten[m.seite] = { geloest: m.geloest, gesamt: m.gesamt, status: m.status, um: jetzt };
+      if (m.fehler) eintrag.seiten[m.seite].fehler = m.fehler;
+      else if (alt && alt.fehler) eintrag.seiten[m.seite].fehler = alt.fehler;
+    }
     eintrag.um = jetzt;
     await this.ctx.storage.put(schl, eintrag);
     this.planen(false);

@@ -198,8 +198,16 @@ function fallZuteilen(z, jetzt) {
 
 // wunsch: Fall, den das Handy schon ohne Netz bekommen hatte (nur für neue Personen).
 // ab2: neue Person kommt über AB 2 → kein Fall, sucht gleich ihr Team per Code.
-export function anmelden(z, id, name, jetzt, wunsch, ab2, wieder) {
+// Gleicher Name auf einem anderen Handy (zweiter Browser, Scanner-App …): erst nachfragen.
+// bestaetigt („Das bin ich“) → dieses Handy übernimmt den vorhandenen Eintrag (Rückgabe uebernehmen: Kennung).
+export function anmelden(z, id, name, jetzt, wunsch, ab2, wieder, bestaetigt) {
   let p = z.personen[id];
+  if (!p) {
+    const klein = name.toLocaleLowerCase('de');
+    const anderer = Object.values(z.personen).find((q) => q.id !== id && String(q.name).toLocaleLowerCase('de') === klein);
+    if (anderer && !bestaetigt) return { ok: false, grund: 'name', vorhanden: anderer.name };
+    if (anderer) { anderer.gesehen = jetzt; return { ok: true, uebernehmen: anderer.id }; }
+  }
   // Von der Lehrkraft entfernt: nicht still wieder anmelden – nur, wenn die Person es am Handy ausdrücklich will
   if (!p && z.entfernt && z.entfernt[id]) {
     if (!wieder) return { ok: false, grund: 'entfernt' };
@@ -924,7 +932,13 @@ export function ausfuehren(z, d, jetzt) {
   if (d.aktion === 'anmelden') {
     const name = namePruefen(d.name);
     if (!name) return { ok: false, grund: 'ungueltig' };
-    erg = anmelden(z, id, name, jetzt, d.fall, ab2, d.wieder === true);
+    erg = anmelden(z, id, name, jetzt, d.fall, ab2, d.wieder === true, d.bestaetigt === true);
+    if (erg.ok && erg.uebernehmen) {
+      // Handy übernimmt den vorhandenen Eintrag: Ansicht dieser Person, mit ihrer Kennung
+      const uid = erg.uebernehmen;
+      if (ab2 && !geschlossen(z, 2)) ab2Markieren(z, uid, jetzt);
+      return { ...handyAnsicht(z, uid, jetzt), geraeteId: uid };
+    }
     if (erg.ok && ab2 && !geschlossen(z, 2)) ab2Markieren(z, id, jetzt);
   } else if (!p) {
     return { ok: false, grund: 'unbekannt' };
@@ -1008,7 +1022,7 @@ export async function duettWeg(request, url, holeRaum, json) {
     } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
     const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).aktion(d);
-    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : (erg.grund === 'entfernt' ? 410 : 400)));
+    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : (erg.grund === 'entfernt' ? 410 : (erg.grund === 'name' ? 409 : 400))));
   }
   return json({ ok: false, grund: 'nicht-gefunden' }, 404);
 }

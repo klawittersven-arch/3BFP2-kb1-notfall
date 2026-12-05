@@ -211,10 +211,38 @@
       los.disabled = true;
       anmelden(name, raum).then(function (ergebnis) {
         los.disabled = false;
+        if (ergebnis && ergebnis.konflikt) { konfliktZeigen(form, fehler, name, raum, ergebnis.konflikt); return; }
         if (ergebnis) fehler.textContent = ergebnis;
       });
     });
     uebung.appendChild(form);
+  }
+  // Gleicher Name schon im Raum: „Sind Sie das?“ – Ja übernimmt den Eintrag, Nein verlangt den Nachnamen-Buchstaben
+  function konfliktZeigen(form, fehler, name, raum, vorhanden) {
+    var alt = form.querySelector('.anmelde-konflikt');
+    if (alt) alt.parentNode.removeChild(alt);
+    var box = el('div', 'anmelde-konflikt');
+    box.appendChild(el('p', null, (H.konfliktText || 'Den Namen „{x}“ gibt es hier schon. Sind Sie das?').replace('{x}', vorhanden)));
+    var ja = el('button', 'knopf knopf-breit', H.konfliktJa || 'Ja, das bin ich'); ja.type = 'button';
+    var nein = el('button', 'knopf knopf-breit knopf-zweit', H.konfliktNein || 'Nein, ich bin jemand anderes'); nein.type = 'button';
+    box.appendChild(ja); box.appendChild(nein);
+    fehler.textContent = '';
+    form.insertBefore(box, fehler);
+    ja.addEventListener('click', function () {
+      ja.disabled = true;
+      anmelden(name, raum, false, true).then(function (ergebnis) {
+        ja.disabled = false;
+        if (ergebnis && !ergebnis.konflikt) fehler.textContent = ergebnis;
+      });
+    });
+    nein.addEventListener('click', function () {
+      box.parentNode.removeChild(box);
+      var vor = name.replace(/ \S{1,2}\.?$/, '');
+      var f = $('anmelde-name');
+      f.value = vor + ' ';
+      fehler.textContent = (H.konfliktNachname || 'Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens.').replace('{v}', vor);
+      try { f.focus(); } catch (e) { /* egal */ }
+    });
   }
   function feld(id, label, wert, code) {
     var w = el('div', 'feld');
@@ -229,12 +257,21 @@
   }
 
   // → Promise: '' (geklappt) oder Fehlermeldung
-  function anmelden(name, raum, zweiterVersuch) {
+  function anmelden(name, raum, zweiterVersuch, bestaetigt) {
     var id = geraeteId(false);
-    return KB1Verbindung.senden(BASIS, '/api/anmelden', { raum: raum, geraeteId: id, name: name }).then(function (x) {
-      if (x.status === 410 && !zweiterVersuch) { geraeteId(true); return anmelden(name, raum, true); }
+    var koerper = { raum: raum, geraeteId: id, name: name };
+    if (bestaetigt) koerper.bestaetigt = true;
+    return KB1Verbindung.senden(BASIS, '/api/anmelden', koerper).then(function (x) {
+      if (x.status === 410 && !zweiterVersuch) { geraeteId(true); return anmelden(name, raum, true, bestaetigt); }
       if (x.status === 404) return H.fehlerUnbekannt;
+      if (x.status === 409 && x.d && x.d.grund === 'name') return { konflikt: x.d.vorhanden || name };
       if (x.status === 409) return H.fehlerVoll;
+      // „Das bin ich“: dieses Handy übernimmt die Kennung des vorhandenen Eintrags
+      if (x.d && typeof x.d.geraeteId === 'string' && /^[a-z0-9]{8,40}$/.test(x.d.geraeteId)) {
+        id = x.d.geraeteId;
+        K.Speicher.dauer.schreiben(SCHL_GERAET, id);
+        if (x.d.ich && x.d.ich.name) name = x.d.ich.name;
+      }
       if (x.status === 400) return INHALTE.melden.fehlerNameZeichen;
       if (x.status !== 200) return H.fehlerNetz;
       K.Speicher.dauer.schreiben(SCHL_ANMELDUNG, { name: name, raum: raum, geraeteId: id, um: Date.now() });
