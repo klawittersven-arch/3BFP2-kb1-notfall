@@ -1,9 +1,10 @@
 /* KB I · Woche 6 – Team-Rallye (Handy). Für die SuS heißen die Paare „2er-Teams“ (im Code weiter „Duett“).
  * AB 1 (duett.html): Anmelden → Fall A/B → (Papier, allein) → Fertig-Check → Warten → Team: treffen (Code-Tausch)
- *   → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → Etappenziel → Bonus-Etappen.
- * Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe (Berechnung im Worker, ohne Netz hier nachgebildet).
+ *   → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → Etappenziel → Bonus Wortgitter.
+ * Rallye-Punkte: jede Etappe bis zu 100. Zwei Wertungen: AB 1 = Etappenziel (Ziel-Quiz) + Bonus Wortgitter,
+ * AB 2 = Etappenziel (Venn-Diagramm) + Bonus Skalen-Sprint (Berechnung im Worker, ohne Netz hier nachgebildet).
  * AB 2 (duett.html?ab=2, QR-Code auf AB 2): am selben Tag weiter im Team aus AB 1, sonst Team per Code-Tausch
- *   → Venn-Diagramm (am Handy geprüft) → Ziel von AB 2 → Bonus-Etappen.
+ *   → Venn-Diagramm (am Handy geprüft) → Etappenziel AB 2 → Bonus Skalen-Sprint.
  * Die Lehrkraft muss nichts starten: Der Raum (Klasse + Tag) entsteht beim ersten Handy auf dem Server.
  * Ohne Netz läuft alles auf dem Handy weiter (Partner selbst suchen, keine Rangliste).
  * Alle Texte stehen in inhalte.js, alle Einstellungen in config.js. */
@@ -230,7 +231,7 @@
       ich.status = 'duett';
       srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', ab: AB, phase: AB === 2 ? 'venn' : 'erklaeren', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
         mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Team-Partner', fall: AB === 2 ? '' : anderer(ich.fall), ich: false, aktiv: true }], venn: null, pruef: null,
-        punkte: { ziel: 0, venn: 0, gitter: 0, sprint: 0, gesamt: 0 }, gesamtPlatz: 0, gesamtVon: 0,
+        punkte: { ziel: 0, venn: 0, gitter: 0, sprint: 0, ab1: 0, ab2: 0 }, gesamtPlatz: 0, gesamtVon: 0, gesamtPlatz2: 0, gesamtVon2: 0,
         gitter: { start: 0, meine: [], punkte: 0, zeit: 0, bonus: 0, fertig: false, stand: [{ name: ich.name, ich: true, anzahl: 0 }] } };
     } else if (d.aktion === 'weiter' && du && du.phase === 'erklaeren' && d.von === 'erklaeren') {
       du.phase = 'quiz';
@@ -270,15 +271,14 @@
         var p = du.gitter.meine.length * T.wortgitter.wortPunkte;
         if (du.gitter.meine.length === T.wortgitter.woerter.length) {
           du.gitter.fertig = true;
-          ich.gitterFertig = true;
           du.gitter.zeit = jetzt - du.gitter.start;
           du.gitter.bonus = gitterBonus(du.gitter.zeit);
           p += du.gitter.bonus;
         }
         du.gitter.punkte = p;
       }
-    } else if (d.aktion === 'sprint' && ich.gitterFertig) { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.punkte.sprint = Math.min(100, Math.round(ich.sprint / 15)); }
-    if (du && du.punkte) { du.punkte.gitter = du.gitter.punkte || 0; du.punkte.gesamt = du.punkte.ziel + du.punkte.venn + du.punkte.gitter + du.punkte.sprint; }
+    } else if (d.aktion === 'sprint' && du && du.phase === 'ziel2') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.punkte.sprint = Math.min(100, Math.round(ich.sprint / 15)); }
+    if (du && du.punkte) { du.punkte.gitter = du.gitter.punkte || 0; du.punkte.ab1 = du.punkte.ziel + du.punkte.gitter; du.punkte.ab2 = du.punkte.venn + du.punkte.sprint; }
     lokalSpeichern();
   }
 
@@ -292,14 +292,14 @@
     var d = srv.duett;
     // AB 2 gerade geöffnet: Bonus-Spiel von AB 1 verlassen, damit das Team sich für AB 2 sammelt
     if (d && ((AB === 2 && srv.ich.ab2 && !istAb2Phase(d)) || d.phase === 'venn') && (ui.modus === 'gitter' || ui.modus === 'sprint')) { ui = { modus: null }; uiSpeichern(); }
-    if (ui.modus === 'gitter' && imZiel(d)) { gitterAktualisieren(erzwingen); return; }
+    if (ui.modus === 'gitter' && d && d.phase === 'ziel') { gitterAktualisieren(erzwingen); return; }
     if (ui.modus === 'sprint' && sprintFrei(d)) { if (erzwingen && !sprint.laeuft && !sprint.ende) sprintZeigen(); return; }
     if (ui.modus === 'check' && srv.ich.status === 'arbeitet') { if (erzwingen || signatur.indexOf('check') !== 0) checkZeigen(); signatur = 'check'; return; }
     if (ui.modus && !(ui.modus === 'check' && srv.ich.status === 'arbeitet')) { ui.modus = null; uiSpeichern(); }
 
     var sig = JSON.stringify([
       srv.ich.status, srv.ich.fall, srv.statistik,
-      d ? [d.id, d.phase, d.art, d.mitglieder, d.punkte, d.gesamtPlatz, d.gesamtVon, d.zielPlatz, d.pruef, d.venn, d.phaseSeit > 60000] : null,
+      d ? [d.id, d.phase, d.art, d.mitglieder, d.punkte, d.gesamtPlatz, d.gesamtVon, d.gesamtPlatz2, d.gesamtVon2, d.zielPlatz, d.pruef, d.venn, d.phaseSeit > 60000] : null,
       srv.ich.quiz && srv.ich.quiz.fertig, srv.ich.codeFalsch, srv.ich.ab2, srv.ab2
     ]);
     if (!erzwingen && sig === signatur) return;
@@ -486,7 +486,8 @@
   // Punkte-Zeile: „🏁 Etappenziel 90 · 🔤 Wortgitter 87 …“
   function punkteZeilen(d) {
     var P = d.punkte || {};
-    return ['ziel', 'venn', 'gitter', 'sprint'].filter(function (k) { return P[k] > 0; }).map(function (k) {
+    var teile = d.phase === 'ziel2' || d.phase === 'venn' ? ['venn', 'sprint'] : ['ziel', 'gitter'];
+    return teile.filter(function (k) { return P[k] > 0; }).map(function (k) {
       return T.punkteTeile[k].kurz + ' ' + esc(T.punkteTeile[k].name) + ': <b>' + P[k] + '</b> Punkte';
     }).join('<br>');
   }
@@ -899,42 +900,40 @@
     });
   }
 
-  /* ---------- Etappenziel (AB 1) bzw. AB 2 geschafft: Punkte, Gesamtwertung, Bonus-Etappen ---------- */
+  /* ---------- Etappenziel AB 1 (Ziel-Quiz) bzw. AB 2 (Venn-Diagramm): Punkte, Gesamtwertung, Bonus-Etappe ----------
+     AB 1: Bonus Wortgitter · AB 2: Bonus Skalen-Sprint. Jede AB hat ihre eigene Gesamtwertung (AB 2 beginnt bei 0). */
   function zielZeigen(d) {
     var lokal = !!srv.lokal;
     var ab2 = d.phase === 'ziel2';
-    var P = d.punkte || { ziel: 0, venn: 0, gitter: 0, sprint: 0, gesamt: 0 };
+    var P = d.punkte || { ziel: 0, venn: 0, gitter: 0, sprint: 0, ab1: 0, ab2: 0 };
     var fehlerText;
     if (ab2) fehlerText = d.vennFehler ? d.vennFehler + ' Fehlversuch' + (d.vennFehler === 1 ? '' : 'e') + ' beim Prüfen (je −' + T.fehlerPunkte + ')' : 'Ohne Fehlversuch – stark!';
     else {
       var zf = d.zielFehler || { pruefen: 0, fragen: 0 };
       fehlerText = zf.pruefen + zf.fragen ? [zf.pruefen ? zf.pruefen + ' Fehlversuch' + (zf.pruefen === 1 ? '' : 'e') + ' bei A1/B1' : '', zf.fragen ? zf.fragen + ' falsche Antwort' + (zf.fragen === 1 ? '' : 'en') + ' im Handeln-Check' : ''].filter(Boolean).join(' · ') + ' (je −' + T.fehlerPunkte + ')' : 'Ohne Fehler – stark!';
     }
-    var kopf = '<div class="ziel"><div class="flagge">🏁</div><h2>' + (ab2 ? 'AB 2 geschafft!' : 'Etappenziel erreicht!') + '</h2>' +
+    var platz = ab2 ? d.gesamtPlatz2 : d.gesamtPlatz, von = ab2 ? d.gesamtVon2 : d.gesamtVon, summe = ab2 ? P.ab2 : P.ab1;
+    var kopf = '<div class="ziel"><div class="flagge">🏁</div><h2>' + (ab2 ? 'Etappenziel AB 2 erreicht!' : 'Etappenziel erreicht!') + '</h2>' +
+      (ab2 ? '<p class="klein">Das Venn-Diagramm ist bei Ihnen allen richtig.</p>' : '') +
       '<div class="platz">+' + (ab2 ? P.venn : P.ziel) + ' Punkte</div><p class="klein">' + fehlerText + '</p>' +
-      (lokal ? '' : '<p><b>Platz ' + d.gesamtPlatz + ' von ' + d.gesamtVon + '</b> in der Gesamtwertung · ' + P.gesamt + ' Punkte</p>') + '</div>' +
+      (lokal || !platz ? '' : '<p><b>Platz ' + platz + ' von ' + von + '</b> in der Gesamtwertung' + (ab2 ? ' AB 2' : '') + ' · ' + summe + ' Punkte</p>') + '</div>' +
       (ab2 ? '' : partnerNotieren(d) + '<p class="klein">Mit <b>AB 2</b> geht es später im selben Team weiter: Scannen Sie dann den QR-Code auf AB 2.</p>');
+    var bonus = ab2
+      ? '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + ' · bis zu 100 Punkte</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, der Durchschnitt zählt fürs Team – spielen Sie beide! · ' +
+          (P.sprint ? 'bisher ' + P.sprint + ' Punkte' : 'noch nicht gespielt') + '</span></button>'
+      : '<button class="bonuskarte" id="b1"><b>🔤 ' + esc(T.wortgitter.titel) + ' · bis zu 100 Punkte</b><span class="stand">Erst ein kurzes Training, dann suchen Sie zusammen alle 16 Wörter – was Ihr Team-Partner findet, sehen Sie auch bei sich. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
+          (P.gitter ? 'bisher ' + P.gitter + ' Punkte' : 'noch nicht gespielt') + '</span></button>';
     zeigen(
       kopf +
-      '<h3>Ihre Punkte</h3><div class="karte etappen">' + (punkteZeilen(d) || 'noch keine') + '</div>' +
-      '<h3>Bonus-Etappen: mehr Punkte für die Gesamtwertung</h3>' +
-      '<button class="bonuskarte" id="b1"><b>🔤 ' + esc(T.wortgitter.titel) + ' · bis zu 100 Punkte</b><span class="stand">Erst ein kurzes Training, dann suchen Sie zusammen alle 16 Wörter – was Ihr Team-Partner findet, sehen Sie auch bei sich. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
-        (P.gitter ? 'bisher ' + P.gitter + ' Punkte' : 'noch nicht gespielt') + '</span></button>' +
-      (sprintFrei(d)
-        ? '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + ' · bis zu 100 Punkte</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, der Durchschnitt zählt fürs Team – spielen Sie beide! · ' +
-          (P.sprint ? 'bisher ' + P.sprint + ' Punkte' : 'noch nicht gespielt') + '</span></button>'
-        : '<div class="bonuskarte gesperrt"><b>🔒 Noch eine Bonus-Etappe</b><span class="stand">Sie öffnet sich, wenn Ihr Team im Wortgitter alle ' + T.wortgitter.woerter.length + ' Wörter gefunden hat.</span></div>') +
+      '<h3>Ihre Punkte' + (ab2 ? ' (AB 2)' : '') + '</h3><div class="karte etappen">' + (punkteZeilen(d) || 'noch keine') + '</div>' +
+      '<h3>Bonus-Etappe: mehr Punkte für die Gesamtwertung</h3>' + bonus +
       '<p class="klein">Team ' + esc(d.tier) + ': ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id + '-' + d.phase
     );
-    el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
+    if (el('b1')) el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
     if (el('b2')) el('b2').onclick = sprintOeffnen;
   }
-  // Skalen-Sprint erst sehen und spielen, wenn die Person das Wortgitter gelöst hat (alle Wörter selbst gefunden)
-  function sprintFrei(d) {
-    if (srv && srv.ich && srv.ich.gitterFertig) return true;
-    if (!d || !d.gitter) return false;
-    return !!d.gitter.fertig;
-  }
+  // Skalen-Sprint: Bonus-Etappe von AB 2 – erst, wenn das Venn-Diagramm bei allen im Team richtig ist
+  function sprintFrei(d) { return !!d && d.phase === 'ziel2'; }
   function sprintOeffnen() {
     if (!sprintFrei(srv.duett)) return;
     ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen();
@@ -1189,7 +1188,7 @@
 
   function gitterAktualisieren(erzwingen) {
     var d = srv.duett;
-    if (!imZiel(d)) { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
+    if (!d || d.phase !== 'ziel') { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
     var W = T.wortgitter;
     if (uebung.fuerDuett !== d.id) uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: d.id };
     if (uebung.laeuft) return;   // Das Training hat einen eigenen Bildschirm, Abfragen stören dort nicht
@@ -1223,12 +1222,8 @@
           '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>' +
           (mehrere ? '<p class="klein">' + gitterStandText(d, false) + '</p>' : '');
       }
-      var frei = zustand === 'ende' && sprintFrei(d);
       zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
-        (frei ? '<div class="karte frei">🔓 <b>Neue Bonus-Etappe freigeschaltet:</b> ' + esc(T.punkteTeile.sprint.name) + '</div>' +
-          '<button class="knopf knopf-gross" id="zumsprint">⚡ Weiter zum ' + esc(T.punkteTeile.sprint.name) + '</button>' : '') +
         '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>', 'gitter-' + zustand);
-      if (el('zumsprint')) el('zumsprint').onclick = sprintOeffnen;
       el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       return;
     }
@@ -1410,7 +1405,7 @@
     aktion({ aktion: 'sprint', punkte: sprint.punkte });
     zeigen(
       '<div class="ziel"><div class="flagge">⚡</div><h2>Geschafft!</h2><div class="platz">' + sprint.punkte + ' Punkte</div>' +
-      '<p class="klein">' + sprint.richtig + ' von ' + sprint.karten.length + ' Skalen richtig. Ihr bester Wert zählt. Für die Gesamtwertung: Durchschnitt der besten Werte im Team ÷ 15 (bis zu 100 Rallye-Punkte).</p></div>' +
+      '<p class="klein">' + sprint.richtig + ' von ' + sprint.karten.length + ' Skalen richtig. Ihr bester Wert zählt. Für die Gesamtwertung AB 2: Durchschnitt der besten Werte im Team ÷ 15 (bis zu 100 Rallye-Punkte).</p></div>' +
       '<button class="knopf" id="nochmal">Noch einmal</button><button class="knopf knopf-zweit" id="zurueck">← zurück zum Ziel</button>'
     );
     el('nochmal').onclick = sprintStarten;

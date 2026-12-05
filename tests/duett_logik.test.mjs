@@ -133,43 +133,12 @@ tun(m2, 'antwort', { frage: 'h1', richtig: false, gesamt: 5 });  // zweite Antwo
 v = tun(m1, 'stand');
 pruefe(v.duett.phase === 'ziel' && v.duett.zielPlatz === 1 && v.duett.zielFehler.pruefen === 1 && v.duett.zielFehler.fragen === 1,
   'Etappenziel: Platz 1 im Einlauf, 1 Fehlversuch + 1 falsche Antwort', v.duett.zielFehler);
-pruefe(v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 90 && v.duett.gesamtPlatz === 1, 'Etappenziel: 100 − 2 × 5 = 90 Punkte, Platz 1 der Gesamtwertung', v.duett.punkte);
+pruefe(v.duett.punkte.ziel === 90 && v.duett.punkte.ab1 === 90 && v.duett.gesamtPlatz === 1, 'Etappenziel: 100 − 2 × 5 = 90 Punkte, Platz 1 der Gesamtwertung AB 1', v.duett.punkte);
 pruefe(L.etappenPunkte(0, 2) === 100 && L.etappenPunkte(3, 2) === 85 && L.etappenPunkte(3, 1) === 70 && L.etappenPunkte(3, 3) === 90 && L.etappenPunkte(50, 2) === 40,
   'Punkte: 5 je Fehler, auf 2er-Team umgerechnet (allein × 2, Trio × 2/3), mindestens 40');
 pruefe(v.duett.ab === 1 && !v.ich.ab2, 'noch AB 1');
 
-console.log('\n== AB 2 am selben Tag: Team aus AB 1 geht weiter');
-t += 60000;
-v = tun(m1, 'stand', { ab: 2 });
-pruefe(v.ich.ab2 && v.duett.phase === 'ziel' && v.duett.mitglieder.find((m) => !m.ich).ab2 === false, 'A öffnet AB 2 → Team wartet, bis B AB 2 auch geöffnet hat');
-pruefe(tun(m1, 'venn', { platz: L.VENN_LOESUNG }).ok && !Object.keys(z.duette[d1.id].venn).length, 'vorher zählt keine Venn-Eingabe');
-t += 5000;
-v = tun(m2, 'stand', { ab: 2 });
-pruefe(v.duett.phase === 'venn' && v.duett.ab === 2 && v.duett.id === d1.id, 'B öffnet AB 2 → gleiches Team, Venn-Diagramm beginnt', v.duett.phase);
-pruefe(tun(m1, 'venn', { platz: 'mbk' }).ok === false && tun(m1, 'venn', { platz: 'x'.repeat(16) }).ok === false, 'ungültige Venn-Eingabe abgelehnt');
-tun(m1, 'weiter', { von: 'venn' });
-pruefe(z.duette[d1.id].phase === 'venn', '„Weiter“ überspringt das Venn-Diagramm nicht');
-t += 60000;
-const dreiFalsch = 'kkm' + L.VENN_LOESUNG.slice(3);
-tun(m1, 'venn', { platz: dreiFalsch, ab: 2 });
-v = tun(m1, 'stand', { ab: 2 });
-pruefe(v.duett.venn.fehler === 3 && !v.duett.venn.fertig && v.duett.venn.versuche === 1, 'Venn mit 3 Fehlern → „3 falsch“, nicht fertig', v.duett.venn);
-pruefe(!JSON.stringify(v).includes(L.VENN_LOESUNG), 'die Lösung wird nicht an das Handy geschickt');
-tun(m1, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
-v = tun(m2, 'stand');
-pruefe(v.duett.phase === 'venn' && v.duett.mitglieder.find((m) => !m.ich).vennFertig, 'A fehlerfrei, B noch nicht → B sieht „A fertig“');
-t += 30000;
-tun(m2, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
-v = tun(m1, 'stand', { ab: 2 });
-pruefe(v.duett.phase === 'ziel2' && v.duett.punkte.venn === 95 && v.duett.vennFehler === 1,
-  'beide fehlerfrei → AB 2 geschafft: 1 Fehlversuch → 95 Punkte', v.duett.punkte);
-pruefe(v.duett.zielPlatz === 1 && v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 185, 'Etappenziel-Punkte aus AB 1 bleiben, Gesamt 90 + 95', v.duett.punkte);
-// Inhalte und Server passen zusammen
-const ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
-pruefe(ctx.W.venn.aussagen.map((x) => x.wo).join('') === L.VENN_LOESUNG && ctx.W.venn.aussagen.every((x, i) => x.nr === i + 1), 'Venn-Lösung im Worker = Aussagen in inhalte.js');
-
-console.log('\n== Bonus: Wortgitter und Skalen-Sprint (hier nach AB 2)');
+console.log('\n== Bonus AB 1: Wortgitter (Team sucht zusammen)');
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
 pruefe(tun(m1, 'gitterUebung', { stufe: 'quatsch' }).ok === false, 'Training: unbekannte Stufe abgelehnt');
 tun(m1, 'gitterUebung', { stufe: 'offen' });
@@ -198,24 +167,58 @@ pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w
 pruefe(L.gitterBonus(0) === 20 && L.gitterBonus(5 * 60000) === 13 && L.gitterBonus(10 * 60000) === 7 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
   'Zeitbonus: 20 → 13 (5 min) → 7 (10 min) → 0 ab 15 min');
 const summe = L.WOERTER.length * L.WORT_PUNKTE;
-pruefe(tun(m1, 'sprint', { punkte: 100 }).ok === false && !tun(m1, 'stand').ich.gitterFertig, 'Skalen-Sprint vor dem gelösten Wortgitter abgelehnt');
+pruefe(tun(m1, 'sprint', { punkte: 100 }).ok === false, 'Skalen-Sprint gibt es bei AB 1 nicht (Bonus von AB 2)');
 const letztes = L.WOERTER[L.WOERTER.length - 1];
 t += 6 * 60 * 1000;   // kein Zeitlimit: nach 6 Minuten hat A alle bis auf eins
 for (const w of L.WOERTER) if (w !== letztes) tun(m1, 'wort', { wort: w });
 v = tun(m1, 'stand');
-pruefe(!v.duett.gitter.fertig && !v.ich.gitterFertig && v.duett.gitter.punkte === 15 * 5, 'ein Wort fehlt dem Team noch → nicht fertig, kein Bonus, Sprint noch zu', v.duett.gitter);
+pruefe(!v.duett.gitter.fertig && v.duett.gitter.punkte === 15 * 5, 'ein Wort fehlt dem Team noch → nicht fertig, kein Bonus', v.duett.gitter);
 t += 4 * 60 * 1000;   // insgesamt 10 Minuten
 tun(m2, 'wort', { wort: letztes });
 v = tun(m1, 'stand');
 pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 7 && v.duett.gitter.punkte === summe + 7,
   'B findet das letzte Wort nach 10 min → Team fertig: 16 × 5 + 7 Bonuspunkte = 87', v.duett.gitter);
-pruefe(v.ich.gitterFertig === true && tun(m2, 'stand').ich.gitterFertig === true, 'Wortgitter gelöst → Skalen-Sprint für alle im Team frei');
+pruefe(v.duett.punkte.ab1 === 90 + 87 && v.duett.punkte.ab2 === 0, 'Gesamtwertung AB 1 = Etappenziel + Wortgitter = 177', v.duett.punkte);
 pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) in der Antwort');
 t += 20 * 60 * 1000;
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 7, 'späte Anfrage ok, Punkte bleiben gleich');
+console.log('\n== AB 2 am selben Tag: Team aus AB 1 geht weiter');
+t += 60000;
+v = tun(m1, 'stand', { ab: 2 });
+pruefe(v.ich.ab2 && v.duett.phase === 'ziel' && v.duett.mitglieder.find((m) => !m.ich).ab2 === false, 'A öffnet AB 2 → Team wartet, bis B AB 2 auch geöffnet hat');
+pruefe(tun(m1, 'venn', { platz: L.VENN_LOESUNG }).ok && !Object.keys(z.duette[d1.id].venn).length, 'vorher zählt keine Venn-Eingabe');
+t += 5000;
+v = tun(m2, 'stand', { ab: 2 });
+pruefe(v.duett.phase === 'venn' && v.duett.ab === 2 && v.duett.id === d1.id, 'B öffnet AB 2 → gleiches Team, Venn-Diagramm beginnt', v.duett.phase);
+pruefe(tun(m1, 'venn', { platz: 'mbk' }).ok === false && tun(m1, 'venn', { platz: 'x'.repeat(16) }).ok === false, 'ungültige Venn-Eingabe abgelehnt');
+tun(m1, 'weiter', { von: 'venn' });
+pruefe(z.duette[d1.id].phase === 'venn', '„Weiter“ überspringt das Venn-Diagramm nicht');
+t += 60000;
+const dreiFalsch = 'kkm' + L.VENN_LOESUNG.slice(3);
+tun(m1, 'venn', { platz: dreiFalsch, ab: 2 });
+v = tun(m1, 'stand', { ab: 2 });
+pruefe(v.duett.venn.fehler === 3 && !v.duett.venn.fertig && v.duett.venn.versuche === 1, 'Venn mit 3 Fehlern → „3 falsch“, nicht fertig', v.duett.venn);
+pruefe(!JSON.stringify(v).includes(L.VENN_LOESUNG), 'die Lösung wird nicht an das Handy geschickt');
+tun(m1, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
+v = tun(m2, 'stand');
+pruefe(v.duett.phase === 'venn' && v.duett.mitglieder.find((m) => !m.ich).vennFertig, 'A fehlerfrei, B noch nicht → B sieht „A fertig“');
+t += 30000;
+tun(m2, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
+v = tun(m1, 'stand', { ab: 2 });
+pruefe(v.duett.phase === 'ziel2' && v.duett.punkte.venn === 95 && v.duett.vennFehler === 1,
+  'beide fehlerfrei → AB 2 geschafft: 1 Fehlversuch → 95 Punkte', v.duett.punkte);
+pruefe(v.duett.punkte.ab2 === 95 && v.duett.punkte.ab1 === 177 && v.duett.gesamtPlatz2 === 1 && v.duett.gesamtVon2 === 1,
+  'Etappenziel AB 2: eigene Wertung beginnt bei 0 (95); AB 1 bleibt 177', v.duett.punkte);
+pruefe(tun(m1, 'gitterUebung', { stufe: 'offen' }).ok === false && tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wortgitter gehört zu AB 1 – bei AB 2 nicht mehr');
+// Inhalte und Server passen zusammen
+const ctx = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
+pruefe(ctx.W.venn.aussagen.map((x) => x.wo).join('') === L.VENN_LOESUNG && ctx.W.venn.aussagen.every((x, i) => x.nr === i + 1), 'Venn-Lösung im Worker = Aussagen in inhalte.js');
+
+console.log('\n== Bonus AB 2: Skalen-Sprint');
 tun(m1, 'sprint', { punkte: 640 }); tun(m2, 'sprint', { punkte: 500 }); tun(m2, 'sprint', { punkte: 300 });
 v = tun(m2, 'stand');
-pruefe(v.duett.punkte.sprint === 38 && v.duett.punkte.gesamt === 90 + 95 + 87 + 38, 'Sprint: Durchschnitt der Bestwerte (640, 500) ÷ 15 = 38; Gesamt = Summe aller Teile', v.duett.punkte);
+pruefe(v.duett.punkte.sprint === 38 && v.duett.punkte.ab2 === 95 + 38 && v.duett.punkte.ab1 === 177, 'Sprint: Durchschnitt der Bestwerte (640, 500) ÷ 15 = 38; Gesamtwertung AB 2 = 95 + 38', v.duett.punkte);
 pruefe(tun(m2, 'sprint', { punkte: 99999 }).ok === false, 'unmögliche Sprint-Punkte abgelehnt');
 
 console.log('\n== Partner kommt nicht');
@@ -379,7 +382,8 @@ v = L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
 pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz allein bei AB 2: Solo beim Venn-Diagramm');
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
 pruefe(Object.values(z6.duette)[0].phase === 'ziel2' && Object.values(z6.duette)[0].punkte.venn === 100, 'Solo: Venn fehlerfrei → AB 2 geschafft, 100 Punkte');
-pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok && Object.values(z6.duette)[0].gitter.start === t, 'Bonus-Etappen auch nach AB 2 offen');
+pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'sprint', punkte: 300, ab: 2 }, t).ok && L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok === false,
+  'nach AB 2: Bonus Skalen-Sprint offen, Wortgitter nicht');
 L.ausfuehren(z6, { geraeteId: id(8), aktion: 'anmelden', name: 'Spät B.', ab: 2 }, t);
 L.ausfuehren(z6, { geraeteId: id(8), aktion: 'ab2Pool', ab: 2 }, t);
 t += L.TRIO_MS + 1000; L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
@@ -414,9 +418,11 @@ pruefe(v.duett && v.duett.phase === 'venn' && v.duett.mitglieder.length === 1, '
 console.log('\n== Beamer-Ansicht');
 const b = L.beamerAnsicht(z, t);
 pruefe(b.ok && b.personen.length === 9 && b.rangliste.length === 1 && b.duette.length >= 3 && b.statistik.imZiel === 1 && b.statistik.ab2Ziel === 1, 'Beamer: Personen, Teams, Etappenziel-Einlauf', b.statistik);
-pruefe(b.gesamt.length === b.duette.length && b.gesamt[0] === d1.id, 'Beamer: Gesamtwertung mit allen Teams, Team mit den meisten Punkten vorne');
+pruefe(b.gesamt.length === b.duette.length && b.gesamt[0] === d1.id, 'Beamer AB 1: Gesamtwertung mit allen Teams aus AB 1, Team mit den meisten Punkten vorne');
+pruefe(b.rangliste2.length === 1 && b.rangliste2[0] === d1.id && b.gesamt2.length === 1 && b.gesamt2[0] === d1.id, 'Beamer AB 2: eigener Einlauf (Venn-Diagramm) und eigene Gesamtwertung');
 const bd = b.duette.find((x) => x.id === d1.id);
-pruefe(bd.punkte.ziel === 90 && bd.punkte.venn === 95 && bd.punkte.gitter === 87 && bd.punkte.sprint === 38 && bd.ab === 2, 'Beamer: Punkte je Teil', bd.punkte);
+pruefe(bd.punkte.ziel === 90 && bd.punkte.venn === 95 && bd.punkte.gitter === 87 && bd.punkte.sprint === 38 && bd.punkte.ab1 === 177 && bd.punkte.ab2 === 133 && bd.ab === 2 && bd.vennAt > 0,
+  'Beamer: Punkte je Teil, AB 1 = 90 + 87, AB 2 = 95 + 38', bd.punkte);
 pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer überträgt keine Team-Codes');
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');

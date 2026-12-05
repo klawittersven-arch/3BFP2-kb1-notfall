@@ -62,10 +62,10 @@
 </head>
 <body>
 <header>
-  <h1>🏁 Team-Rallye · <span id="klasse"></span><small>Zwei Brüche, ein Gips – 2er-Teams gegen die ganze Klasse</small></h1>
+  <h1>🏁 Team-Rallye<span id="ab-titel"></span> · <span id="klasse"></span><small id="untertitel">Zwei Brüche, ein Gips – 2er-Teams gegen die ganze Klasse</small></h1>
   <div class="chips">
-    <div class="chip"><b id="c-arbeiten">0</b><span>arbeiten</span></div>
-    <div class="chip"><b id="c-warten">0</b><span>warten</span></div>
+    <div class="chip"><b id="c-arbeiten">0</b><span id="l-arbeiten">arbeiten</span></div>
+    <div class="chip"><b id="c-warten">0</b><span id="l-warten">warten</span></div>
     <div class="chip"><b id="c-duette">0</b><span>Teams</span></div>
     <div class="chip"><b id="c-ziel">0</b><span>am Etappenziel</span></div>
   </div>
@@ -74,7 +74,7 @@
 <main id="haupt">
   <section><h2>🧭 Unterwegs</h2><div id="unterwegs"></div></section>
   <section><h2>🏁 Etappenziel</h2><div class="info" id="ziel-info">Einlauf nach dem Ziel-Quiz</div><ol class="liste" id="ziel"></ol></section>
-  <section><h2>🏆 Gesamtwertung (mit Bonus-Etappen)</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
+  <section><h2 id="gesamt-titel">🏆 Gesamtwertung (mit Bonus: Wortgitter)</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
 </main>
 <footer id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</footer>
 <script src="config.js"></script>

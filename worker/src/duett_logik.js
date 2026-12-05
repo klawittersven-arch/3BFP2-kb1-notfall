@@ -17,7 +17,9 @@
  *        Sonst (z. B. eine Woche später, der Raum ist dann neu): Status „ab2“ mit eigenem Code. Zwei Personen
  *        tippen gegenseitig ihre Codes ein → neues Team, startet direkt bei venn. Partner fehlt → „ab2pool“:
  *        der Server teilt zu (zu zweit, Rest nach TRIO_MS als Trio oder allein).
- * Rallye-Punkte (Gesamtwertung = Summe, alle Teams): jede Etappe bringt höchstens 100 Punkte.
+ * Rallye-Punkte – zwei getrennte Wertungen, jede Etappe bringt höchstens 100 Punkte:
+ *   AB 1: Etappenziel (Ziel-Quiz) + Bonus Wortgitter      → Gesamtwertung AB 1
+ *   AB 2: Etappenziel (Venn-Diagramm) + Bonus Skalen-Sprint → Gesamtwertung AB 2 (beginnt bei 0)
  *   Etappenziel (Ziel-Quiz):  100 − 5 je Fehlversuch beim Prüfen und je falscher Antwort im Handeln-Check (mind. 40)
  *   AB 2 Venn-Diagramm:       100 − 5 je Fehlversuch (mind. 40)
  *   Wortgitter:               5 je Wort, das jemand im Team gefunden hat (80) + Zeitbonus bis 20
@@ -71,7 +73,6 @@ export const PHASEN_AB1 = ['treffen', 'erklaeren', 'quiz', 'check', 'ziel'];
 export const PHASEN_AB2 = ['venn', 'ziel2'];
 export const PHASEN = PHASEN_AB1.concat(PHASEN_AB2);
 const AB2_PHASE = (d) => PHASEN_AB2.includes(d.phase);
-const IM_ZIEL = (d) => d.phase === 'ziel' || d.phase === 'ziel2';
 
 // Lösung des Venn-Diagramms (AB 2), Aussage 1–16: m = nur Mia, k = nur Frau Kern, b = beide.
 // Muss zu W6.venn.aussagen in docs/w6/inhalte.js und zum AB 2 passen.
@@ -258,7 +259,7 @@ function neuesDuett(z, mitglieder, art, jetzt, start) {
   };
   // AB 1 allein (niemand mehr frei): ohne Treffen gleich Etappe 1 (den anderen Fall selbst lesen), dann Quiz.
   // AB 2: start = 'venn'.
-  if (start === 'venn') d.ab = 2;
+  if (start === 'venn') { d.ab = 2; d.nurAb2 = true; }
   setzePhase(d, start || (art === 'solo' ? 'erklaeren' : 'treffen'), jetzt);
   for (const p of mitglieder) codeVergeben(d, p.id);
   z.duette[id] = d;
@@ -451,6 +452,7 @@ function vennFertig(z, d, jetzt) {
     d.punkte.venn = etappenPunkte(d.vennFehler, fertige.length);
   }
   d.nachzuegler = null;
+  if (!d.vennAt) d.vennAt = jetzt;   // Einlauf am Etappenziel AB 2
   setzePhase(d, 'ziel2', jetzt);
 }
 
@@ -552,7 +554,7 @@ export function antwort(z, id, frage, richtig, gesamt, jetzt) {
 export function gitterUebung(z, id, stufe, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
-  if (!d || !IM_ZIEL(d)) return { ok: false, grund: 'kein-duett' };
+  if (!d || d.phase !== 'ziel') return { ok: false, grund: 'kein-duett' };
   if (stufe !== 'offen' && stufe !== 'fertig') return { ok: false, grund: 'ungueltig' };
   if (!d.gitter.uebung) d.gitter.uebung = {};
   if (d.gitter.uebung[id] !== 'fertig') d.gitter.uebung[id] = stufe;
@@ -564,7 +566,7 @@ export function gitterUebung(z, id, stufe, jetzt) {
 export function gitterStart(z, id, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
-  if (!d || !IM_ZIEL(d)) return { ok: false, grund: 'kein-duett' };
+  if (!d || d.phase !== 'ziel') return { ok: false, grund: 'kein-duett' };
   if (!d.gitter.start) d.gitter.start = jetzt;
   return { ok: true };
 }
@@ -572,7 +574,7 @@ export function gitterStart(z, id, jetzt) {
 export function gitterWort(z, id, wort, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
-  if (!d || !IM_ZIEL(d) || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
+  if (!d || d.phase !== 'ziel' || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
   const w = String(wort || '').toUpperCase();
   if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
   if (!d.gitter.funde) d.gitter.funde = {};
@@ -586,8 +588,6 @@ export function gitterWort(z, id, wort, jetzt) {
       d.gitter.zeit = jetzt - d.gitter.start;
       d.gitter.bonus = gitterBonus(d.gitter.zeit);
       punkte += d.gitter.bonus;
-      // Wortgitter gelöst → der Skalen-Sprint ist für alle im Team frei
-      for (const m of d.mitglieder) if (z.personen[m]) z.personen[m].gitterFertig = jetzt;
     }
     d.gitter.punkte = punkte;
   }
@@ -617,12 +617,13 @@ function gitterFuerHandy(z, d, id) {
   };
 }
 
-// Skalen-Sprint: erst nach gelöstem Wortgitter (p.gitterFertig)
+// Skalen-Sprint: Bonus-Etappe von AB 2 – erst, wenn das Team das Venn-Diagramm richtig hat (Etappenziel AB 2)
 export function sprint(z, id, punkte) {
   const p = z.personen[id];
   const n = Number(punkte);
   if (!p || !Number.isInteger(n) || n < 0 || n > SPRINT_MAX) return { ok: false, grund: 'ungueltig' };
-  if (!p.gitterFertig) return { ok: false, grund: 'erst-wortgitter' };
+  const d = p.duett ? z.duette[p.duett] : null;
+  if (!d || d.phase !== 'ziel2') return { ok: false, grund: 'erst-venn' };
   p.sprint = Math.max(p.sprint || 0, n);
   return { ok: true };
 }
@@ -732,35 +733,50 @@ function sprintPunkte(z, d) {
   return Math.min(100, Math.round(summe / n / SPRINT_TEILER));
 }
 
-// Punkte eines Teams je Teil und gesamt
+// Punkte eines Teams je Teil und je Wertung: ab1 = Etappenziel + Wortgitter, ab2 = Venn-Diagramm + Skalen-Sprint
 export function punkteVon(z, d) {
   const pk = d.punkte || {};
   const aus = { ziel: pk.ziel || 0, venn: pk.venn || 0, gitter: (d.gitter && d.gitter.punkte) || 0, sprint: sprintPunkte(z, d) };
-  aus.gesamt = aus.ziel + aus.venn + aus.gitter + aus.sprint;
+  aus.ab1 = aus.ziel + aus.gitter;
+  aus.ab2 = aus.venn + aus.sprint;
   return aus;
 }
+// Welche Teams gehören in welche Wertung? AB 1: alle, die in AB 1 entstanden sind. AB 2: alle, die bei AB 2 sind.
+const IN_AB1 = (d) => !d.nurAb2;
+const IN_AB2 = (d) => d.ab === 2;
 
-// Etappenziel-Einlauf (AB 1): Reihenfolge, in der die Teams das Etappenziel erreicht haben
+// Etappenziel-Einlauf AB 1 (Ziel-Quiz) bzw. AB 2 (Venn-Diagramm richtig)
 export function rangliste(z) {
   return Object.values(z.duette).filter((d) => d.zielAt > 0).sort((a, b) => a.zielAt - b.zielAt || a.nr - b.nr);
 }
+export function rangliste2(z) {
+  return Object.values(z.duette).filter((d) => d.vennAt > 0).sort((a, b) => a.vennAt - b.vennAt || a.nr - b.nr);
+}
 
-// Gesamtwertung: alle Teams nach Punkten; bei Gleichstand zählt, wer früher am Etappenziel war
+// Gesamtwertung AB 1 bzw. AB 2: alle Teams der Wertung nach Punkten; bei Gleichstand zählt, wer früher am Etappenziel war
 export function gesamtListe(z) {
-  return Object.values(z.duette).map((d) => ({ d, p: punkteVon(z, d).gesamt }))
+  return Object.values(z.duette).filter(IN_AB1).map((d) => ({ d, p: punkteVon(z, d).ab1 }))
     .sort((a, b) => b.p - a.p || (a.d.zielAt || Infinity) - (b.d.zielAt || Infinity) || a.d.nr - b.d.nr)
+    .map((x) => x.d);
+}
+export function gesamtListe2(z) {
+  return Object.values(z.duette).filter(IN_AB2).map((d) => ({ d, p: punkteVon(z, d).ab2 }))
+    .sort((a, b) => b.p - a.p || (a.d.vennAt || Infinity) - (b.d.vennAt || Infinity) || a.d.nr - b.d.nr)
     .map((x) => x.d);
 }
 
 function statistik(z, jetzt) {
-  const s = { arbeiten: 0, warten: 0, duette: 0, imZiel: 0, personen: 0, ab2Suchen: 0, ab2Ziel: 0 };
+  const s = { arbeiten: 0, warten: 0, duette: 0, imZiel: 0, personen: 0, ab2Suchen: 0, ab2Teams: 0, ab2Venn: 0, ab2Ziel: 0 };
   for (const p of Object.values(z.personen)) {
     s.personen++;
     if (p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS) s.arbeiten++;
     if (p.status === 'wartet') s.warten++;
     if (p.status === 'ab2' || p.status === 'ab2pool') s.ab2Suchen++;
   }
-  for (const d of Object.values(z.duette)) { s.duette++; if (d.zielAt > 0) s.imZiel++; if (d.phase === 'ziel2') s.ab2Ziel++; }
+  for (const d of Object.values(z.duette)) {
+    if (IN_AB1(d)) { s.duette++; if (d.zielAt > 0) s.imZiel++; }
+    if (IN_AB2(d)) { s.ab2Teams++; if (d.phase === 'venn') s.ab2Venn++; if (d.vennAt > 0) s.ab2Ziel++; }
+  }
   return s;
 }
 
@@ -769,7 +785,7 @@ export function handyAnsicht(z, id, jetzt) {
   if (!p) return { ok: false, grund: 'unbekannt' };
   const aus = {
     ok: true, jetzt,
-    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0, gitterFertig: !!p.gitterFertig,
+    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0,
       codeFalsch: p.codeFalsch || 0, codeLetzter: p.codeLetzter || '', ab2: !!p.ab2 },
     statistik: statistik(z, jetzt)
   };
@@ -786,6 +802,7 @@ export function handyAnsicht(z, id, jetzt) {
   if (d) {
     const einlauf = rangliste(z);
     const gesamt = gesamtListe(z);
+    const gesamt2 = gesamtListe2(z);
     const zielPlatz = einlauf.findIndex((x) => x.id === d.id);
     aus.duett = {
       id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, ab: d.ab || 1,
@@ -809,6 +826,7 @@ export function handyAnsicht(z, id, jetzt) {
       zielFehler: d.zielFehler || null, vennFehler: d.vennFehler || 0,
       punkte: punkteVon(z, d),
       gesamtPlatz: gesamt.findIndex((x) => x.id === d.id) + 1, gesamtVon: gesamt.length,
+      gesamtPlatz2: gesamt2.findIndex((x) => x.id === d.id) + 1, gesamtVon2: gesamt2.length,
       gitter: gitterFuerHandy(z, d, id)
     };
   }
@@ -817,17 +835,18 @@ export function handyAnsicht(z, id, jetzt) {
 
 export function beamerAnsicht(z, jetzt) {
   const personen = Object.values(z.personen).map((p) => ({
-    name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett,
+    name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett, ab2: !!p.ab2,
     wartetSeit: p.status === 'wartet' ? jetzt - p.fertigAt : 0
   }));
   const duette = Object.values(z.duette).map((d) => ({
     id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, phase: d.phase, ab: d.ab || 1,
     namen: d.mitglieder.map((m) => z.personen[m].name).concat(d.weg || []),
-    zielAt: d.zielAt, punkte: punkteVon(z, d), gitterAlle: !!d.gitter.alleAt,
+    zielAt: d.zielAt, vennAt: d.vennAt || 0, inAb1: IN_AB1(d), inAb2: IN_AB2(d), punkte: punkteVon(z, d), gitterAlle: !!d.gitter.alleAt,
     zielFehler: d.zielFehler ? d.zielFehler.pruefen + d.zielFehler.fragen : 0
   }));
   return { ok: true, jetzt, angelegt: z.angelegt, personen, duette,
-    rangliste: rangliste(z).map((d) => d.id), gesamt: gesamtListe(z).map((d) => d.id), statistik: statistik(z, jetzt) };
+    rangliste: rangliste(z).map((d) => d.id), gesamt: gesamtListe(z).map((d) => d.id),
+    rangliste2: rangliste2(z).map((d) => d.id), gesamt2: gesamtListe2(z).map((d) => d.id), statistik: statistik(z, jetzt) };
 }
 
 /* ---------- Eine Anfrage vom Handy ausführen (Raum z wird verändert) ---------- */

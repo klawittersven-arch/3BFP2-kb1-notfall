@@ -4,7 +4,8 @@
    AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter für die Schnellen (eigene Begriffe, W6.wortgitterPapier).
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
    AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check)
-   → Etappenziel, danach Bonus-Etappen. Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe.
+   → Etappenziel, danach Bonus Wortgitter. AB 2: Venn-Diagramm = Etappenziel, danach Bonus Skalen-Sprint.
+   Rallye-Punkte: jede Etappe bis zu 100; Gesamtwertung je AB = Etappenziel + Bonus.
    AB 2 (QR-Code mit ?ab=2): gleiches Team (am selben Tag automatisch, sonst Code-Tausch) → Venn-Diagramm → Ziel.
    Top 10 je Etappe (außer Erklären).
    **fett** wird fett gedruckt. Kennungen (id) nicht ändern – der Server kennt sie.

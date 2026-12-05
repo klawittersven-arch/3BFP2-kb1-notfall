@@ -4,15 +4,15 @@ Zwei Arbeitsblätter zu **Frakturen Teil 2** (alte Planung: Radius- und Grünhol
 (Mattes, Methoden für den Unterricht, S. 52) – für die SuS als **Team-Rallye**: Nach dem Start allein treten sie als
 **2er-Team gegen alle anderen Teams der Klasse** an.
 
-- **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → **Etappenziel**, danach Bonus-Etappen.
-  Alle Etappen bringen **Rallye-Punkte** für die **Gesamtwertung**.
+- **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → **Etappenziel**, danach **Bonus Wortgitter**.
+  Etappenziel + Wortgitter = **Gesamtwertung AB 1** (Rallye-Punkte).
   In sich abgeschlossen – die Stunde kann nach AB 1 enden.
-- **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team (bis 100 Punkte für die Gesamtwertung). Direkt im Anschluss oder in einer späteren Stunde.
+- **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team = **Etappenziel AB 2**, danach **Bonus Skalen-Sprint** am Handy. Eigene **Gesamtwertung AB 2** (beginnt bei 0). Direkt im Anschluss oder in einer späteren Stunde.
   Die SuS tragen dafür ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“ statt „Datum“; das Handy zeigt den Namen an).
 - Zusammen **2 AB mit 4 Seiten**. Die **Wörterhilfe** steht am Handy (aufklappbar beim Alleinarbeiten und beim Venn-Diagramm).
 
 Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen Aufgabentypen. Kompartmentsyndrom nur in einem
-Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe.
+Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe von AB 2 (Skalen-Sprint).
 
 **Die Lehrkraft muss nichts starten.** Die SuS scannen den QR-Code auf dem AB; der Raum entsteht beim ersten Handy
 automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ansicht ist freiwillig.
@@ -21,7 +21,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 |---|---|
 | https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy, AB 1** (QR-Code auf AB 1: `qr/qr_w6_duett.png`) |
 | …/w6/duett.html?ab=2 | **Handy, AB 2** (QR-Code auf AB 2: `qr/qr_w6_duett_ab2.png`) |
-| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – **3 feste Spalten ohne Wechsel:** *Unterwegs* (wer allein arbeitet, wartet, erklärt, im Ziel-Quiz ist), *Etappenziel* (Einlauf mit Uhrzeit und Punkten; Namen kurz: die ersten 4 Buchstaben des Vornamens, damit alle im Team in eine Zeile passen), *Gesamtwertung (mit Bonus-Etappen)* (alle Teams mit Punkten je Etappe, Aufsteiger mit ↑); QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
+| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – **3 feste Spalten ohne Wechsel:** *Unterwegs* (wer allein arbeitet, wartet, erklärt, im Ziel-Quiz ist), *Etappenziel* (Einlauf mit Uhrzeit und Punkten; Namen kurz: die ersten 4 Buchstaben des Vornamens, damit alle im Team in eine Zeile passen), *Gesamtwertung (mit Bonus: Wortgitter)* (alle Teams mit Punkten für Etappenziel und Wortgitter, Aufsteiger mit ↑); QR-Code für Nachzügler. **Mit `&ab=2` Ansicht für AB 2:** *Unterwegs* (Team aus AB 1 sammelt sich, sucht ein Team, Venn-Diagramm), *Etappenziel* (Einlauf: Venn-Diagramm bei allen richtig), *Gesamtwertung AB 2 (mit Bonus: Skalen-Sprint)* – eigene Wertung, beginnt bei 0; der QR-Code führt zu AB 2 |
 | …/w6/duett.html?probe=1 · …/w6/duett.html?ab=2&probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
@@ -61,9 +61,8 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
    - **Teil 1 – A1 und B1:** Jede Person trägt **beide Fälle** ein (A1: 10 Zeilen D/M/S/Sch/– und normal/Alarm; B1: Frau Kern 4 Zeitpunkte, Herr Weber 3, normal/Alarm). Das Handy nennt zuerst nur die **Anzahl** der Fehler (dann 5 s Pause). **Ab dem 2. Fehlversuch** zeigt es, **wo** die Fehler liegen: Die Zeilen werden rot markiert (Buchstabe oder normal/Alarm), unten steht eine Liste (z. B. „A1 Nr. 3: Was ist betroffen?“) – die Lösung verrät es nicht. Teil 2 startet erst, wenn **alle im Team alles richtig** haben (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter).
    - **Teil 2 – Handeln-Check:** 5 neue Fragen zu A2/B2 (Aussage des Vaters, Frau Kern um 00:00, Lagerung bei Alarmzeichen, Gips selbst öffnen?, Grünholz- vs. distale Radiusfraktur), Reihenfolge der Antworten je Person gemischt. Nur die erste Antwort zählt.
 6. **Etappenziel:** Einlauf auf dem Beamer (Reihenfolge nach Ankunft, **ohne Tempobonus**). Punkte: **100 − 5 je Fehler** (Fehlversuche bei A1/B1 + falsche Antworten im Handeln-Check, auf ein 2er-Team umgerechnet, mindestens 40). Hinweis auf AB 2.
-7. **Bonus-Etappen (freiwillig, je bis 100 Punkte):** *Wortgitter* (vorher ein kurzes Training: 6 × 6-Gitter mit 4 Tieren, 2 → und 2 ↓, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter **nur in 2 Richtungen: 8 von links nach rechts (→), 8 von oben nach unten (↓)**, nichts rückwärts oder schräg; kein Zeitlimit; **das Team sucht zusammen**: was eine Person findet, ist auf allen Handys im Team markiert (eigene Funde blau, die der anderen orange); **5 Punkte je Wort**, dazu Tempo-Bonus 1 Punkt je 45 s unter 15 Minuten, höchstens 20, bis das Team alle Wörter hat) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein; Punkte: Durchschnitt der besten Ergebnisse im Team ÷ 15, höchstens 100).
-   Der **Skalen-Sprint ist zuerst unsichtbar** („🔒 Noch eine Bonus-Etappe“): Er öffnet sich erst, wenn das Team im Wortgitter alle 16 Wörter gefunden hat – dann für alle im Team (der Worker nimmt vorher keine Sprint-Punkte an). Am Beamer erscheint die Spalte ⚡ erst mit den ersten Sprint-Punkten; auf der Folie heißt er „Geheime Etappe“.
-8. **Gesamtwertung:** Summe aus Etappenziel, Venn-Diagramm (AB 2), Wortgitter und Skalen-Sprint – alle Teams, bei Gleichstand zählt die frühere Ankunft am Etappenziel. Das Handy zeigt die Punkte je Etappe und den eigenen Platz.
+7. **Bonus-Etappe Wortgitter (freiwillig, bis 100 Punkte):** vorher ein kurzes Training (6 × 6-Gitter mit 4 Tieren, 2 → und 2 ↓, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf); das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter **nur in 2 Richtungen: 8 von links nach rechts (→), 8 von oben nach unten (↓)**; kein Zeitlimit; **das Team sucht zusammen**: was eine Person findet, ist auf allen Handys im Team markiert (eigene Funde blau, die der anderen orange); **5 Punkte je Wort**, dazu Tempo-Bonus 1 Punkt je 45 s unter 15 Minuten, höchstens 20, bis das Team alle Wörter hat. Das Wortgitter gibt es nur bei AB 1.
+8. **Gesamtwertung AB 1** = Etappenziel + Wortgitter – alle Teams aus AB 1, bei Gleichstand zählt die frühere Ankunft am Etappenziel. Das Handy zeigt die Punkte und den eigenen Platz.
 
 ## Ablauf am Handy – AB 2 (`duett.html?ab=2`)
 
@@ -72,7 +71,9 @@ Die App merkt sich Teams **nur am selben Tag** (der Raum wird nach 14 h gelösch
 - **Gleicher Tag wie AB 1:** Das Handy kennt das Team. Wer AB 2 öffnet, sieht „Warten auf …“, bis alle im Team den QR-Code von AB 2 gescannt haben – dann startet das Venn-Diagramm. Meldet sich ein Team-Mitglied nicht mehr (60 s), führt „Mein Team-Partner ist heute nicht da“ zur Team-Suche; das AB-1-Ergebnis bleibt beim alten Team.
 - **Spätere Stunde (neuer Raum):** Anmelden ohne Fall. Jedes Handy zeigt einen **Code**; beide tippen **gegenseitig** den Code des anderen ein → neues Team, direkt beim Venn-Diagramm. Das Handy zeigt, wer schon den eigenen Code eingetippt hat.
 - **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ → Zuteilung: immer zu zweit; wer allein übrig bleibt, wartet, solange noch jemand ein Team sucht. Erst am Ende kommt die Person nach 100 s als Dritte/r in ein AB-2-Team (auch in ein schon fertiges – es macht das Venn-Diagramm mit ihr fertig, Punkte bleiben); allein nur, wenn es gar kein AB-2-Team gibt.
-- **Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Im Ziel, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Punkte: 100 − 5 je Fehlversuch** (auf ein 2er-Team umgerechnet, mindestens 40) – sie kommen zur Gesamtwertung des Teams dazu. Danach sind die Bonus-Etappen offen.
+- **Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Im Ziel, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). Alles richtig = **Etappenziel AB 2**. **Punkte: 100 − 5 je Fehlversuch** (auf ein 2er-Team umgerechnet, mindestens 40) – in einer **eigenen Gesamtwertung AB 2**, die bei 0 beginnt (die Punkte von AB 1 zählen dort nicht mit).
+- **Bonus-Etappe Skalen-Sprint (freiwillig, bis 100 Punkte):** öffnet sich am Etappenziel AB 2 (vorher nimmt der Worker keine Sprint-Punkte an). NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein; Punkte: Durchschnitt der besten Ergebnisse im Team ÷ 15, höchstens 100. **Gesamtwertung AB 2** = Venn-Diagramm + Skalen-Sprint.
+- **Für die Schnellen** außerdem das Wortgitter auf Papier (S. 2, eigene Begriffe, ohne Wertung).
 
 **Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (AB 1: Fall nach Vorname, A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; bei AB 2 prüft das Handy das Venn-Diagramm selbst.
 Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
