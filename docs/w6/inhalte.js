@@ -1,7 +1,7 @@
 /* ==========================================================================
    TEXTE Woche 6 – Team-Rallye „Zwei Brüche, ein Gips“
    AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (2 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
-   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter auf Papier.
+   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter für die Schnellen (eigene Begriffe, W6.wortgitterPapier).
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
    AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check)
    → Etappenziel, danach Bonus-Etappen. Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe.
@@ -194,6 +194,15 @@ var W6 = {
     // Nur 2 Richtungen: duett.js baut das Gitter mit 8 Wörtern → und 8 Wörtern ↓ (nichts rückwärts, nichts schräg)
     richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht.',
     punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Jedes Wort, das jemand im Team findet, bringt **5 Punkte** (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn alle 16 Wörter gefunden sind. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
+  },
+
+  /* ---------- Wortgitter auf AB 2 (Papier, für die Schnellen) ----------
+     Eigene Begriffe aus AB 2 – nicht dieselben wie im Wortgitter am Handy. Nur → und ↓ (je die Hälfte).
+     Großbuchstaben ohne Umlaute. Das Gitter baut werkzeuge/w6_wortgitter_papier.js (fester Startwert). */
+  wortgitterPapier: {
+    groesse: 14,
+    woerter: ['KNOCHENHAUT', 'STURZRISIKO', 'HALTEGRIFF', 'SCHMERZEN', 'KUNSTSTOFF', 'HANDGELENK', 'TRAMPOLIN', 'TROCKNEN',
+      'ZUDECKEN', 'DIAGNOSE', 'UNTERARM', 'WASCHEN', 'KRATZEN', 'BEWEGEN', 'AMEISEN', 'ELTERN']
   },
 
   /* ---------- Bonus-Etappe Skalen-Sprint ---------- */

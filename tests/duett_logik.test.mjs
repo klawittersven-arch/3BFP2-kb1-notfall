@@ -421,13 +421,14 @@ pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer über
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
-// Papier-Wortgitter fürs AB (Notlösung ohne Handy): gleiche Wörter, jedes genau einmal, nur → und ↓ (je 8)
+// Papier-Wortgitter auf AB 2 (für die Schnellen): eigene Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url);
   const { papierGitter, vorkommen } = req('../werkzeuge/w6_wortgitter_papier.js');
   const g = papierGitter();
-  pruefe(g.woerter.join() === L.WOERTER.join(), 'Papier-Wortgitter: gleiche Wörter wie im Worker');
+  pruefe(g.woerter.length === 16 && g.woerter.every((w) => /^[A-Z]+$/.test(w) && w.length <= g.n && !L.WOERTER.includes(w)),
+    'Papier-Wortgitter (AB 2): 16 eigene Wörter, keines wie im Wortgitter am Handy', g.woerter);
   pruefe(g.woerter.every((w) => vorkommen(g.feld, g.n, w) === 1), 'Papier-Wortgitter: jedes Wort genau einmal');
   const waag = g.woerter.filter((w) => g.richtung[w] === 0).length, senk = g.woerter.filter((w) => g.richtung[w] === 1).length;
   pruefe(waag === 8 && senk === 8, 'Papier-Wortgitter: nur → und ↓, je 8 Wörter (nichts rückwärts oder schräg)', { waag, senk });

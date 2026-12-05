@@ -4,11 +4,11 @@
      S. 2  Fall A (Mia) | Fall B (Nachtdienst: Frau Kern, Herr Weber) – allein; unten Etappe 2 · Ziel-Quiz
    AB 2 (Maximalplanung) „Kind oder alter Mensch? Zwei Brüche im Vergleich“, 1 Blatt = 2 Seiten:
      S. 1  Titel (Name, Team-Partner), Team-Rallye AB 2 (QR mit ?ab=2), Kurz erinnert (beide Fälle), Was ist ein Venn-Diagramm?, Vorgehen mit Tipp
-     S. 2  16 Aussagen, Venn-Diagramm, Handy-Eintrag, Wortgitter auf Papier (Notlösung ohne Handy/Internet)
+     S. 2  16 Aussagen, Venn-Diagramm, Handy-Eintrag, Wortgitter für die Schnellen (eigene Begriffe aus AB 2)
    Die Wörterhilfe steht am Handy (W6.woerterhilfe in docs/w6/inhalte.js).
    Bilder: werkzeuge/bilder/w6_radius.png, w6_gruenholz.png (w6_bruchbilder.js), w6_venn_*.png (w6_bilder.js).
    Venn-Aussagen und Lösung kommen aus docs/w6/inhalte.js (W6.venn) – genau wie am Handy.
-   Das Papier-Wortgitter kommt aus w6_wortgitter_papier.js (gleiche Wörter und Regeln wie am Handy, fester Startwert).
+   Das Papier-Wortgitter kommt aus w6_wortgitter_papier.js (eigene Begriffe aus AB 2 – W6.wortgitterPapier –, Regeln wie am Handy, fester Startwert).
    Erzeugt im Ordner arbeitsblatt/: TB2_W6_KB1_AB1_DMS_Gipspflege_AFG/LSG.docx und TB2_W6_KB1_AB2_Bruchvergleich_AFG/LSG.docx.
    Optik wie die AB der Wochen 3/4 (Klawitter): Schulkopf mit 5 Feldern, Titelkasten mit Lernziel,
    lachsfarbene Infokästen, blauer Handy-Kasten mit QR-Code.
@@ -63,7 +63,7 @@ const SCHRITTE2 = [
   ['③', '**Venn-Diagramm** (Seite 2): erst auf dem Blatt, dann am Handy. Fertig, wenn bei Ihnen **beiden** alles richtig ist. Bis zu **100 Punkte**, jeder Fehlversuch kostet 5.'],
   ['④', '**Partner heute nicht da?** Am Handy tippen: „Mein Team-Partner aus AB 1 ist heute nicht da“. Das Handy teilt Ihnen jemanden zu.']
 ];
-const OHNE_HANDY2 = 'Kein Handy? Venn-Diagramm nur auf Papier – für die Schnellen das Wortgitter auf Seite 2.';
+const OHNE_HANDY2 = 'Kein Handy? Venn-Diagramm nur auf Papier.';
 
 // AB 2: Kurz erinnert – die beiden Fälle aus AB 1 (für alle, die AB 1 nicht dabeihaben oder gefehlt haben)
 const ERINNERT = [
@@ -213,7 +213,7 @@ function bauen(lsg, ab = 1) {
       p('**Planung:** **AB 1 ist Pflicht** und in sich abgeschlossen (Lerntempoduett mit Sicherung). **AB 2 (Venn-Diagramm) ist komplett Maximalplanung** – direkt im Anschluss oder in einer späteren Stunde. Damit die Teams sich wiederfinden, tragen die SuS ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“; das Handy zeigt den Namen an).', { run: { size: 18 } }),
       p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären ca. 8 min · Etappe 2 Ziel-Quiz ca. 8 min (A1 und B1 am Handy, dann Handeln-Check) · Sicherung im Plenum 15–20 min (A1/A2, B1/B2). Puffer für Langsame; wer am Etappenziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit kurzem Training, nur → und ↓; das Team sucht zusammen; der Skalen-Sprint öffnet sich erst, wenn das Team alle 16 Wörter gefunden hat).', { run: { size: 18 } }),
       p('**Methode:** Lerntempoduett (Mattes, Methoden für den Unterricht, S. 52) als **Team-Rallye**: Das Handy bildet die 2er-Teams zufällig, bevorzugt Fall A + Fall B. Niemand startet allein: Wer früh fertig ist, wartet auf den nächsten Partner; nur wer ganz am Ende übrig bleibt, kommt als Dritte/r in ein Team. Zusammensetzen wird mit einem **Team-Code** geprüft (jede Person tippt den Code vom Handy des Partners ein). Etappe 1: Die Teams erklären sich die Fälle, jede Person tippt danach „erklärt“ (keine Abhak-Liste). Etappe 2: Jede Person trägt **A1 und B1 für beide Fälle** am Handy ein; das Handy nennt zuerst nur die **Anzahl** der Fehler, ab dem 2. Fehlversuch markiert es die Zeilen, die noch nicht stimmen (ohne Lösung); weiter erst, wenn bei allen alles richtig ist. Dann **Handeln-Check** (5 Fragen zum Inhalt von A2/B2). **Rallye-Punkte** (jede Etappe bis zu 100): Etappenziel 100 − 5 je Fehlversuch bzw. falscher Antwort (mind. 40, ohne Tempo-Bonus) · Wortgitter 5 je Wort + bis 20 Zeitbonus · Skalen-Sprint Durchschnitt der Bestwerte ÷ 15. **Beamer:** Unterwegs · Etappenziel-Einlauf · Gesamtwertung aller Teams.', { run: { size: 18 } }),
-      p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen. Das **Wortgitter auf Papier** steht auf AB 2 (S. 2, ohne Wertung). **Wörterhilfe:** am Handy (Knopf beim Alleinarbeiten).', { run: { size: 18 } }),
+      p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen. **Wörterhilfe:** am Handy (Knopf beim Alleinarbeiten).', { run: { size: 18 } }),
       p(QUELLEN, { run: { size: 18 } })
     ], { fill: F.GELB_HELL, kopfFill: 'FFE699', rand: 'BF9000' }));
     kinder.push(p('', { spacing: { after: 60 } }));
@@ -223,7 +223,7 @@ function bauen(lsg, ab = 1) {
       p('**Planung:** AB 2 ist **Maximalplanung** – nur, wenn Zeit ist. Voraussetzung: AB 1 ist bearbeitet und gesichert (beide Fälle bekannt). Direkt im Anschluss an AB 1 oder in einer späteren Stunde.', { run: { size: 18 } }),
       p('**Zeit (ca. 30–40 min):** kurzer Einstieg mit Folie 5 min · Team finden 3 min · Venn-Diagramm auf Papier und am Handy ca. 12–15 min · Sicherung 10 min (Lösung unten). Wer im Ziel ist, spielt freiwillig die Bonus-Etappen.', { run: { size: 18 } }),
       p('**Team finden:** **Gleicher Tag wie AB 1:** QR-Code von AB 2 scannen – das Handy kennt das Team und startet das Venn-Diagramm, sobald beide gescannt haben. **Spätere Stunde:** Der Name steht oben auf AB 1 (Feld „Team-Partner“); beide tippen gegenseitig den Code vom Handy des anderen ein. **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy teilt zu (immer zu zweit; wer übrig bleibt, wartet, solange noch jemand ein Team sucht, und kommt erst am Ende als Dritte/r in ein Team).', { run: { size: 18 } }),
-      p('**Beamer (freiwillig):** …/w6/beamer.html?klasse=k2&ab=2 (der QR-Code am Beamer führt dann zu AB 2). **Vorher testen:** …/w6/duett.html?ab=2&probe=1. **Wertung:** bis zu 100 Rallye-Punkte, 5 weniger je Fehlversuch (mind. 40); am selben Tag zählen sie zur Gesamtwertung von AB 1 dazu. Das Handy nennt nur die **Anzahl** der Fehler. **Ohne Handy/Netz:** Venn-Diagramm nur auf Papier; als Bonus das **Wortgitter auf Papier** (S. 2, ohne Wertung).', { run: { size: 18 } }),
+      p('**Beamer (freiwillig):** …/w6/beamer.html?klasse=k2&ab=2 (der QR-Code am Beamer führt dann zu AB 2). **Vorher testen:** …/w6/duett.html?ab=2&probe=1. **Wertung:** bis zu 100 Rallye-Punkte, 5 weniger je Fehlversuch (mind. 40); am selben Tag zählen sie zur Gesamtwertung von AB 1 dazu. Das Handy nennt nur die **Anzahl** der Fehler. **Ohne Handy/Netz:** Venn-Diagramm nur auf Papier. **Für die Schnellen:** Wortgitter auf S. 2 mit eigenen Begriffen aus AB 2 (ohne Wertung, nicht dasselbe wie am Handy) und die Bonus-Etappen am Handy.', { run: { size: 18 } }),
       p('**Regel für die Aussagen:** Jede Aussage ist entweder ein **Merkmal aus einem Fall** oder eine **Regel für alle mit Gips** (→ beide). Das steht als Tipp auf dem Blatt. ' + QUELLEN, { run: { size: 18 } })
     ], { fill: F.GELB_HELL, kopfFill: 'FFE699', rand: 'BF9000' }));
     kinder.push(p('', { spacing: { after: 60 } }));
@@ -458,10 +458,10 @@ function bauen(lsg, ab = 1) {
   ] }))));
   kinder.push(p([bild(path.join(__dirname, 'bilder', lsg ? 'w6_venn_lsg.png' : 'w6_venn_leer.png'), 14.2, 5.34)], { alignment: AlignmentType.CENTER, spacing: { before: 40, after: 40 } }));
   kinder.push(kasten([emo('📱 '), new TextRun({ text: 'Dann am Handy eintragen', bold: true, font: SCHRIFT, size: 19, color: BLAU_D })], [
-    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt nur, **wie viele** Nummern falsch sind. Besprechen Sie es im Team und prüfen Sie noch einmal. Wenn bei Ihnen **beiden** alles richtig ist, ist Ihr Team fertig – bis zu **100 Punkte**, jeder Fehlversuch kostet 5. **Für die Schnellen:** Bonus-Etappen am Handy.', { size: 18 }), { spacing: { after: 0, line: 236 } })
+    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt nur, **wie viele** Nummern falsch sind. Besprechen Sie es im Team und prüfen Sie noch einmal. Wenn bei Ihnen **beiden** alles richtig ist, ist Ihr Team fertig – bis zu **100 Punkte**, jeder Fehlversuch kostet 5. **Für die Schnellen:** das Wortgitter unten und die Bonus-Etappen am Handy.', { size: 18 }), { spacing: { after: 0, line: 236 } })
   ], { fill: F.BLAU_HELL, kopfFill: 'BDD7EE', rand: BLAU }));
   kinder.push(abstand(80));
-  // Wortgitter auf Papier – Notlösung ohne Handy oder Internet (in der LSG: Wörter gelb hinterlegt, Richtung in der Liste)
+  // Wortgitter für die Schnellen – eigene Begriffe aus AB 2 (in der LSG: Wörter gelb hinterlegt, Richtung in der Liste)
   const G = papierGitter();
   const ZELLE = 340, GITTER_W = G.n * ZELLE, LUECKE = 160, rechtsW = BREITE - 200 - GITTER_W - LUECKE;
   const loesung = new Set(Object.values(G.lagen).flat());
@@ -484,16 +484,16 @@ function bauen(lsg, ab = 1) {
   ], { spacing: { after: 30, line: 240 } });
   const halbW = Math.floor(rechtsW / 2);
   const rechts = [
-    p(runs('Finden Sie die **16 Wörter**. **Kreisen Sie jedes Wort ein** und haken Sie es in der Liste ab.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
+    p(runs('Alle Wörter kommen auf diesem AB vor. Finden Sie die **16 Wörter**. **Kreisen Sie jedes Wort ein** und haken Sie es in der Liste ab.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
     p([...runs('**Nur 2 Richtungen:** ', { size: 18 }), pfeil('→  ↓')], { spacing: { after: 30, line: 240 } }),
-    p(runs('Die Wörter stehen **von links nach rechts** oder **von oben nach unten** – die Hälfte waagerecht, die Hälfte senkrecht. Nichts steht rückwärts oder schräg.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
+    p(runs('Die Wörter stehen **von links nach rechts** oder **von oben nach unten** – die Hälfte waagerecht, die Hälfte senkrecht.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
     lsg && p(loes('Lösung: gelb = Wort, **orange = erster Buchstabe**, Pfeil = Leserichtung.', { size: 18 }), { spacing: { after: 80, line: 240 } }),
     tab([halbW, rechtsW - halbW], [new TableRow({ children: [
       zelle(G.woerter.slice(0, 8).map(wortZeile), halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 0, right: 40 } }),
       zelle(G.woerter.slice(8).map(wortZeile), rechtsW - halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 40, right: 0 } })
     ] })], { borders: ohneRaender })
   ];
-  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Wortgitter', bold: true, font: SCHRIFT, size: 19 })], [
+  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Für die Schnellen: Wortgitter', bold: true, font: SCHRIFT, size: 19 })], [
     tab([GITTER_W, LUECKE, rechtsW], [new TableRow({ cantSplit: true, children: [
       zelle([gitterTab], GITTER_W, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
       zelle([p([])], LUECKE, { borders: ohneRaender }),

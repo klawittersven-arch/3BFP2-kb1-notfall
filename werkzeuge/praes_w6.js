@@ -204,7 +204,7 @@ async function bauen(ab) {
     s.addImage({ path: QR2, x: 10.95, y: 2.0, w: 1.75, h: 1.75, objectName: 'QR-Code AB 2' });
     t(s, 'Scannen Sie jetzt!', { x: 10.75, y: 3.85, w: 2.15, h: 0.4, fontSize: 15, bold: true, align: 'center', color: C.petrol });
     karte(s, 0.6, 5.9, 12.1, 0.85, 'F2F2F2', 'BFBFBF', 'Ohne Handy');
-    t(s, 'Kein Handy oder kein Netz?  Venn-Diagramm nur auf Papier – für die Schnellen gibt es das Wortgitter auf Seite 2.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
+    t(s, 'Kein Handy oder kein Netz?  Venn-Diagramm nur auf Papier.   Für die Schnellen: Wortgitter auf Seite 2.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
     s.addNotes('Gleicher Tag wie AB 1: Das Handy kennt das Team – sobald beide den QR-Code von AB 2 gescannt haben, startet das Venn-Diagramm. Spätere Stunde: Der Raum vom letzten Mal ist gelöscht. Beide tippen gegenseitig den Code vom Handy des anderen ein. Fehlt der Partner: „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy bildet neue Teams aus allen, deren Partner fehlt (wer übrig bleibt, wartet, solange noch jemand ein Team sucht, und kommt erst am Ende als Dritte/r in ein Team). Beamer (freiwillig): …/w6/beamer.html?klasse=k2&ab=2.');
   }
 

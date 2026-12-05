@@ -38,7 +38,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 ## AB 2 (1 Blatt, 2 Seiten) – Maximalplanung „Kind oder alter Mensch? Zwei Brüche im Vergleich“
 
 1. **Seite 1:** Titel (Name, Team-Partner), Team-Rallye AB 2 mit eigenem QR-Code (nennt die Überschrift von AB 1), **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze groß oben, Erklärung darunter), Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“).
-2. **Seite 2:** 16 Aussagen, Venn-Diagramm, Eintrag am Handy, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy: nur → und ↓, je 8; festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
+2. **Seite 2:** 16 Aussagen, Venn-Diagramm, Eintrag am Handy, **Für die Schnellen: Wortgitter auf Papier** mit eigenen 16 Begriffen aus AB 2 (`W6.wortgitterPapier` – nicht dieselben wie am Handy; Regeln wie am Handy: nur → und ↓, je 8; festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste). Es ist keine Notlösung für AB 1 mehr.
    Die Aussagen sind trennscharf: jede ist entweder ein **Merkmal aus einem Fall** (nur Mia / nur Frau Kern) oder eine **Regel für alle mit Gips** (beide).
    Texte und Lösung stehen nur in `docs/w6/inhalte.js` (`W6.venn`) – AB, LSG und Handy lesen sie von dort; die Lösung muss zu `VENN_LOESUNG` im Worker passen.
 

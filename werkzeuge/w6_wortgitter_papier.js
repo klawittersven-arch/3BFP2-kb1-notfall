@@ -1,22 +1,22 @@
-/* Wortgitter auf Papier für das AB Woche 6 (Notlösung ohne Handy oder Internet).
-   Gleiche Wörter und gleiche Regeln wie das Wortgitter am Handy (gitterBauen in docs/w6/duett.js):
+/* Wortgitter auf Papier für AB 2 (für die Schnellen, wenn alles andere auf AB 2 erledigt ist).
+   Eigene Begriffe aus AB 2 (W6.wortgitterPapier) – nicht dieselben wie am Handy. Regeln wie am Handy (gitterBauen in docs/w6/duett.js):
    14 × 14, 16 Wörter nur in 2 Richtungen: 8 von links nach rechts (→), 8 von oben nach unten (↓),
    nichts rückwärts oder schräg; jedes Wort steht genau einmal im Gitter (in keiner der 8 Richtungen ein zweites Mal).
    Fester Startwert → das Papiergitter ist immer gleich (AFG und LSG passen zusammen).
-   Wörter und Größe kommen aus docs/w6/inhalte.js (W6.wortgitter). */
+   Wörter und Größe kommen aus docs/w6/inhalte.js (W6.wortgitterPapier). */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const STARTWERT = 6006;
+const STARTWERT = 2002;
 const RICHTUNGEN = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
 
 function inhalte() {
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'docs', 'w6', 'inhalte.js'), 'utf8') + ';this.W = W6;', ctx);
-  return ctx.W.wortgitter;
+  return ctx.W.wortgitterPapier;
 }
 
 function zufallVon(seed) {
