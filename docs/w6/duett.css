@@ -222,3 +222,11 @@ details.aussagen ol { padding-left: 26px; }
 .abtn.an { background: #3F6C72; border-color: #3F6C72; color: #fff; }
 .abtn.ok.an { background: #1B6E35; border-color: #1B6E35; }
 .abtn.alarm.an { background: #C55A11; border-color: #C55A11; }
+/* Wortgitter nur → und ↓: kleiner Kompass mit Startpunkt */
+.kompass.zwei { grid-template-columns: repeat(2, 26px); }
+.richtungen.kurz .kompass.zwei { grid-template-columns: repeat(2, 18px); }
+.kompass.zwei span:not(.mitte):not(.leer) { background: var(--petrol); color: #fff; }
+.kompass span.leer { background: none; }
+/* Gesperrte Bonus-Etappe (Skalen-Sprint erst nach dem Wortgitter) */
+.bonuskarte.gesperrt { cursor: default; border-style: dashed; border-color: #A6B4B6; background: #F4F6F6; color: #5A6A6E; }
+.karte.frei { background: var(--gruen-hell); border: 2px solid var(--gruen); }

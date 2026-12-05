@@ -58,8 +58,8 @@ const SCHRITTE = [
 const OHNE_HANDY = 'Kein Handy? Vorname A–L → Fall A, sonst Fall B. Fertig? Suchen Sie jemanden mit dem anderen Fall.';
 
 const SCHRITTE2 = [
-  ['①', '**Ihr Team aus AB 1:** Der Name steht **oben auf AB 1** (Team-Partner). Tragen Sie ihn auch oben ein und **setzen Sie sich zusammen**.'],
-  ['②', 'QR-Code scannen, anmelden. War AB 1 **heute**, geht es im selben Team direkt weiter. Sonst: **Code** vom Handy Ihres Partners eintippen.'],
+  ['①', '**Ihr Team aus AB 1:** Der Name steht **oben auf AB 1 **(Überschrift: „Zwei Brüche, ein Gips“) (Team-Partner). Tragen Sie ihn auch oben ein und **setzen Sie sich zusammen**.'],
+  ['②', 'QR-Code scannen, anmelden. War AB 1 (Überschrift: „Zwei Brüche, ein Gips“) **heute**, geht es im selben Team direkt weiter. Sonst: **Code** vom Handy Ihres Partners eintippen.'],
   ['③', '**Venn-Diagramm** (Seite 2): erst auf dem Blatt, dann am Handy. Fertig, wenn bei Ihnen **beiden** alles richtig ist. Bis zu **100 Punkte**, jeder Fehlversuch kostet 5.'],
   ['④', '**Partner heute nicht da?** Am Handy tippen: „Mein Team-Partner aus AB 1 ist heute nicht da“. Das Handy teilt Ihnen jemanden zu.']
 ];
@@ -211,7 +211,7 @@ function bauen(lsg, ab = 1) {
   if (lsg && ab === 1) {
     kinder.push(kasten([emo('🧑‍🏫 '), new TextRun({ text: 'Lösung und Ablauf für Lehrkräfte (nicht austeilen)', bold: true, font: SCHRIFT })], [
       p('**Planung:** **AB 1 ist Pflicht** und in sich abgeschlossen (Lerntempoduett mit Sicherung). **AB 2 (Venn-Diagramm) ist komplett Maximalplanung** – direkt im Anschluss oder in einer späteren Stunde. Damit die Teams sich wiederfinden, tragen die SuS ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“; das Handy zeigt den Namen an).', { run: { size: 18 } }),
-      p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären ca. 8 min · Etappe 2 Ziel-Quiz ca. 8 min (A1 und B1 am Handy, dann Handeln-Check) · Sicherung im Plenum 15–20 min (A1/A2, B1/B2). Puffer für Langsame; wer am Etappenziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit Training, Skalen-Sprint).', { run: { size: 18 } }),
+      p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären ca. 8 min · Etappe 2 Ziel-Quiz ca. 8 min (A1 und B1 am Handy, dann Handeln-Check) · Sicherung im Plenum 15–20 min (A1/A2, B1/B2). Puffer für Langsame; wer am Etappenziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit kurzem Training, nur → und ↓; der Skalen-Sprint öffnet sich erst, wenn die Person alle 16 Wörter gefunden hat).', { run: { size: 18 } }),
       p('**Methode:** Lerntempoduett (Mattes, Methoden für den Unterricht, S. 52) als **Team-Rallye**: Das Handy bildet die 2er-Teams zufällig, bevorzugt Fall A + Fall B. Zusammensetzen wird mit einem **Team-Code** geprüft (jede Person tippt den Code vom Handy des Partners ein). Etappe 1: Die Teams erklären sich die Fälle, jede Person tippt danach „erklärt“ (keine Abhak-Liste). Etappe 2: Jede Person trägt **A1 und B1 für beide Fälle** am Handy ein; das Handy nennt nur die **Anzahl** der Fehler, weiter erst, wenn bei allen alles richtig ist. Dann **Handeln-Check** (5 Fragen zum Inhalt von A2/B2). **Rallye-Punkte** (jede Etappe bis zu 100): Etappenziel 100 − 5 je Fehlversuch bzw. falscher Antwort (mind. 40, ohne Tempo-Bonus) · Wortgitter 5 je Wort + bis 20 Zeitbonus · Skalen-Sprint Durchschnitt der Bestwerte ÷ 15. **Beamer:** Unterwegs · Etappenziel-Einlauf · Gesamtwertung aller Teams.', { run: { size: 18 } }),
       p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen. Das **Wortgitter auf Papier** steht auf AB 2 (S. 2, ohne Wertung). **Wörterhilfe:** am Handy (Knopf beim Alleinarbeiten).', { run: { size: 18 } }),
       p(QUELLEN, { run: { size: 18 } })
@@ -424,17 +424,21 @@ function bauen(lsg, ab = 1) {
   ]));
   kinder.push(abstand(140));
 
-  // Was ist ein Venn-Diagramm? (Beispiel links, Erklärung rechts)
-  const bspW = 3400;
+  // Was ist ein Venn-Diagramm? (Svens Fassung: Beispielbild groß und mittig oben, Erklärung darunter)
+  const vennW = BREITE - 200;
   kinder.push(kasten([emo('❓ '), new TextRun({ text: 'Was ist ein Venn-Diagramm?', bold: true, font: SCHRIFT, size: 20 })], [
-    tab([bspW, BREITE - 200 - bspW], [new TableRow({ children: [
-      zelle([p([bild(path.join(__dirname, 'bilder', 'w6_venn_beispiel.png'), 5.6, 2.37)], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })], bspW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER }),
-      zelle([
-        p(runs('Zwei Kreise überschneiden sich.', { size: 18 }), { spacing: { after: 20 } }),
-        p(runs('**Links:** gilt **nur** für das Erste. **Rechts:** gilt **nur** für das Zweite. **In der Mitte**, wo sich die Kreise überschneiden: gilt für **beide**.', { size: 18 }), { spacing: { after: 20, line: 236 } }),
-        p(runs('Beispiel: „bellt“ → nur Hund (links). „miaut“ → nur Katze (rechts). „hat Fell“ → beide (Mitte).', { size: 18, italics: true }), { spacing: { after: 0, line: 236 } })
-      ], BREITE - 200 - bspW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER })
-    ] })], { borders: ohneRaender })
+    tab([vennW], [
+      new TableRow({ children: [
+        zelle([p([bild(path.join(__dirname, 'bilder', 'w6_venn_beispiel.png'), 8.66, 3.68)], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })], vennW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER })
+      ] }),
+      new TableRow({ children: [
+        zelle([
+          p(runs('Zwei Kreise überschneiden sich.', { size: 18 }), { spacing: { after: 20 } }),
+          p(runs('**Links:** gilt **nur** für das Erste. **Rechts:** gilt **nur** für das Zweite. **In der Mitte**, wo sich die Kreise überschneiden: gilt für **beide**.', { size: 18 }), { spacing: { after: 20, line: 236 } }),
+          p(runs('Beispiel: „bellt“ → nur Hund (links). „miaut“ → nur Katze (rechts). „hat Fell“ → beide (Mitte).', { size: 18, italics: true }), { spacing: { after: 20 } })
+        ], vennW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER })
+      ] })
+    ], { borders: ohneRaender })
   ], { fill: 'F2F2F2', kopfFill: 'D9D9D9', rand: 'A6A6A6' }));
   kinder.push(auftrag('🔵', 'Mia, Frau Kern – oder beide?', '👥 im Team, jede Person schreibt auf ihr eigenes Blatt', BLAU_D, 160, 24));
   kinder.push(p(runs('**So gehen Sie vor:**  ① Lesen Sie eine Aussage.  ② Fragen Sie: Gilt sie für Mia? Gilt sie für Frau Kern?  ③ Schreiben Sie die **Nummer** in das richtige Feld: nur Mia → **links** · nur Frau Kern → **rechts** · beide → **Mitte**.', { size: 19 }), { spacing: { before: 40, after: 60, line: 240 } }));
@@ -471,7 +475,7 @@ function bauen(lsg, ab = 1) {
         children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0, line: 240 },
           children: [new TextRun({ text: b, font: SCHRIFT, size: 20, bold: an, color: lsg && !an ? 'A6A6A6' : '000000' })] })] });
     }) })), { borders: ohneRaender });
-  const PFEILE = ['→', '↓', '↘', '↗', '←', '↑', '↖', '↙'];
+  const PFEILE = ['→', '↓'];
   const pfeil = (t) => new TextRun({ text: t, font: 'Segoe UI Symbol', size: 18, bold: true });
   const wortZeile = (w) => p([
     new TextRun({ text: lsg ? '☒ ' : '☐ ', font: 'Segoe UI Symbol', size: 18 }),
@@ -481,16 +485,15 @@ function bauen(lsg, ab = 1) {
   const halbW = Math.floor(rechtsW / 2);
   const rechts = [
     p(runs('Finden Sie die **16 Wörter**. **Kreisen Sie jedes Wort ein** und haken Sie es in der Liste ab.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
-    p([...runs('**Achtung – 8 Richtungen:** ', { size: 18 }), pfeil('→ ← ↓ ↑ ↘ ↖ ↗ ↙')], { spacing: { after: 30, line: 240 } }),
-    p(runs('**Mehr als die Hälfte** der Wörter steht **rückwärts** (von rechts nach links) oder **von unten nach oben** – auch schräg.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
-    p(runs('Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
+    p([...runs('**Nur 2 Richtungen:** ', { size: 18 }), pfeil('→  ↓')], { spacing: { after: 30, line: 240 } }),
+    p(runs('Die Wörter stehen **von links nach rechts** oder **von oben nach unten** – die Hälfte waagerecht, die Hälfte senkrecht. Nichts steht rückwärts oder schräg.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
     lsg && p(loes('Lösung: gelb = Wort, **orange = erster Buchstabe**, Pfeil = Leserichtung.', { size: 18 }), { spacing: { after: 80, line: 240 } }),
     tab([halbW, rechtsW - halbW], [new TableRow({ children: [
       zelle(G.woerter.slice(0, 8).map(wortZeile), halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 0, right: 40 } }),
       zelle(G.woerter.slice(8).map(wortZeile), rechtsW - halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 40, right: 0 } })
     ] })], { borders: ohneRaender })
   ];
-  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Wortgitter auf Papier – nur wenn Sie kein Handy oder kein Internet haben', bold: true, font: SCHRIFT, size: 19 })], [
+  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Wortgitter', bold: true, font: SCHRIFT, size: 19 })], [
     tab([GITTER_W, LUECKE, rechtsW], [new TableRow({ cantSplit: true, children: [
       zelle([gitterTab], GITTER_W, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
       zelle([p([])], LUECKE, { borders: ohneRaender }),

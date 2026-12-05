@@ -478,7 +478,7 @@ export function antwort(z, id, frage, richtig, gesamt, jetzt) {
   return { ok: true };
 }
 
-// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter alle 8 Richtungen.
+// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter 4 Tiere (→ und ↓).
 // stufe 'offen' = Training begonnen, 'fertig' = geschafft. Das Spiel startet für alle zugleich,
 // sobald jede Person im Duett das Training geschafft hat (Zeitbonus zählt ab dann).
 export function gitterUebung(z, id, stufe, jetzt) {
@@ -511,6 +511,8 @@ export function gitterWort(z, id, wort, jetzt) {
   const meine = d.gitter.funde[id] || (d.gitter.funde[id] = {});
   if (!meine[w] && !d.gitter.alleAt) {
     meine[w] = jetzt;
+    // Wortgitter gelöst (alle Wörter selbst gefunden) → der Skalen-Sprint ist für diese Person frei
+    if (WOERTER.every((x) => meine[x])) p.gitterFertig = jetzt;
     const vonAllen = (x) => d.mitglieder.every((m) => d.gitter.funde[m] && d.gitter.funde[m][x]);
     let punkte = 0;
     for (const x of WOERTER) if (vonAllen(x)) punkte += WORT_PUNKTE;
@@ -538,10 +540,12 @@ function gitterFuerHandy(z, d, id) {
   };
 }
 
+// Skalen-Sprint: erst nach gelöstem Wortgitter (p.gitterFertig)
 export function sprint(z, id, punkte) {
   const p = z.personen[id];
   const n = Number(punkte);
   if (!p || !Number.isInteger(n) || n < 0 || n > SPRINT_MAX) return { ok: false, grund: 'ungueltig' };
+  if (!p.gitterFertig) return { ok: false, grund: 'erst-wortgitter' };
   p.sprint = Math.max(p.sprint || 0, n);
   return { ok: true };
 }
@@ -679,7 +683,7 @@ export function handyAnsicht(z, id, jetzt) {
   if (!p) return { ok: false, grund: 'unbekannt' };
   const aus = {
     ok: true, jetzt,
-    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0,
+    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0, gitterFertig: !!p.gitterFertig,
       codeFalsch: p.codeFalsch || 0, codeLetzter: p.codeLetzter || '', ab2: !!p.ab2 },
     statistik: statistik(z, jetzt)
   };

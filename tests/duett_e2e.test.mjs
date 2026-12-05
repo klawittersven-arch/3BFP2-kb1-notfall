@@ -216,17 +216,20 @@ try {
   pruefe(notiz.includes('oben auf AB 1') && notiz.includes(d1[1].name), 'Ziel: Hinweis „Team-Partner oben auf AB 1 eintragen“ mit Namen', notiz);
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
 
+  pruefe(!(await d1[0].s.$('#b2')) && !!(await d1[0].s.$('.bonuskarte.gesperrt')) && !/Skalen-Sprint|Schmerzskala/.test(zielText),
+    'Ziel: Skalen-Sprint noch unsichtbar und gesperrt (öffnet sich erst nach dem Wortgitter)');
+
   console.log('\n== Bonus: Wortgitter zu zweit');
   await d1[0].s.click('#b1'); await d1[1].s.click('#b1');
   const startText = await d1[0].s.textContent('main');
   pruefe(/so viel Zeit/.test(startText) && /Zeitbonus/.test(startText) && !/Minuten –|3 Minuten/.test(startText) && !(await d1[0].s.$('.uhr')),
     'Startseite: kein Zeitlimit, keine Uhr, Zeitbonus erklärt');
-  pruefe(/Mehr als die Hälfte steht rückwärts/.test(startText) && (await d1[0].s.$$('.richtungen .kompass span')).length === 9,
-    'Startseite: 8 Richtungen als Kompass, deutlicher Hinweis auf rückwärts');
+  pruefe(/nur in 2 Richtungen/.test(startText) && /Nichts steht rückwärts oder schräg/.test(startText) && (await d1[0].s.$$('.richtungen .kompass.zwei span')).length === 4,
+    'Startseite: nur 2 Richtungen (→ ↓), nichts rückwärts oder schräg');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6s_gitter_start.png') });
   pruefe(!!(await d1[0].s.$('#training')) && !(await d1[0].s.$('#start')), 'kein Start-Knopf – erst das Training');
 
-  // Training: 8 Tiere im kleinen Gitter, eins pro Richtung
+  // Training: 4 Tiere im kleinen Gitter, 2 → und 2 ↓
   const uebungLagen = (h) => h.s.evaluate(() => {
     const U = W6.wortgitter.uebung; const n = U.gitter.length;
     const R = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
@@ -243,23 +246,24 @@ try {
   const tippe = async (h, a, b, sel = '#ugitter') => { await h.s.click(`${sel} button[data-z="${a}"]`); await h.s.click(`${sel} button[data-z="${b}"]`); };
   const ul = await uebungLagen(d1[0]);
   const ri = Object.values(ul).map((x) => x[0].ri);
-  pruefe(Object.values(ul).every((x) => x.length === 1) && new Set(ri).size === 8, 'Übungsgitter: 8 Tiere, jedes genau einmal, alle 8 Richtungen');
+  pruefe(Object.values(ul).every((x) => x.length === 1) && ri.length === 4 && ri.filter((x) => x === 0).length === 2 && ri.filter((x) => x === 1).length === 2,
+    'Übungsgitter: 4 Tiere, jedes genau einmal, 2 → und 2 ↓', ri);
   await d1[0].s.click('#training');
   await d1[0].s.waitForSelector('#ugitter');
   const k1 = await d1[0].s.textContent('#ukasten');
   pruefe(/KUH/.test(k1) && (await d1[0].s.$$('#ukasten .wortbild span')).length === 3, 'Training: erst KUH (→) mit Bild, wie das Wort im Gitter steht');
   await tippe(d1[0], 0, 8);   // falsch
-  pruefe(/0 von 8/.test(await d1[0].s.textContent('#ustand')), 'falsch getippt → kein Fortschritt');
+  pruefe(/0 von 4/.test(await d1[0].s.textContent('#ustand')), 'falsch getippt → kein Fortschritt');
   await d1[0].s.click('#tipp');
   pruefe(await d1[0].s.evaluate((z) => document.querySelector(`#ugitter button[data-z="${z}"]`).classList.contains('tipp'), ul.KUH[0].a), 'Tipp: Anfangsbuchstabe von KUH blinkt');
   await d1[1].s.waitForFunction(() => /Training läuft/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
   pruefe(true, 'B sieht: „Ayşe K.: Training läuft …“');
-  for (const [i, w] of ['KUH', 'HUND', 'MAUS', 'ESEL', 'HASE', 'ENTE', 'WOLF'].entries()) {
-    await tippe(d1[0], ul[w][0].a, ul[w][0].b);   // rückwärts-Wörter vom Anfangsbuchstaben aus
-    if (w === 'MAUS') await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6t_training.png') });
-    if (i === 6) pruefe(/AFFE/.test(await d1[0].s.textContent('#ukasten')) && /schräg rückwärts/.test(await d1[0].s.textContent('#ukasten')), 'zuletzt: AFFE schräg rückwärts (↖)');
+  for (const [i, w] of ['KUH', 'HUND', 'MAUS'].entries()) {
+    await tippe(d1[0], ul[w][0].a, ul[w][0].b);
+    if (w === 'HUND') await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6t_training.png') });
+    if (i === 2) pruefe(/ESEL/.test(await d1[0].s.textContent('#ukasten')) && /von oben nach unten/.test(await d1[0].s.textContent('#ukasten')), 'zuletzt: ESEL von oben nach unten (↓)');
   }
-  await tippe(d1[0], ul.AFFE[0].b, ul.AFFE[0].a);   // andersherum getippt geht auch
+  await tippe(d1[0], ul.ESEL[0].b, ul.ESEL[0].a);   // andersherum getippt geht auch
   await d1[0].s.waitForSelector('text=Training geschafft', { timeout: 5000 });
   await warte(2000);
   pruefe(!(await d1[0].s.$('#gitter')) && /startet automatisch/.test(await d1[0].s.textContent('main')), 'A fertig mit Training: Spiel wartet auf B');
@@ -270,12 +274,12 @@ try {
   await d1[0].s.waitForSelector('#gitter', { timeout: 6000 });
   await d1[1].s.waitForSelector('#gitter', { timeout: 6000 });
   pruefe(true, 'B schafft das Training → Spiel startet auf beiden Handys');
-  pruefe(/Denken Sie an rückwärts/.test(await d1[1].s.textContent('main')), 'im Spiel: Erinnerung „rückwärts“ unter dem Gitter');
+  pruefe(/Nur → und ↓/.test(await d1[1].s.textContent('main')) && !/rückwärts/.test(await d1[1].s.textContent('main')), 'im Spiel: Erinnerung „Nur → und ↓“ unter dem Gitter');
   pruefe(!(await d1[0].s.$('.uhr, #guhr')), 'im laufenden Spiel keine Uhr');
   const feld0 = await d1[0].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
   const feld1 = await d1[1].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
   pruefe(feld0 === feld1 && feld0.length === 196, 'beide Handys haben dasselbe 14 × 14-Gitter');
-  // Alle Wörter im Gitter suchen (8 Richtungen)
+  // Alle Wörter im Gitter suchen (in allen 8 Richtungen prüfen, dass jedes Wort nur einmal steht)
   const lagen = await d1[0].s.evaluate(() => {
     const n = 14; const z = [...document.querySelectorAll('#gitter button')].map((b) => b.textContent);
     const R = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
@@ -293,15 +297,15 @@ try {
   pruefe(woerter.length === 16 && woerter.every((w) => lagen[w].length === 1), 'alle 16 Wörter stehen genau einmal im Gitter', Object.fromEntries(woerter.map((w) => [w, lagen[w].length])));
   const richtungen = woerter.map((w) => lagen[w][0].ri);
   const nachRechts = richtungen.filter((x) => x === 0).length;
-  const rueckwaerts = richtungen.filter((x) => [4, 5, 6, 7].includes(x)).length;
-  pruefe(nachRechts <= 2 && new Set(richtungen).size >= 6 && richtungen.filter((x) => x >= 3).length > 8, `schwer: nur ${nachRechts} Wörter →, ${new Set(richtungen).size} Richtungen, ${rueckwaerts} rückwärts`);
+  const nachUnten = richtungen.filter((x) => x === 1).length;
+  pruefe(nachRechts === 8 && nachUnten === 8, `leichter: ${nachRechts} Wörter →, ${nachUnten} Wörter ↓, nichts rückwärts oder schräg`);
 
   // B findet ein Wort – bei A darf es NICHT markiert sein, A sieht nur die Anzahl
   await d1[0].s.setViewportSize({ width: 390, height: 560 });
   await d1[0].s.evaluate(() => { document.getElementById('gitter').dataset.alt = '1'; window.scrollTo(0, 250); });
   const y0 = await d1[0].s.evaluate(() => window.scrollY);
   const erstes = woerter[0];
-  await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].b}"]`);   // rückwärts antippen geht auch
+  await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].b}"]`);   // vom letzten Buchstaben aus antippen geht auch
   await d1[1].s.click(`#gitter button[data-z="${lagen[erstes][0].a}"]`);
   await d1[1].s.waitForFunction((a) => document.querySelector(`#gitter button[data-z="${a}"]`).classList.contains('ich'), lagen[erstes][0].a, { timeout: 5000 });
   pruefe(true, 'B: gefundenes Wort „' + erstes + '“ wird blau');
@@ -326,6 +330,8 @@ try {
   await d1[0].s.waitForSelector('text=Sie haben alle Wörter gefunden', { timeout: 6000 });
   const wartenA = await d1[0].s.textContent('main');
   pruefe(/Sie: 16 von 16/.test(wartenA) && /1 von 16/.test(wartenA) && !(await d1[0].s.$('.ergebnis')), 'A hat alle 16 → wartet, sieht B mit 1 von 16; noch kein Ergebnis');
+  pruefe(!!(await d1[0].s.$('#zumsprint')) && /freigeschaltet/.test(wartenA) && /Helfen Sie Ihrem Team-Partner/.test(wartenA), 'A: Skalen-Sprint freigeschaltet, Tipp „Helfen Sie Ihrem Team-Partner“');
+  pruefe(!/Skalen-Sprint/.test(await d1[1].s.textContent('main')), 'B (noch nicht fertig) sieht den Skalen-Sprint nicht');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6a_gitter_warten.png') });
   const beiB = await d1[1].s.evaluate(() => document.querySelectorAll('#gitter button.ich').length);
   pruefe(beiB === erstes.length, 'B: weiterhin nur das eigene Wort markiert (A-Funde nicht sichtbar)', beiB);

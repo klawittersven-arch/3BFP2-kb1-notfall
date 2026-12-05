@@ -88,7 +88,9 @@
 
     // Spalte 3: Gesamtwertung – alle Teams
     var mitVenn = b.duette.some(function (d) { return d.punkte.venn > 0; });
-    var spalten = TEILE.filter(function (k) { return k !== 'venn' || mitVenn; });
+    // Der Skalen-Sprint ist eine Überraschung (am Handy erst nach dem Wortgitter) – Spalte erst mit den ersten Punkten
+    var mitSprint = b.duette.some(function (d) { return d.punkte.sprint > 0; });
+    var spalten = TEILE.filter(function (k) { return (k !== 'venn' || mitVenn) && (k !== 'sprint' || mitSprint); });
     var neuStand = {};
     var zeilen = b.gesamt.map(function (id, k) {
       var d = nachId[id];

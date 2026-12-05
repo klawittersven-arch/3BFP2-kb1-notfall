@@ -270,13 +270,14 @@
         var p = du.gitter.meine.length * T.wortgitter.wortPunkte;
         if (du.gitter.meine.length === T.wortgitter.woerter.length) {
           du.gitter.fertig = true;
+          ich.gitterFertig = true;
           du.gitter.zeit = jetzt - du.gitter.start;
           du.gitter.bonus = gitterBonus(du.gitter.zeit);
           p += du.gitter.bonus;
         }
         du.gitter.punkte = p;
       }
-    } else if (d.aktion === 'sprint') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.punkte.sprint = Math.min(100, Math.round(ich.sprint / 15)); }
+    } else if (d.aktion === 'sprint' && ich.gitterFertig) { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.punkte.sprint = Math.min(100, Math.round(ich.sprint / 15)); }
     if (du && du.punkte) { du.punkte.gitter = du.gitter.punkte || 0; du.punkte.gesamt = du.punkte.ziel + du.punkte.venn + du.punkte.gitter + du.punkte.sprint; }
     lokalSpeichern();
   }
@@ -292,7 +293,7 @@
     // AB 2 gerade geöffnet: Bonus-Spiel von AB 1 verlassen, damit das Team sich für AB 2 sammelt
     if (d && ((AB === 2 && srv.ich.ab2 && !istAb2Phase(d)) || d.phase === 'venn') && (ui.modus === 'gitter' || ui.modus === 'sprint')) { ui = { modus: null }; uiSpeichern(); }
     if (ui.modus === 'gitter' && imZiel(d)) { gitterAktualisieren(erzwingen); return; }
-    if (ui.modus === 'sprint') { if (erzwingen && !sprint.laeuft && !sprint.ende) sprintZeigen(); return; }
+    if (ui.modus === 'sprint' && sprintFrei(d)) { if (erzwingen && !sprint.laeuft && !sprint.ende) sprintZeigen(); return; }
     if (ui.modus === 'check' && srv.ich.status === 'arbeitet') { if (erzwingen || signatur.indexOf('check') !== 0) checkZeigen(); signatur = 'check'; return; }
     if (ui.modus && !(ui.modus === 'check' && srv.ich.status === 'arbeitet')) { ui.modus = null; uiSpeichern(); }
 
@@ -868,12 +869,24 @@
       '<h3>Bonus-Etappen: mehr Punkte für die Gesamtwertung</h3>' +
       '<button class="bonuskarte" id="b1"><b>🔤 ' + esc(T.wortgitter.titel) + ' · bis zu 100 Punkte</b><span class="stand">Erst ein kurzes Training, dann findet jede Person alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
         (P.gitter ? 'bisher ' + P.gitter + ' Punkte' : 'noch nicht gespielt') + '</span></button>' +
-      '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + ' · bis zu 100 Punkte</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, der Durchschnitt zählt fürs Team – spielen Sie beide! · ' +
-        (P.sprint ? 'bisher ' + P.sprint + ' Punkte' : 'noch nicht gespielt') + '</span></button>' +
+      (sprintFrei(d)
+        ? '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + ' · bis zu 100 Punkte</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, der Durchschnitt zählt fürs Team – spielen Sie beide! · ' +
+          (P.sprint ? 'bisher ' + P.sprint + ' Punkte' : 'noch nicht gespielt') + '</span></button>'
+        : '<div class="bonuskarte gesperrt"><b>🔒 Noch eine Bonus-Etappe</b><span class="stand">Sie öffnet sich, wenn Sie im Wortgitter alle ' + T.wortgitter.woerter.length + ' Wörter gefunden haben.</span></div>') +
       '<p class="klein">Team ' + esc(d.tier) + ': ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id + '-' + d.phase
     );
     el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
-    el('b2').onclick = function () { ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen(); };
+    if (el('b2')) el('b2').onclick = sprintOeffnen;
+  }
+  // Skalen-Sprint erst sehen und spielen, wenn die Person das Wortgitter gelöst hat (alle Wörter selbst gefunden)
+  function sprintFrei(d) {
+    if (srv && srv.ich && srv.ich.gitterFertig) return true;
+    if (!d || !d.gitter) return false;
+    return !!d.gitter.fertig || Object.keys(gitterMeine(d)).length >= T.wortgitter.woerter.length;
+  }
+  function sprintOeffnen() {
+    if (!sprintFrei(srv.duett)) return;
+    ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen();
   }
 
   /* ---------- Bonus 1: Wortgitter (beide Handys sehen dasselbe Gitter: Zufall aus dem Duett-Startwert) ---------- */
@@ -886,7 +899,8 @@
     var W = T.wortgitter;
     return Math.max(0, Math.round((W.bonusMinuten * 60000 - ms) / (W.bonusProSekunden * 1000)));
   }
-  // 8 Richtungen [Zeile, Spalte]. Index 0 (→, die leichteste) bekommt nur 2 Wörter, jede andere Richtung auch 2.
+  // Richtungen [Zeile, Spalte]. Gebaut wird nur mit 0 (→) und 1 (↓), je die Hälfte der Wörter.
+  // Die übrigen 6 dienen nur der Prüfung, dass kein Wort zufällig noch einmal (rückwärts oder schräg) im Gitter steht.
   var RICHTUNGEN = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
   function mischenMit(a, rnd) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
@@ -915,13 +929,13 @@
     var fuellBuchstaben = woerter.join('');   // Füllbuchstaben aus den Wörtern selbst → mehr falsche Spuren
     for (var runde = 0; runde < 80; runde++) {
       var rnd = zufallVon(seed + runde * 7919);
-      var plan = []; for (var i = 0; i < woerter.length; i++) plan.push(i % 8);
+      var plan = []; for (var i = 0; i < woerter.length; i++) plan.push(i % 2);
       mischenMit(plan, rnd);
       var feld = []; for (var r = 0; r < n; r++) { feld.push([]); for (var c = 0; c < n; c++) feld[r].push(''); }
       var lagen = {};
       var ok = woerter.every(function (w, wi) {
-        // erst die geplante Richtung, dann die anderen – aber nie zusätzlich → (zu leicht)
-        var reihe = [plan[wi]].concat(mischenMit([1, 2, 3, 4, 5, 6, 7].filter(function (x) { return x !== plan[wi]; }), rnd));
+        // erst die geplante Richtung, dann die andere (→ oder ↓)
+        var reihe = [plan[wi], 1 - plan[wi]];
         for (var ri = 0; ri < reihe.length; ri++) {
           var dr = RICHTUNGEN[reihe[ri]][0], dc = RICHTUNGEN[reihe[ri]][1];
           var moeglich = [];
@@ -945,11 +959,10 @@
         return false;
       });
       if (!ok) continue;
-      // Wie in der Anleitung versprochen: mehr als die Hälfte der Wörter steht rückwärts oder von unten nach oben
-      // (← ↑ ↖ ↗ haben einen negativen Schritt, ↙ den Schritt n − 1)
-      var ungewohnt = 0;
-      for (var wort in lagen) { var schritt = lagen[wort][1] - lagen[wort][0]; if (schritt < 0 || schritt === n - 1) ungewohnt++; }
-      if (ungewohnt <= woerter.length / 2) continue;
+      // Wie in der Anleitung versprochen: genau die Hälfte waagerecht (Schritt 1), die Hälfte senkrecht (Schritt n)
+      var waagerecht = 0;
+      for (var wort in lagen) if (lagen[wort][1] - lagen[wort][0] === 1) waagerecht++;
+      if (waagerecht * 2 !== woerter.length) continue;
       // Lücken füllen; jedes Wort darf nur genau einmal im Gitter stehen
       for (var versuch = 0; versuch < 25; versuch++) {
         var voll = feld.map(function (zeile) {
@@ -973,16 +986,12 @@
     for (var w in gitterUi.lokalGefunden) m[w] = true;
     return m;
   }
-  // Die 8 Richtungen als Kompass. lang = mit Erklärung und Beispiel (Startseite), sonst kurze Erinnerung unter dem Gitter
+  // Die 2 Richtungen (→ und ↓). lang = mit Erklärung (Startseite), sonst kurze Erinnerung unter dem Gitter
   function richtungsKasten(lang) {
     var W = T.wortgitter;
-    var kompass = '<div class="kompass" aria-hidden="true">' +
-      ['↖', '↑', '↗', '←', '•', '→', '↙', '↓', '↘'].map(function (p) {
-        var rueck = '↖↑←↙'.indexOf(p) >= 0 || p === '↗';
-        return '<span class="' + (p === '•' ? 'mitte' : (rueck ? 'rueck' : '')) + '">' + p + '</span>';
-      }).join('') + '</div>';
-    if (lang) return '<div class="richtungen">' + kompass + '<div><p>' + fmt(W.richtungen) + '</p><p class="klein">' + fmt(W.rueckwaertsBeispiel) + '</p></div></div>';
-    return '<div class="richtungen kurz">' + kompass + '<p><b>Denken Sie an rückwärts!</b> Viele Wörter stehen von rechts nach links (←) oder von unten nach oben (↑) – auch schräg.</p></div>';
+    var kompass = '<div class="kompass zwei" aria-hidden="true"><span class="mitte">•</span><span>→</span><span>↓</span><span class="leer"></span></div>';
+    if (lang) return '<div class="richtungen">' + kompass + '<div><p>' + fmt(W.richtungen) + '</p></div></div>';
+    return '<div class="richtungen kurz">' + kompass + '<p><b>Nur → und ↓:</b> Die Wörter stehen von links nach rechts oder von oben nach unten.</p></div>';
   }
   function gitterStandText(d, nurAndere) {
     var n = T.wortgitter.woerter.length;
@@ -990,7 +999,7 @@
       return (x.anzahl >= n ? '✔ ' : '') + esc(x.ich ? 'Sie' : x.name) + ': ' + x.anzahl + ' von ' + n;
     }).join(' · ');
   }
-  /* ---------- Training vor dem Wortgitter: alle 8 Richtungen einmal selbst markieren ---------- */
+  /* ---------- Training vor dem Wortgitter: 4 Tiere markieren (→ und ↓) ---------- */
   var uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: '' };
   function meinGitterStand(d) { return ((d.gitter && d.gitter.stand) || []).filter(function (x) { return x.ich; })[0] || {}; }
   function uebungGeschafft(d) { return (uebung.fertigLokal && uebung.fuerDuett === d.id) || meinGitterStand(d).uebung === 'fertig'; }
@@ -1038,10 +1047,10 @@
     if (!geschafft) {
       html = '<p>' + fmt(W.anleitung) + '</p>' + richtungsKasten(true) + '<div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
         '<p>' + fmt(W.uebung.einleitung) + '</p>' +
-        '<button class="knopf knopf-gross" id="training">Training starten (8 Tiere)</button>' + standHtml;
+        '<button class="knopf knopf-gross" id="training">Training starten (' + W.uebung.woerter.length + ' Tiere)</button>' + standHtml;
     } else {
       html = '<div class="ziel"><div class="flagge">🎉</div><h2>Training geschafft!</h2>' +
-        '<p>Sie kennen jetzt alle 8 Richtungen. Das Spiel startet automatisch, sobald jede Person in Ihrem Team das Training geschafft hat.</p></div>' +
+        '<p>Sie wissen jetzt, wie man ein Wort markiert. Das Spiel startet automatisch, sobald jede Person in Ihrem Team das Training geschafft hat.</p></div>' +
         standHtml + '<p class="klein">Lassen Sie diese Seite offen.</p>';
     }
     zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
@@ -1058,7 +1067,7 @@
     var zellen = '';
     for (var i = 0; i < ug.n * ug.n; i++) zellen += '<button data-z="' + i + '">' + U.gitter[Math.floor(i / ug.n)].charAt(i % ug.n) + '</button>';
     zeigen(
-      duettKopf(d) + '<h2>🐾 Training: 8 Richtungen</h2>' +
+      duettKopf(d) + '<h2>🐾 Training: ' + U.woerter.length + ' Tiere</h2>' +
       '<div class="ukasten" id="ukasten"></div>' +
       '<div class="gitter gross" id="ugitter" style="grid-template-columns:repeat(' + ug.n + ',1fr)">' + zellen + '</div>' +
       '<div class="punkte-zeile"><span id="ustand"></span><button class="link-knopf" id="tipp">💡 Tipp</button></div>' +
@@ -1116,7 +1125,7 @@
     }
     uebungAktualisieren();
     if (!uebungNaechstes()) {
-      // alle 8 Richtungen geschafft
+      // alle Tiere gefunden
       uebung.laeuft = false; uebung.fertigLokal = true;
       vibrieren(120);
       aktion({ aktion: 'gitterUebung', stufe: 'fertig' });
@@ -1153,7 +1162,7 @@
         html = '<div class="ziel"><div class="flagge">⏳</div><h2>Sie haben alle Wörter gefunden!</h2>' +
           '<p>Ihr Team ist fertig, wenn jede Person alle Wörter gefunden hat.</p></div>' +
           '<div class="karte">' + gitterStandText(d, false).split(' · ').join('<br>') + '</div>' +
-          '<p class="klein">Die Zeit für den Bonus läuft weiter, bis alle fertig sind.</p>';
+          '<p class="hinweis"><b>Tipp:</b> Helfen Sie Ihrem Team-Partner beim Suchen – ein Wort bringt erst Punkte, wenn alle es gefunden haben. Die Zeit für den Bonus läuft weiter, bis alle fertig sind.</p>';
       } else {
         html = '<div class="ziel"><div class="flagge">🏆</div><h2>' + (mehrere ? 'Ihr Team ist fertig!' : 'Alle Wörter gefunden!') + '</h2>' +
           '<div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
@@ -1163,7 +1172,10 @@
           '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>';
       }
       zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
+        '<div class="karte frei">🔓 <b>Neue Bonus-Etappe freigeschaltet:</b> ' + esc(T.punkteTeile.sprint.name) + '</div>' +
+        '<button class="knopf knopf-gross" id="zumsprint">⚡ Weiter zum ' + esc(T.punkteTeile.sprint.name) + '</button>' +
         '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>', 'gitter-' + zustand);
+      el('zumsprint').onclick = sprintOeffnen;
       el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       return;
     }
