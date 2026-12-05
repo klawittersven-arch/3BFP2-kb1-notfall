@@ -1,6 +1,7 @@
 /* KB I · Woche 6 – Beamer-Ansicht zur Team-Rallye (freiwillig, nur lesen, ohne Kennwort).
  * Spalten: Start/Warten · Teams unterwegs · Gesamtwertung (Zieleinlauf) · Etappen-Top-10 (wechselt alle 8 s).
- * Adresse: beamer.html?klasse=k1 (3BFP2/1) bzw. ?klasse=k2 (3BFP2/2) · Probe: ?klasse=probe · Vorschau ohne Netz: ?demo=1 */
+ * Adresse: beamer.html?klasse=k1 (3BFP2/1) bzw. ?klasse=k2 (3BFP2/2) · Probe: ?klasse=probe · Vorschau ohne Netz: ?demo=1
+ * Mit &ab=2 zeigt der QR-Code auf die Handy-Seite von AB 2. */
 (function () {
   'use strict';
   var C = window.W6_CONFIG || {};
@@ -10,8 +11,10 @@
   var klasse = params.get('klasse');
   var demo = params.get('demo') === '1';
   var KLASSEN = C.KLASSEN || [];
-  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
-  var ETAPPEN = ['venn', 'quiz', 'gitter', 'sprint'];
+  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz', 'venn'];   // Reihenfolge „unterwegs“ (AB 1, dann AB 2)
+  var STUFEN_AB1 = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz'];
+  var ETAPPEN = ['quiz', 'venn', 'gitter', 'sprint'];
+  var AB = params.get('ab') === '2' ? 2 : 1;
   var etappeNr = 0;
   var letzte = null;
   var bekannteZiele = {};
@@ -33,7 +36,10 @@
 
   // QR-Code zur Handy-Seite (für alle, die noch kein Blatt haben)
   try {
-    var ziel = new URL('duett.html' + (klasse === 'probe' ? '?probe=1' : ''), location.href).href;
+    var q = [];
+    if (klasse === 'probe') q.push('probe=1');
+    if (AB === 2) q.push('ab=2');
+    var ziel = new URL('duett.html' + (q.length ? '?' + q.join('&') : ''), location.href).href;
     new QRCode(el('qr'), { text: ziel, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
   } catch (e) { el('qr').hidden = true; }
 
@@ -48,16 +54,19 @@
       return '<span class="name ' + p.fall + (p.aktiv ? '' : ' blass') + '">' + p.fall + ' · ' + esc(p.name) + '</span>';
     }).join('') : '<span class="leer">Niemand mehr – alle sind fertig.</span>';
     var warten = b.personen.filter(function (p) { return p.status === 'wartet'; }).sort(function (a, c) { return c.wartetSeit - a.wartetSeit; });
-    el('warten').innerHTML = warten.length ? warten.map(function (p) {
+    var ab2 = b.personen.filter(function (p) { return p.status === 'ab2' || p.status === 'ab2pool'; }).sort(function (a, c) { return a.name < c.name ? -1 : 1; });
+    el('warten').innerHTML = warten.length || ab2.length ? warten.map(function (p) {
       return '<span class="name ' + p.fall + (p.aktiv ? '' : ' blass') + '">' + p.fall + ' · ' + esc(p.name) + ' · ' + mmss(p.wartetSeit) + '</span>';
+    }).join('') + ab2.map(function (p) {
+      return '<span class="name' + (p.aktiv ? '' : ' blass') + '">AB 2 · ' + esc(p.name) + (p.status === 'ab2pool' ? ' · ohne Partner' : ' · sucht Partner') + '</span>';
     }).join('') : '<span class="leer">Gerade wartet niemand.</span>';
 
-    var unterwegs = b.duette.filter(function (d) { return d.phase !== 'ziel'; }).sort(function (a, c) { return PHASEN.indexOf(c.phase) - PHASEN.indexOf(a.phase) || a.nr - c.nr; });
+    var unterwegs = b.duette.filter(function (d) { return d.phase !== 'ziel' && d.phase !== 'ziel2'; }).sort(function (a, c) { return PHASEN.indexOf(c.phase) - PHASEN.indexOf(a.phase) || a.nr - c.nr; });
     el('duette').innerHTML = unterwegs.length ? unterwegs.map(function (d) {
-      var i = PHASEN.indexOf(d.phase);
+      var i = STUFEN_AB1.indexOf(d.phase);
       return '<div class="duett" style="background:' + d.farbe + '"><div class="tier">' + d.emoji + '</div><div><div class="wer">' + d.namen.map(esc).join(' & ') + '</div>' +
         '<div class="wo">' + esc(T.phasenNamen[d.phase] || d.phase) + (d.art === 'gleich' ? ' · gleicher Fall' : '') + (d.art === 'solo' ? ' · allein' : '') + '</div>' +
-        '<div class="stufen">' + PHASEN.slice(0, 5).map(function (p, k) { return '<i class="' + (k <= i ? 'an' : '') + '"></i>'; }).join('') + '</div></div></div>';
+        (i < 0 ? '' : '<div class="stufen">' + STUFEN_AB1.map(function (p, k) { return '<i class="' + (k <= i ? 'an' : '') + '"></i>'; }).join('') + '</div>') + '</div></div>';
     }).join('') : '<span class="leer">Noch keine Teams unterwegs.</span>';
 
     var nachId = {}; b.duette.forEach(function (d) { nachId[d.id] = d; });
@@ -77,11 +86,14 @@
     etappeZeichnen();
   }
 
-  // Etappen-Top-10: venn/quiz nach Zeit (kürzer = besser), gitter/sprint nach Punkten (mehr = besser)
+  // Etappen-Top-10: quiz/venn nach Zeit (kürzer = besser), gitter/sprint nach Punkten (mehr = besser).
+  // Es wechseln nur Etappen, die schon ein Team geschafft hat (sonst nur das Ziel-Quiz bzw. bei AB 2 das Venn-Diagramm).
   function etappeZeichnen() {
     var b = letzte;
     if (!b) return;
-    var key = ETAPPEN[etappeNr % ETAPPEN.length];
+    var aktiv = ETAPPEN.filter(function (k) { return b.duette.some(function (d) { return d[k] > 0; }); });
+    if (!aktiv.length) aktiv = [AB === 2 ? 'venn' : 'quiz'];
+    var key = aktiv[etappeNr % aktiv.length];
     var E = T.etappen[key];
     var liste = b.duette.filter(function (d) { return d[key] > 0; }).sort(function (a, c) {
       return E.art === 'zeit' ? a[key] - c[key] || a.nr - c.nr : c[key] - a[key] || a.nr - c.nr;
@@ -89,7 +101,7 @@
     var medaille = ['🥇', '🥈', '🥉'];
     el('etappe-titel').textContent = '🏅 ' + E.name;
     el('etappe-info').textContent = (E.art === 'zeit' ? 'Top 10 · Zeit nur für diese Etappe' + (key === 'quiz' ? ' (inkl. Strafsekunden)' : '') : 'Top 10 · Punkte') + (liste.length ? ' · ' + liste.length + ' Team' + (liste.length === 1 ? '' : 's') + ' geschafft' : '');
-    el('etappe-punkte').innerHTML = ETAPPEN.map(function (k, i) { return '<i class="' + (i === etappeNr % ETAPPEN.length ? 'an' : '') + '"></i>'; }).join('');
+    el('etappe-punkte').innerHTML = aktiv.map(function (k, i) { return '<i class="' + (i === etappeNr % aktiv.length ? 'an' : '') + '"></i>'; }).join('');
     var ol = el('etappe-liste');
     ol.innerHTML = liste.length ? liste.slice(0, 10).map(function (d, k) {
       return '<li><span class="pl">' + (medaille[k] || (k + 1) + '.') + '</span><span class="tier">' + d.emoji + '</span><span class="wer">' + d.namen.map(esc).join(' & ') + '</span>' +
@@ -107,7 +119,7 @@
     var namen = ['Ayşe K.', 'Ben M.', 'Chiara L.', 'Dawit T.', 'Elif S.', 'Fatima R.', 'Goran P.', 'Hanna W.', 'Ilir B.', 'Jana F.', 'Kofi A.', 'Lina D.', 'Marko V.', 'Nour H.', 'Olga Z.', 'Paul E.'];
     var zeichen = [['🦊', '#F28C28'], ['🐬', '#2E86DE'], ['🐸', '#27AE60'], ['🦄', '#D35DB3'], ['🐝', '#F1C40F'], ['🐙', '#8E44AD'], ['🦁', '#C0752B']];
     var personen = [], duette = [], rang = [];
-    var phasen = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
+    var phasen = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz', 'ziel', 'ziel'];
     var nD = Math.min(7, Math.floor(t / 6));
     for (var i = 0; i < namen.length; i++) {
       var fall = i % 2 ? 'B' : 'A';
@@ -118,7 +130,7 @@
         personen.push({ name: namen[i], fall: fall, status: 'duett', aktiv: true, duett: 'd' + di, wartetSeit: 0 });
         if (i % 2 === 0) duette.push({ id: 'd' + di, nr: di + 1, emoji: zeichen[di][0], farbe: zeichen[di][1], art: 'ab', phase: p, namen: [namen[i], namen[i + 1]],
           zielAt: demoStart + (di * 6 + 25) * 1000 + 1500 * 1000, strafe: (di % 3) * 30, gitter: p === 'ziel' ? 240 - di * 17 : 0, gitterAlle: p === 'ziel' && di % 2 === 0, sprint: p === 'ziel' ? 900 - di * 60 : 0,
-          venn: pi >= 4 ? (200 + ((di * 53) % 170)) * 1000 : 0, quiz: pi >= 5 ? (70 + ((di * 37) % 90) + (di % 3) * 30) * 1000 : 0 });
+          venn: 0, quiz: pi >= 4 ? (70 + ((di * 37) % 90) + (di % 3) * 30) * 1000 : 0 });
       } else if (i < nD * 2 + 3) personen.push({ name: namen[i], fall: fall, status: 'wartet', aktiv: true, wartetSeit: 4000 * (i - nD * 2 + 1) });
       else personen.push({ name: namen[i], fall: fall, status: 'arbeitet', aktiv: i % 5 !== 0, wartetSeit: 0 });
     }

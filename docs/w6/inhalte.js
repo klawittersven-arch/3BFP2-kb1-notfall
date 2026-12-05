@@ -1,9 +1,11 @@
 /* ==========================================================================
    TEXTE Woche 6 – Team-Rallye „Zwei Brüche, ein Gips“
-   Passend zum AB TB2_W6_KB1_AB1_DMS_Gipspflege (4 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
+   AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (2 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
+   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter auf Papier.
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
-   Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Venn-Diagramm → Etappe 3 Ziel-Quiz → Ziel,
-   danach Bonus-Etappen Wortgitter und Skalen-Sprint. Top 10 je Etappe (außer Erklären).
+   AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz → Ziel, danach Bonus-Etappen.
+   AB 2 (QR-Code mit ?ab=2): gleiches Team (am selben Tag automatisch, sonst Code-Tausch) → Venn-Diagramm → Ziel.
+   Top 10 je Etappe (außer Erklären).
    **fett** wird fett gedruckt. Kennungen (id) nicht ändern – der Server kennt sie.
    Fachquellen: Pflegias Bd. 2 S. 353–355 (Gips), 474–475 (Frakturen, DMS), Bd. 1 S. 729–731 (Schmerzskalen);
    Ich-kann-Liste KA 2 (W5/6: DMS, Kompartmentsyndrom, Gipspflege, Schmerzinstrumente).
@@ -85,31 +87,33 @@ var W6 = {
     ]
   },
 
-  /* ---------- Etappe 2: Venn-Diagramm (gleiche Aussagen wie auf dem AB, Seite 3) ----------
-     wo: m = nur Mia, k = nur Frau Kern, b = beide. Muss zu VENN_LOESUNG im Worker passen (Reihenfolge = Nummern). */
+  /* ---------- AB 2: Venn-Diagramm (gleiche Aussagen wie auf AB 2) ----------
+     wo: m = nur Mia, k = nur Frau Kern, b = beide. Muss zu VENN_LOESUNG im Worker passen (Reihenfolge = Nummern).
+     Regel für eindeutige Aussagen: entweder ein Merkmal aus dem Fall – oder eine Regel für alle mit Gips (→ beide). */
   venn: {
     felder: { m: 'nur Mia', b: 'beide', k: 'nur Frau Kern' },
+    tipp: '**Tipp:** Regeln zur Pflege mit Gips gelten für **jeden** Menschen mit Gips – also für **beide**, auch wenn sie im Fall nicht vorkommen.',
     aussagen: [
       { nr: 1, wo: 'b', text: 'Die frische Gipsschiene ca. 24 Stunden trocknen lassen – nicht zudecken.' },
       { nr: 2, wo: 'm', text: 'Die Eltern beraten: Worauf achten sie zu Hause?' },
-      { nr: 3, wo: 'b', text: 'Ohne Alarmzeichen: den Arm hochlagern und tagsüber in einer Schlinge tragen.' },
-      { nr: 4, wo: 'k', text: 'Bruch der Speiche nahe am Handgelenk nach einem Sturz auf die ausgestreckte Hand.' },
+      { nr: 3, wo: 'b', text: 'Ohne Alarmzeichen: den Arm hochlagern – gegen die Schwellung.' },
+      { nr: 4, wo: 'k', text: 'Diagnose: distale Radiusfraktur – die Speiche ist nahe am Handgelenk gebrochen.' },
       { nr: 5, wo: 'b', text: 'Nichts in den Gips stecken – auch nicht zum Kratzen.' },
-      { nr: 6, wo: 'm', text: 'Beschreibt Beschwerden mit eigenen Worten: „In meinen Fingern krabbeln Ameisen.“' },
+      { nr: 6, wo: 'm', text: 'Sagt: „In meinen Fingern krabbeln ganz viele Ameisen.“' },
       { nr: 7, wo: 'b', text: 'DMS regelmäßig kontrollieren – im Seitenvergleich.' },
       { nr: 8, wo: 'k', text: 'Verharmlost Beschwerden: „Ich will Sie nicht stören.“' },
       { nr: 9, wo: 'm', text: 'Die Knochenhaut ist erhalten (Grünholzfraktur).' },
-      { nr: 10, wo: 'k', text: 'Nach dem Sturz das Sturzrisiko neu einschätzen, z. B. Licht in der Nacht, feste Schuhe.' },
+      { nr: 10, wo: 'k', text: 'Ist im Bad gestürzt: Sturzrisiko neu einschätzen, z. B. Haltegriffe, Licht in der Nacht.' },
       { nr: 11, wo: 'b', text: 'Die Finger oft bewegen.' },
       { nr: 12, wo: 'm', text: 'Ein Elternteil bleibt über Nacht dabei.' },
       { nr: 13, wo: 'b', text: 'Den Gips trocken halten und beim Waschen schützen.' },
-      { nr: 14, wo: 'k', text: 'Mit dem Alter steigt das Risiko, sich bei einem Sturz einen Knochen zu brechen.' },
+      { nr: 14, wo: 'k', text: 'Schätzt ihre Schmerzen mit einer Zahl von 0 bis 10 ein (NRS).' },
       { nr: 15, wo: 'b', text: 'Ein Gips aus Kunststoff ist leichter – gut für Kinder und für ältere Menschen.' },
-      { nr: 16, wo: 'b', text: 'Den Arm in den ersten Tagen kühlen.' }
+      { nr: 16, wo: 'b', text: 'Bei Alarmzeichen den Arm auf Herzhöhe lagern – nicht höher.' }
     ]
   },
 
-  /* ---------- Etappe 3: Ziel-Quiz – Fragen zum Fall der Team-Partnerin / des Team-Partners + 1 Gipsfrage ---------- */
+  /* ---------- AB 1, Etappe 2: Ziel-Quiz – Fragen zum Fall der Team-Partnerin / des Team-Partners + 1 Gipsfrage ---------- */
   // Wer Fall A bearbeitet hat, bekommt die Fragen zu Fall B (fallB) – und umgekehrt.
   zielQuiz: {
     fallA: [
@@ -231,13 +235,42 @@ var W6 = {
 
   phasenNamen: {
     arbeitet: 'arbeitet allein', wartet: 'wartet auf ein Team', treffen: 'setzen sich zusammen', erklaeren1: 'Etappe 1 · Fall A erklären',
-    erklaeren2: 'Etappe 1 · Fall B erklären', venn: 'Etappe 2 · Venn-Diagramm', quiz: 'Etappe 3 · Ziel-Quiz', ziel: 'im Ziel'
+    erklaeren2: 'Etappe 1 · Fall B erklären', quiz: 'Etappe 2 · Ziel-Quiz', ziel: 'im Ziel',
+    venn: 'AB 2 · Venn-Diagramm', ziel2: 'AB 2 geschafft', ab2: 'AB 2 · sucht das Team', ab2pool: 'AB 2 · wartet auf Zuteilung'
   },
+
+  // AB 2: Texte für die Team-Suche (gleiches Team wie bei AB 1)
+  ab2: {
+    titel: 'Kind oder alter Mensch? Zwei Brüche im Vergleich',
+    anmelden: 'Heute ist <b>AB 2</b>: Sie arbeiten wieder im <b>2er-Team</b> – am besten mit Ihrem Team-Partner aus AB 1. Dafür braucht das Handy Ihren Namen.',
+    suchen: 'Setzen Sie sich zu Ihrem **Team-Partner aus AB 1**. Den Namen finden Sie **oben auf AB 1** (Feld „Team-Partner“). Tragen Sie ihn auch oben auf AB 2 ein.',
+    weiter: 'Sie arbeiten im **selben Team wie bei AB 1** weiter.'
+  },
+
+  // Wörterhilfe (am Handy: beim Alleinarbeiten und beim Venn-Diagramm)
+  woerterhilfe: [
+    ['Grünholzfraktur', 'Bruch bei Kindern, die Knochenhaut bleibt ganz'],
+    ['distale Radiusfraktur', 'Speiche nahe am Handgelenk gebrochen'],
+    ['Gipsschiene', 'Gips, der den Arm nicht ganz umschließt'],
+    ['Durchblutung', 'Blut fließt in die Finger'],
+    ['Motorik', 'Bewegung'],
+    ['Sensibilität', 'Gefühl, Spüren'],
+    ['Nagelbettprobe', 'Nagel drücken, Farbe ansehen'],
+    ['Seitenvergleich', 'mit der gesunden Hand vergleichen'],
+    ['engmaschig', 'in kurzen Abständen'],
+    ['Kompartmentsyndrom', 'Druck im Gewebe zu hoch, Muskeln und Nerven bekommen zu wenig Sauerstoff'],
+    ['auf Herzhöhe', 'so hoch wie das Herz, nicht höher'],
+    ['verharmlosen', 'etwas kleiner machen, als es ist'],
+    ['NRS', 'Zahl von 0 bis 10 für den Schmerz'],
+    ['Gesichterskala', 'Bilder von Gesichtern: froh bis traurig'],
+    ['Venn-Diagramm', 'zwei Kreise, die sich überschneiden'],
+    ['Etappe', 'ein Teil eines Rennens']
+  ],
 
   // Etappen mit eigener Top 10 (Zeit zählt nur für diese Etappe; Bonus-Etappen nach Punkten)
   etappen: {
-    venn: { name: 'Etappe 2 · Venn-Diagramm', art: 'zeit' },
-    quiz: { name: 'Etappe 3 · Ziel-Quiz', art: 'zeit' },
+    quiz: { name: 'Etappe 2 · Ziel-Quiz', art: 'zeit' },
+    venn: { name: 'AB 2 · Venn-Diagramm', art: 'zeit' },
     gitter: { name: 'Bonus-Etappe Wortgitter', art: 'punkte' },
     sprint: { name: 'Bonus-Etappe Skalen-Sprint', art: 'punkte' }
   }

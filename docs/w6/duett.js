@@ -1,6 +1,8 @@
 /* KB I · Woche 6 – Team-Rallye (Handy). Für die SuS heißen die Paare „2er-Teams“ (im Code weiter „Duett“).
- * Ablauf: Anmelden → Fall A/B → (Papier, allein) → Fertig-Check → Warten → Team: treffen (Code-Tausch)
- *   → Etappe 1 erklären → Etappe 2 Venn-Diagramm (am Handy geprüft) → Etappe 3 Ziel-Quiz → Ziel → Bonus-Etappen.
+ * AB 1 (duett.html): Anmelden → Fall A/B → (Papier, allein) → Fertig-Check → Warten → Team: treffen (Code-Tausch)
+ *   → Etappe 1 erklären → Etappe 2 Ziel-Quiz → Ziel → Bonus-Etappen.
+ * AB 2 (duett.html?ab=2, QR-Code auf AB 2): am selben Tag weiter im Team aus AB 1, sonst Team per Code-Tausch
+ *   → Venn-Diagramm (am Handy geprüft) → Ziel von AB 2 → Bonus-Etappen.
  * Die Lehrkraft muss nichts starten: Der Raum (Klasse + Tag) entsteht beim ersten Handy auf dem Server.
  * Ohne Netz läuft alles auf dem Handy weiter (Partner selbst suchen, keine Rangliste).
  * Alle Texte stehen in inhalte.js, alle Einstellungen in config.js. */
@@ -14,10 +16,13 @@
   var SITZ = 'kb1-w6-';
   var params = new URLSearchParams(window.location.search);
   var PROBE = params.get('probe') === '1';
+  var AB = params.get('ab') === '2' ? 2 : 1;
   var KLASSEN = C.KLASSEN || [{ kuerzel: 'k1', name: '3BFP2/1' }, { kuerzel: 'k2', name: '3BFP2/2' }];
   var SCHNELL = 1000 * (C.ABFRAGE_SCHNELL_SEKUNDEN || 2.5);
   var LANGSAM = 1000 * (C.ABFRAGE_LANGSAM_SEKUNDEN || 8);
-  var PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
+  var PHASEN_AB1 = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz', 'ziel'];
+  function imZiel(d) { return !!d && (d.phase === 'ziel' || d.phase === 'ziel2'); }
+  function istAb2Phase(d) { return !!d && (d.phase === 'venn' || d.phase === 'ziel2'); }
 
   var $inhalt = document.getElementById('inhalt');
   var $netz = document.getElementById('netz');
@@ -96,6 +101,7 @@
   function senden(d) {
     if (!SERVER) return Promise.reject(new Error('kein Server'));
     var daten = { klasse: klasse, geraeteId: geraet };
+    if (AB === 2) daten.ab = 2;
     for (var k in d) daten[k] = d[k];
     var ctrl = window.AbortController ? new AbortController() : null;
     var abbruch = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
@@ -168,8 +174,9 @@
 
   function schnellNoetig() {
     if (!srv || !srv.ich) return false;
-    if (srv.ich.status === 'wartet') return true;
-    if (srv.duett && srv.duett.phase !== 'ziel') return true;
+    if (srv.ich.status === 'wartet' || srv.ich.status === 'ab2' || srv.ich.status === 'ab2pool') return true;
+    if (srv.duett && !imZiel(srv.duett)) return true;
+    if (srv.duett && srv.ich.ab2 && !istAb2Phase(srv.duett)) return true;
     if (ui.modus === 'gitter') return true;
     return false;
   }
@@ -198,19 +205,20 @@
   /* ---------- Ohne Netz: alles lokal ---------- */
   function ohneNetzStarten() {
     ohneNetz = true;
-    var gespeichert = sitzLesen('lokal', null);
+    var gespeichert = sitzLesen(AB === 2 ? 'lokal2' : 'lokal', null);   // AB 2 ohne Netz: eigener Stand
     if (gespeichert && gespeichert.ich && gespeichert.ich.name === name) srv = gespeichert;
     else {
       var erster = (name || 'A').charAt(0).toUpperCase();
       var fall = erster >= 'A' && erster <= 'L' ? 'A' : 'B';
-      srv = { ok: true, lokal: true, ich: { name: name, fall: fall, status: 'arbeitet', quiz: { antworten: {}, fertig: 0 }, sprint: 0 }, statistik: null };
+      srv = { ok: true, lokal: true, ich: { name: name, fall: AB === 2 ? '' : fall, status: AB === 2 ? 'wartet' : 'arbeitet', quiz: { antworten: {}, fertig: 0 }, sprint: 0 }, statistik: null };
     }
-    sitzSchreiben('fallOhneNetz', srv.ich.fall);
-    netzAnzeige('📵 Ohne Verbindung: Ihr Handy arbeitet allein (keine Rangliste). Ihren Fall bestimmt Ihr Vorname (' + esc(T.ohneNetzRegel) + ').');
+    if (AB !== 2) sitzSchreiben('fallOhneNetz', srv.ich.fall);
+    netzAnzeige(AB === 2 ? '📵 Ohne Verbindung: Ihr Handy arbeitet allein (keine Rangliste).' :
+      '📵 Ohne Verbindung: Ihr Handy arbeitet allein (keine Rangliste). Ihren Fall bestimmt Ihr Vorname (' + esc(T.ohneNetzRegel) + ').');
     lokalSpeichern();
     zeichnen(true);
   }
-  function lokalSpeichern() { sitzSchreiben('lokal', srv); }
+  function lokalSpeichern() { sitzSchreiben(AB === 2 ? 'lokal2' : 'lokal', srv); }
   function lokalAktion(d) {
     var ich = srv.ich;
     var du = srv.duett;
@@ -219,18 +227,18 @@
     else if (d.aktion === 'zurueck' && ich.status === 'wartet') ich.status = 'arbeitet';
     else if (d.aktion === 'lokalDuett') {
       ich.status = 'duett';
-      srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', phase: 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
-        mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Team-Partner', fall: anderer(ich.fall), ich: false, aktiv: true }], venn: null, etappen: {},
+      srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', ab: AB, phase: AB === 2 ? 'venn' : 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
+        mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Team-Partner', fall: AB === 2 ? '' : anderer(ich.fall), ich: false, aktiv: true }], venn: null, etappen: {},
         platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, meine: [], punkte: 0, zeit: 0, bonus: 0, fertig: false, stand: [{ name: ich.name, ich: true, anzahl: 0 }] }, sprintSumme: 0 };
     } else if (d.aktion === 'weiter' && du && du.phase === d.von) {
-      du.phase = PHASEN[PHASEN.indexOf(du.phase) + 1];
+      du.phase = du.phase === 'erklaeren1' && du.art === 'ab' ? 'erklaeren2' : 'quiz';
     } else if (d.aktion === 'venn' && du && du.phase === 'venn') {
       var fehler = 0;
       T.venn.aussagen.forEach(function (a, i) { if (d.platz.charAt(i) !== a.wo) fehler++; });
       var v = du.venn || { versuche: 0, fehler: 0, fertig: 0 };
       v.versuche++; v.fehler = fehler; if (!fehler) v.fertig = jetzt;
       du.venn = v;
-      if (!fehler) du.phase = 'quiz';
+      if (!fehler) du.phase = 'ziel2';
     } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
       if (!(d.frage in ich.quiz.antworten)) ich.quiz.antworten[d.frage] = d.richtig;
       if (Object.keys(ich.quiz.antworten).length >= d.gesamt) {
@@ -266,7 +274,9 @@
     if (!srv || !srv.ich) return;
     if (name) { $wer.hidden = false; $wer.textContent = name + (klasseName(klasse) ? ' · ' + klasseName(klasse) : (PROBE ? ' · Probe' : '')); }
     var d = srv.duett;
-    if (ui.modus === 'gitter' && d && d.phase === 'ziel') { gitterAktualisieren(erzwingen); return; }
+    // AB 2 gerade geöffnet: Bonus-Spiel von AB 1 verlassen, damit das Team sich für AB 2 sammelt
+    if (d && ((AB === 2 && srv.ich.ab2 && !istAb2Phase(d)) || d.phase === 'venn') && (ui.modus === 'gitter' || ui.modus === 'sprint')) { ui = { modus: null }; uiSpeichern(); }
+    if (ui.modus === 'gitter' && imZiel(d)) { gitterAktualisieren(erzwingen); return; }
     if (ui.modus === 'sprint') { if (erzwingen && !sprint.laeuft && !sprint.ende) sprintZeigen(); return; }
     if (ui.modus === 'check' && srv.ich.status === 'arbeitet') { if (erzwingen || signatur.indexOf('check') !== 0) checkZeigen(); signatur = 'check'; return; }
     if (ui.modus && !(ui.modus === 'check' && srv.ich.status === 'arbeitet')) { ui.modus = null; uiSpeichern(); }
@@ -274,17 +284,21 @@
     var sig = JSON.stringify([
       srv.ich.status, srv.ich.fall, srv.statistik,
       d ? [d.id, d.phase, d.art, d.mitglieder, d.platz, d.imZiel, d.strafe, d.gitter && d.gitter.punkte, d.sprintSumme, d.etappen, d.venn, d.phaseSeit > 60000] : null,
-      srv.ich.quiz && srv.ich.quiz.fertig, srv.ich.codeFalsch
+      srv.ich.quiz && srv.ich.quiz.fertig, srv.ich.codeFalsch, srv.ich.ab2, srv.ab2
     ]);
     if (!erzwingen && sig === signatur) return;
     // Während einer offenen Quizfrage nicht neu zeichnen (sonst springt die Frage)
     if (!erzwingen && quiz.offen && d && d.phase === 'quiz') return;
     signatur = sig;
 
+    if (srv.ich.status === 'ab2') return ab2CodeZeigen();
+    if (srv.ich.status === 'ab2pool') return ab2PoolZeigen();
     if (srv.ich.status === 'arbeitet') return arbeitenZeigen();
     if (srv.ich.status === 'wartet') return wartenZeigen();
     if (!d) return arbeitenZeigen();
     if (d.id !== gezeigtesDuett) { gezeigtesDuett = d.id; sitzSchreiben('vibriert', d.id); vibrieren([200, 100, 200, 100, 300]); }
+    // AB 2 geöffnet, das Team aus AB 1 ist aber noch nicht vollständig bei AB 2
+    if (srv.ich.ab2 && !istAb2Phase(d)) return ab2WartenZeigen(d);
     if (d.phase === 'treffen') return treffenZeigen(d);
     if (d.phase === 'erklaeren1' || d.phase === 'erklaeren2') return erklaerenZeigen(d);
     if (d.phase === 'venn') return vennZeigen(d);
@@ -300,7 +314,8 @@
       }).join('') + '</div>';
     zeigen(
       '<h2>Anmelden</h2>' +
-      '<p>Heute ist <b>Team-Rallye</b>: Ihr Handy bildet gleich ein <b>2er-Team</b> mit Ihnen. Ihr Team tritt gegen alle anderen Teams der Klasse an. Dafür braucht das Handy Ihren Namen.</p>' +
+      (AB === 2 ? '<p>' + T.ab2.anmelden + '</p>' :
+        '<p>Heute ist <b>Team-Rallye</b>: Ihr Handy bildet gleich ein <b>2er-Team</b> mit Ihnen. Ihr Team tritt gegen alle anderen Teams der Klasse an. Dafür braucht das Handy Ihren Namen.</p>') +
       '<label for="vor">Vorname</label><input type="text" id="vor" autocomplete="given-name" maxlength="20">' +
       '<label for="nach">Nachname (der erste Buchstabe reicht)</label><input type="text" id="nach" autocomplete="family-name" maxlength="20">' +
       kl +
@@ -330,12 +345,19 @@
     var F = T.faelle[f];
     return '<div class="karte fallkarte" style="background:' + F.farbe + '"><div class="buchstabe">' + f + '</div><div class="name">' + esc(F.kurz) + '</div><div class="ort">' + esc(F.ort) + '</div></div>';
   }
+  // Wörterhilfe zum Aufklappen (steht nicht mehr auf dem AB)
+  function woerterhilfeHtml(offen) {
+    return '<details class="woerterhilfe"' + (offen ? ' open' : '') + '><summary>📖 Wörterhilfe – schwierige Wörter</summary><dl>' +
+      T.woerterhilfe.map(function (w) { return '<dt>' + esc(w[0]) + '</dt><dd>' + esc(w[1]) + '</dd>'; }).join('') + '</dl></details>';
+  }
   function arbeitenZeigen() {
     var f = srv.ich.fall;
+    var alt = el('inhalt').querySelector('details.woerterhilfe');
     zeigen(
       '<h2>Ihr Fall</h2>' + fallkarte(f) +
       '<p>' + fmt(T.faelle[f].auftrag) + '</p>' +
-      '<p class="hinweis"><b>Start – noch allein:</b> Ihr Handy darf jetzt in die Tasche. Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten. Dann bekommen Sie Ihr <b>2er-Team</b>.</p>' +
+      '<p class="hinweis"><b>Start – noch allein:</b> Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten. Dann bekommen Sie Ihr <b>2er-Team</b>. Schwierige Wörter? Hier aufklappen:</p>' +
+      woerterhilfeHtml(alt && alt.open) +
       zahlenHtml(srv.statistik) +
       '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>', 'arbeiten'
     );
@@ -395,6 +417,15 @@
 
   /* ---------- Warten ---------- */
   function wartenZeigen() {
+    if (srv.lokal && AB === 2) {
+      zeigen(
+        '<div class="haltestelle">🤝</div><h2 class="mitte">AB 2: Ihr Team</h2>' +
+        '<p>' + fmt(T.ab2.suchen) + '</p>' +
+        '<button class="knopf knopf-gross" id="gefunden">Wir sitzen zusammen ✔</button>', 'warten-lokal-ab2'
+      );
+      el('gefunden').onclick = function () { aktion({ aktion: 'lokalDuett' }); };
+      return;
+    }
     if (srv.lokal) {
       zeigen(
         '<div class="haltestelle">🚏</div><h2 class="mitte">Super, Sie sind fertig!</h2>' +
@@ -424,9 +455,15 @@
     return a.map(function (m) { return m.name; }).join(' und ');
   }
   function duettKopf(d) {
-    var i = PHASEN.indexOf(d.phase);
+    var i = PHASEN_AB1.indexOf(d.phase);
     return '<div class="duettkopf" style="background:' + d.farbe + '"><span class="mini">' + d.emoji + '</span><span>Team ' + esc(d.tier) + ' · mit ' + esc(partnerText(d)) + '</span></div>' +
-      '<div class="schritte" aria-hidden="true">' + PHASEN.slice(0, 5).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>';
+      (i < 0 ? '' : '<div class="schritte" aria-hidden="true">' + PHASEN_AB1.slice(0, 4).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>');
+  }
+  // Für AB 2 (auch Wochen später): Den Namen des Team-Partners oben auf AB 1 notieren
+  function partnerNotieren(d) {
+    var a = andere(d);
+    if (!a.length || srv.lokal) return '';
+    return '<div class="notiz">✍️ Schreiben Sie <b>oben auf AB 1</b> ins Feld „Team-Partner“: <b>' + a.map(function (m) { return esc(m.name); }).join(' und ') + '</b></div>';
   }
   // „Etappe 2 · Venn-Diagramm: 4:12 min – Platz 3 von 5 Teams“ (Platz kann sich noch ändern)
   function etappeText(d, key) {
@@ -464,6 +501,7 @@
       '<div class="codebox"><span>Ihr Team-Code</span><b>' + esc(d.meinCode) + '</b><small>Zeigen Sie diesen Code Ihrem Team.</small></div>' +
       eingabe +
       '<p class="klein">Erst wenn alle im Team den Code eingetippt haben, beginnt Etappe 1.</p>' +
+      partnerNotieren(d) +
       (weg && d.phaseSeit > 60000 ? '<button class="link-knopf" id="fehlt">Mein Team-Partner kommt nicht</button>' : ''), 'treffen-' + d.id
     );
     var feld = el('code');
@@ -484,7 +522,15 @@
     var hakenSchluessel = 'haken-' + d.id + '-' + d.phase;
     var haken = sitzLesen(hakenSchluessel, []);
     var liste, gate = false, knopfText;
-    if (d.art !== 'ab') {
+    if (d.art === 'solo') {
+      // Allein (niemand mehr frei): den anderen Fall selbst lesen und abhaken
+      var fa = anderer(ich.fall);
+      html += '<h2>Etappe 1: Den anderen Fall lesen</h2><p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter.</p>' +
+        '<p>Lesen Sie <b>' + esc(T.faelle[fa].kurz) + '</b> auf Seite 2 (' + esc(T.faelle[fa].ort) + '). Haken Sie ab, was Sie verstanden haben:</p>';
+      liste = T.faelle[fa].checkliste;
+      html += hakenHtml(liste, haken);
+      gate = true; knopfText = 'Weiter zu Etappe 2 (Ziel-Quiz)';
+    } else if (d.art !== 'ab') {
       // Gleicher Fall: Lösungen vergleichen, dann den anderen Fall zusammen lesen
       var f = ich.fall;
       html += '<h2>Etappe 1: Lösungen vergleichen</h2><p>Sie haben beide <b>' + esc(T.faelle[f].kurz) + '</b>. Vergleichen Sie Ihre Lösungen. Haken Sie ab, was bei Ihnen beiden stimmt:</p>';
@@ -492,7 +538,7 @@
       html += hakenHtml(liste, haken);
       html += '<h3>Dann zusammen lesen: ' + esc(T.faelle[anderer(f)].kurz) + '</h3><div class="karte">' + fmt(T.faelle[anderer(f)].zusammenfassung) + '</div>' +
         '<p class="klein">Lesen Sie diesen Fall auf Seite 2 (' + esc(T.faelle[anderer(f)].ort) + '). Besprechen Sie kurz: Was ist hier normal, was ist ein Alarmzeichen?</p>';
-      gate = true; knopfText = 'Weiter zu Etappe 2 (Venn-Diagramm)';
+      gate = true; knopfText = 'Weiter zu Etappe 2 (Ziel-Quiz)';
     } else if (ich.fall === fallJetzt) {
       html += '<h2>Etappe 1 · Sie erklären: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
         '<p>Ihr Team hört zu und hakt am Handy ab, was Sie erklärt haben. Nutzen Sie Ihr AB.</p>' +
@@ -501,11 +547,13 @@
       knopfText = null;
     } else {
       html += '<h2>Etappe 1 · Hören Sie zu: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
-        '<p>Ihr Team-Partner erklärt Ihnen den Fall. <b>Haken Sie ab</b>, was erklärt wurde. Fehlt etwas? <b>Fragen Sie nach!</b> Diese Etappe hat keine Wertung.</p>';
+        '<p>Ihr Team-Partner erklärt Ihnen den Fall. <b>Haken Sie ab</b>, was erklärt wurde. Fehlt etwas? <b>Fragen Sie nach!</b> Diese Etappe hat keine Wertung.</p>' +
+        '<p class="klein">Gut zuhören: Im Ziel-Quiz kommen Fragen zu diesem Fall.</p>';
       liste = T.faelle[fallJetzt].checkliste;
       html += hakenHtml(liste, haken);
-      gate = true; knopfText = d.phase === 'erklaeren1' && d.art === 'ab' ? 'Alles abgehakt – jetzt erkläre ich' : 'Alles abgehakt – weiter zu Etappe 2';
+      gate = true; knopfText = d.phase === 'erklaeren1' && d.art === 'ab' ? 'Alles abgehakt – jetzt erkläre ich' : 'Alles abgehakt – weiter zu Etappe 2 (Ziel-Quiz)';
     }
+    html += partnerNotieren(d);
     if (knopfText) html += '<button class="knopf knopf-gross" id="weiter">' + esc(knopfText) + '</button><p class="klein" id="fehlend"></p>';
     else html += '<button class="link-knopf" id="weiter2">Mein Team-Partner hat kein Handy – ich tippe selbst weiter</button>';
     zeigen(html, 'erklaeren-' + d.id + '-' + d.phase);
@@ -537,7 +585,7 @@
     }).join('');
   }
 
-  /* ---------- Etappe 2: Venn-Diagramm am Handy (jede Person auf dem eigenen Handy) ---------- */
+  /* ---------- AB 2: Venn-Diagramm am Handy (jede Person auf dem eigenen Handy) ---------- */
   var vennUi = { auswahl: null, gesehen: 0, sperreBis: 0 };
   function vennPlatz(d) { return sitzLesen('venn-' + d.id, {}); }
   function vennZeigen(d) {
@@ -555,15 +603,17 @@
     else if (v && v.versuche) rueck = '<div class="rueck schlecht">✘ ' + v.fehler + (v.fehler === 1 ? ' Nummer steht' : ' Nummern stehen') + ' noch im falschen Feld. Besprechen Sie es mit Ihrem Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + v.versuche + ')</span></div>';
     zeigen(
       duettKopf(d) +
-      '<h2>Etappe 2: Venn-Diagramm</h2>' +
-      (d.art === 'solo' ? '<p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter. Lesen Sie zuerst den anderen Fall auf Seite 2.</p>' : '') +
-      '<p>Füllen Sie zuerst <b>D1 auf dem AB</b> aus (Seite 3). Tragen Sie es dann hier ein: <b>Nummer antippen → Feld antippen</b>. Jede Person trägt auf dem <b>eigenen Handy</b> ein.</p>' +
-      '<p class="klein">Wertung: die Zeit für diese Etappe. Weiter geht es erst, wenn bei allen im Team alles richtig ist – dann startet sofort Etappe 3 (Ziel-Quiz).</p>' +
+      '<h2>AB 2: Venn-Diagramm</h2>' +
+      (a.length ? '' : '<p class="hinweis">Sie arbeiten allein. Den Fall von Mia und den Fall von Frau Kern finden Sie auf AB 1, Seite 2, und kurz auf AB 2.</p>') +
+      '<p>Füllen Sie zuerst das <b>Venn-Diagramm auf AB 2</b> aus. Tragen Sie es dann hier ein: <b>Nummer antippen → Feld antippen</b>. Jede Person trägt auf dem <b>eigenen Handy</b> ein.</p>' +
+      '<p class="klein">' + fmt(V.tipp) + '</p>' +
+      '<p class="klein">Wertung: die Zeit für das Venn-Diagramm (Top 10). Ihr Team ist im Ziel, wenn bei allen im Team alles richtig ist.</p>' +
       '<div id="vbereich"></div>' +
       '<button class="knopf knopf-gross" id="vpruefen">Prüfen</button>' +
       '<div id="vrueck">' + rueck + '</div>' +
       (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.vennFertig ? '✔ alles richtig' : 'trägt noch ein'); }).join(' · ') + '</p>' : '') +
-      '<details class="aussagen"><summary>Aussagen anzeigen</summary><ol>' + V.aussagen.map(function (x) { return '<li value="' + x.nr + '">' + esc(x.text) + '</li>'; }).join('') + '</ol></details>',
+      '<details class="aussagen"><summary>Aussagen anzeigen</summary><ol>' + V.aussagen.map(function (x) { return '<li value="' + x.nr + '">' + esc(x.text) + '</li>'; }).join('') + '</ol></details>' +
+      woerterhilfeHtml(false),
       'venn-' + d.id
     );
     vennBereich(d, fertig);
@@ -632,6 +682,61 @@
     });
   }
 
+  /* ---------- AB 2: Team wiederfinden ---------- */
+  // Code-Tausch: Jede Person tippt den Code vom Handy ihres Team-Partners ein (gegenseitig).
+  function ab2CodeZeigen() {
+    var A = srv.ab2 || {};
+    var altFeld = el('code2');
+    var altWert = altFeld ? altFeld.value : '';
+    var hatteFokus = altFeld && document.activeElement === altFeld;
+    zeigen(
+      '<h2>AB 2: Ihr Team finden</h2>' +
+      '<p>' + fmt(T.ab2.suchen) + '</p>' +
+      '<div class="codebox"><span>Ihr Code</span><b>' + esc(A.code || '…') + '</b><small>Zeigen Sie diesen Code Ihrem Team-Partner.</small></div>' +
+      (A.gewollt && A.gewollt.length ? '<div class="rueck gut">' + esc(A.gewollt.join(' und ')) + ' hat Ihren Code eingetippt. Tippen Sie jetzt den Code vom Handy von ' + esc(A.gewollt[0]) + ' ein.</div>' : '') +
+      (A.will ? '<div class="rueck gut">✔ Der Code von ' + esc(A.will) + ' stimmt. Jetzt muss ' + esc(A.will) + ' noch Ihren Code eintippen.</div>' : '') +
+      '<label for="code2">Code vom Handy Ihres Team-Partners:</label>' +
+      '<div class="codezeile"><input type="text" id="code2" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off"><button class="knopf" id="code2Ok">Prüfen</button></div>' +
+      (A.letzter === 'falsch' ? '<div class="rueck schlecht">✘ Diesen Code gibt es nicht – oder die Person hat schon ein Team. Schauen Sie genau auf das Handy Ihres Partners.</div>' : '') +
+      '<p class="klein">Wenn Sie beide den Code des anderen eingetippt haben, beginnt das Venn-Diagramm.</p>' +
+      '<button class="link-knopf" id="pool">Mein Team-Partner aus AB 1 ist heute nicht da</button>', 'ab2-code'
+    );
+    var feld = el('code2');
+    feld.value = altWert;
+    if (hatteFokus) feld.focus();
+    var pruefen = function () { var c = feld.value.replace(/\D/g, ''); if (c.length === 3) { feld.value = ''; aktion({ aktion: 'code2', code: c }); } };
+    el('code2Ok').onclick = pruefen;
+    feld.onkeydown = function (e) { if (e.key === 'Enter') pruefen(); };
+    el('pool').onclick = function () { aktion({ aktion: 'ab2Pool' }); };
+  }
+  function ab2PoolZeigen() {
+    var A = srv.ab2 || {};
+    zeigen(
+      '<div class="haltestelle">🚏</div><h2 class="mitte">Ihr Handy sucht ein Team für Sie</h2>' +
+      '<p>Sie bekommen gleich einen neuen Team-Partner – jemanden, dessen Partner heute auch fehlt. <b>Lassen Sie diese Seite offen.</b></p>' +
+      (A.poolSeit ? '<p class="klein">Sie warten seit ' + mmss(A.poolSeit) + ' min. Bleibt niemand übrig, kommen Sie nach knapp 2 Minuten in ein Team dazu oder arbeiten allein.</p>' : '') +
+      '<button class="link-knopf" id="zurueck">Mein Team-Partner ist doch da</button>', 'ab2-pool'
+    );
+    el('zurueck').onclick = function () { aktion({ aktion: 'ab2PoolZurueck' }); };
+  }
+  // Team aus AB 1 (gleicher Tag): Warten, bis alle im Team den QR-Code von AB 2 gescannt haben
+  function ab2WartenZeigen(d) {
+    var a = andere(d);
+    var fehlen = a.filter(function (m) { return !m.ab2; });
+    var weg = fehlen.some(function (m) { return !m.aktiv; });
+    zeigen(
+      '<div class="duettkarte" style="background:' + d.farbe + '">' +
+      '<div class="tier">' + d.emoji + '</div><div class="tiername">Team ' + esc(d.tier) + '</div>' +
+      a.map(function (m) { return '<div class="partner">' + esc(m.name) + '</div>'; }).join('') +
+      '</div>' +
+      '<h2>AB 2</h2><p>' + fmt(T.ab2.weiter) + ' Setzen Sie sich zusammen.</p>' +
+      '<div class="karte">Warten auf: ' + fehlen.map(function (m) { return '<b>' + esc(m.name) + '</b>' + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join(', ') +
+      '<br><span class="klein">' + (fehlen.length === 1 ? 'Diese Person muss' : 'Diese Personen müssen') + ' auch den <b>QR-Code auf AB 2</b> scannen. Dann beginnt das Venn-Diagramm.</span></div>' +
+      (weg ? '<button class="link-knopf" id="fehlt">Mein Team-Partner ist heute nicht da</button>' : ''), 'ab2-warten-' + d.id
+    );
+    if (el('fehlt')) el('fehlt').onclick = function () { aktion({ aktion: 'partnerFehlt' }); };
+  }
+
   /* ---------- Ziel-Quiz ---------- */
   var quiz = { offen: false };
   function quizFragen() {
@@ -658,8 +763,7 @@
     quiz.offen = true;
     zeigen(
       duettKopf(d) +
-      etappeBanner(d, 'venn') +
-      '<h2>Etappe 3: Ziel-Quiz 🏁</h2>' +
+      '<h2>Etappe 2: Ziel-Quiz 🏁</h2>' +
       '<p class="klein">Fragen zum Fall Ihres Team-Partners. Die Zeit läuft. Jede falsche Antwort: +' + T.strafeSekunden + ' Sekunden.</p>' +
       '<div class="punkte-zeile"><span>Frage ' + (nr + 1) + ' von ' + fragen.length + '</span></div>' +
       '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +
@@ -686,15 +790,21 @@
     });
   }
 
-  /* ---------- Ziel: Gesamtwertung, Etappen, Bonus-Etappen ---------- */
+  /* ---------- Ziel (AB 1: Gesamtwertung · AB 2: Venn), Etappen, Bonus-Etappen ---------- */
   function zielZeigen(d) {
     var lokal = !!srv.lokal;
-    var etappen = ['venn', 'quiz', 'gitter', 'sprint'].map(function (k) { return etappeText(d, k); }).filter(Boolean);
+    var ab2 = d.phase === 'ziel2';
+    var etappen = ['quiz', 'venn', 'gitter', 'sprint'].map(function (k) { return etappeText(d, k); }).filter(Boolean);
+    var kopf = ab2
+      ? '<div class="ziel"><div class="flagge">🏁</div><h2>AB 2 geschafft!</h2>' +
+        (lokal ? '' : etappeBanner(d, 'venn')) + '</div>'
+      : '<div class="ziel"><div class="flagge">🏁</div><h2>Ihr Team ist im Ziel!</h2>' +
+        (lokal ? '' : '<div class="platz">Platz ' + d.platz + '</div><p class="klein">Gesamtwertung (Zieleinlauf) – bisher ' + d.imZiel + ' Team' + (d.imZiel === 1 ? '' : 's') + ' im Ziel</p>') +
+        (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
+        '</div>' + partnerNotieren(d) +
+        '<p class="klein">Mit <b>AB 2</b> geht es später im selben Team weiter: Scannen Sie dann den QR-Code auf AB 2.</p>';
     zeigen(
-      '<div class="ziel"><div class="flagge">🏁</div><h2>Ihr Team ist im Ziel!</h2>' +
-      (lokal ? '' : '<div class="platz">Platz ' + d.platz + '</div><p class="klein">Gesamtwertung (Zieleinlauf) – bisher ' + d.imZiel + ' Team' + (d.imZiel === 1 ? '' : 's') + ' im Ziel</p>') +
-      (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
-      '</div>' +
+      kopf +
       (etappen.length ? '<h3>Ihre Etappen</h3><div class="karte etappen">' + etappen.join('<br>') + '</div>' +
         (lokal ? '' : '<p class="klein">Die Plätze können sich noch ändern, wenn andere Teams eine Etappe schneller schaffen.</p>') : '') +
       '<h3>Bonus-Etappen für die Schnellen (freiwillig)</h3>' +
@@ -702,7 +812,7 @@
         (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
       '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Team · ' +
         (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
-      '<p class="klein">Team ' + esc(d.tier) + ': ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id
+      '<p class="klein">Team ' + esc(d.tier) + ': ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id + '-' + d.phase
     );
     el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
     el('b2').onclick = function () { ui = { modus: 'sprint' }; uiSpeichern(); sprint = { laeuft: false, ende: false }; sprintZeigen(); };
@@ -958,7 +1068,7 @@
 
   function gitterAktualisieren(erzwingen) {
     var d = srv.duett;
-    if (!d || d.phase !== 'ziel') { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
+    if (!imZiel(d)) { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
     var W = T.wortgitter;
     if (uebung.fuerDuett !== d.id) uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: d.id };
     if (uebung.laeuft) return;   // Das Training hat einen eigenen Bildschirm, Abfragen stören dort nicht
@@ -1182,7 +1292,11 @@
   }
 
   /* ---------- Start ---------- */
-  if (PROBE) document.getElementById('kopfzeile').textContent = 'KB I · Team-Rallye · Probe';
+  if (AB === 2) {
+    document.getElementById('titel').textContent = T.ab2.titel;
+    document.title = 'Team-Rallye AB 2 – ' + T.ab2.titel;
+  }
+  document.getElementById('kopfzeile').textContent = 'KB I · Team-Rallye' + (AB === 2 ? ' · AB 2' : '') + (PROBE ? ' · Probe' : '');
   if (!name || !klasse) zeigeAnmeldung();
   else verbinden();
 })();
