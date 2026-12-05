@@ -21,39 +21,39 @@
   .chip span { font-size: .9vw; opacity: .9; }
   #qr { background: #fff; padding: .35vw; border-radius: .5vw; width: 7.2vw; height: 7.2vw; }
   #qr canvas, #qr img { width: 100% !important; height: 100% !important; }
-  main { flex: 1; display: grid; grid-template-columns: 22fr 32fr 23fr 23fr; gap: 1vw; padding: 1vw; min-height: 0; }
+  main { flex: 1; display: grid; grid-template-columns: 25fr 25fr 50fr; gap: 1vw; padding: 1vw; min-height: 0; }
   section { background: #fff; border: 2px solid var(--rand); border-radius: 1vw; padding: .8vw 1vw; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
-  section h2 { margin: 0 0 .6vw; font-size: 1.45vw; color: var(--dunkel); }
-  .namen { display: flex; flex-wrap: wrap; gap: .45vw; align-content: flex-start; }
-  .name { border-radius: 2vw; padding: .3vw .8vw; font-weight: 700; color: #fff; font-size: 1.05vw; white-space: nowrap; }
+  section h2 { margin: 0 0 .5vw; font-size: 1.45vw; color: var(--dunkel); }
+  .info { font-size: .9vw; color: #4A5A5E; margin: -.2vw 0 .5vw; }
+  .gruppe { margin-bottom: .7vw; }
+  .gruppe h3 { margin: 0 0 .3vw; font-size: 1vw; color: #4A5A5E; font-weight: 700; }
+  .namen { display: flex; flex-wrap: wrap; gap: .35vw; align-content: flex-start; }
+  .name { border-radius: 2vw; padding: .2vw .7vw; font-weight: 700; color: #fff; font-size: .95vw; white-space: nowrap; background: var(--petrol); }
   .name.A { background: var(--A); } .name.B { background: var(--B); }
   .name.blass { opacity: .45; }
-  .warte { margin-top: 1vw; border-top: 2px dashed var(--rand); padding-top: .7vw; }
-  .warte .name { box-shadow: 0 0 0 .2vw #FFE08A; }
-  .duette { display: grid; grid-template-columns: 1fr 1fr; gap: .6vw; align-content: flex-start; overflow: hidden; }
-  .duett { border-radius: .8vw; padding: .5vw .7vw; color: #fff; display: flex; gap: .6vw; align-items: center; }
-  .duett .tier { font-size: 2.4vw; line-height: 1; }
-  .duett .wer { font-weight: 700; font-size: 1.05vw; line-height: 1.2; }
-  .duett .wo { font-size: .9vw; opacity: .95; }
-  .stufen { display: flex; gap: .2vw; margin-top: .25vw; }
-  .stufen i { flex: 1; height: .45vw; min-width: 1.4vw; border-radius: .3vw; background: rgba(255,255,255,.35); }
-  .stufen i.an { background: #fff; }
-  ol.ziel { list-style: none; margin: 0; padding: 0; }
-  ol.ziel li { display: flex; align-items: center; gap: .6vw; padding: .35vw .5vw; border-radius: .6vw; margin-bottom: .3vw; background: var(--hell); font-size: 1.15vw; }
-  ol.ziel li .pl { font-weight: 800; width: 2.6vw; text-align: center; font-size: 1.4vw; }
-  ol.ziel li .tier { font-size: 1.8vw; }
-  ol.ziel li .wer { flex: 1; font-weight: 700; }
-  ol.ziel li .zeit { font-variant-numeric: tabular-nums; color: #4A5A5E; text-align: right; }
-  ol.ziel li.neu { animation: neu 2.5s ease-out; }
-  @keyframes neu { 0% { background: #FFE08A; transform: scale(1.04); } 100% { background: var(--hell); transform: scale(1); } }
-  .etappe-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: .5vw; }
-  .punkte-reihe { display: flex; gap: .35vw; }
-  .punkte-reihe i { width: .7vw; height: .7vw; border-radius: 50%; background: var(--rand); }
-  .punkte-reihe i.an { background: var(--petrol); }
-  .etappe-info { font-size: .9vw; color: #4A5A5E; margin: -.3vw 0 .5vw; }
-  ol.ziel.etappe li { font-size: 1.05vw; }
-  ol.ziel.etappe { animation: blenden .6s ease-out; }
-  @keyframes blenden { from { opacity: 0; } to { opacity: 1; } }
+  .team { display: flex; align-items: center; gap: .45vw; border-radius: .6vw; padding: .25vw .5vw; color: #fff; margin-bottom: .3vw; font-size: .95vw; font-weight: 700; }
+  .team .tier { font-size: 1.4vw; line-height: 1; }
+  ol.liste { list-style: none; margin: 0; padding: 0; }
+  ol.liste li { display: flex; align-items: center; gap: .5vw; padding: .3vw .5vw; border-radius: .6vw; margin-bottom: .3vw; background: var(--hell); font-size: 1.1vw; }
+  .pl { font-weight: 800; width: 2.4vw; text-align: center; font-size: 1.25vw; flex: none; }
+  .tier { font-size: 1.6vw; flex: none; }
+  .wer { flex: 1; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zeit { font-variant-numeric: tabular-nums; color: #4A5A5E; text-align: right; flex: none; }
+  table.gesamt { width: 100%; border-collapse: separate; border-spacing: 0 .3vw; font-size: 1.15vw; }
+  table.gesamt th { font-size: .95vw; color: #4A5A5E; font-weight: 700; text-align: right; padding: 0 .5vw; }
+  table.gesamt th.links { text-align: left; }
+  table.gesamt td { background: var(--hell); padding: .35vw .5vw; text-align: right; font-variant-numeric: tabular-nums; }
+  table.gesamt td:first-child { border-radius: .6vw 0 0 .6vw; text-align: center; font-weight: 800; width: 3vw; }
+  table.gesamt td:last-child { border-radius: 0 .6vw .6vw 0; font-weight: 800; font-size: 1.35vw; width: 6vw; }
+  table.gesamt td.team2 { text-align: left; font-weight: 700; }
+  table.gesamt td.null { color: #9AAAAE; }
+  table.gesamt tr.unterwegs td { background: #F3F6F7; color: #7A8A8E; }
+  .hoch { color: #1B6E35; font-size: .85vw; font-weight: 800; margin-left: .3vw; }
+  .plus { display: inline-block; color: #1B6E35; font-size: .85vw; font-weight: 800; margin-left: .25vw; animation: plus 4s ease-out forwards; }
+  @keyframes plus { 0% { opacity: 1; transform: scale(1.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+  tr.neu td { animation: neu 2.5s ease-out; }
+  li.neu { animation: neu 2.5s ease-out; }
+  @keyframes neu { 0% { background: #FFE08A; } 100% { background: var(--hell); } }
   .leer { color: #8A9A9E; font-style: italic; }
   footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; }
   .wahl { margin: auto; text-align: center; font-size: 1.6vw; }
@@ -67,17 +67,14 @@
     <div class="chip"><b id="c-arbeiten">0</b><span>arbeiten</span></div>
     <div class="chip"><b id="c-warten">0</b><span>warten</span></div>
     <div class="chip"><b id="c-duette">0</b><span>Teams</span></div>
-    <div class="chip"><b id="c-ziel">0</b><span>im Ziel</span></div>
+    <div class="chip"><b id="c-ziel">0</b><span>am Etappenziel</span></div>
   </div>
   <div id="qr" title="QR-Code zur Handy-Seite"></div>
 </header>
 <main id="haupt">
-  <section><h2>✍️ Start: allein</h2><div class="namen" id="arbeiten"></div>
-    <div class="warte"><h2>🚏 Warten auf ein Team</h2><div class="namen" id="warten"></div></div></section>
-  <section><h2>👥 Teams unterwegs</h2><div class="duette" id="duette"></div></section>
-  <section><h2>🏁 Gesamtwertung</h2><div class="etappe-info">Zieleinlauf – Top 10</div><ol class="ziel" id="ziel"></ol></section>
-  <section><div class="etappe-kopf"><h2 id="etappe-titel">🏅 Etappen</h2><div class="punkte-reihe" id="etappe-punkte"></div></div>
-    <div class="etappe-info" id="etappe-info"></div><ol class="ziel etappe" id="etappe-liste"></ol></section>
+  <section><h2>🧭 Unterwegs</h2><div id="unterwegs"></div></section>
+  <section><h2>🏁 Etappenziel</h2><div class="info" id="ziel-info">Einlauf nach dem Ziel-Quiz</div><ol class="liste" id="ziel"></ol></section>
+  <section><h2>🏆 Gesamtwertung</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
 </main>
 <footer id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</footer>
 <script src="config.js"></script>

@@ -85,7 +85,7 @@ try {
   beamer.on('pageerror', (e) => konsole.push('Beamer: ' + e.message));
   await beamer.goto(BASIS + 'beamer.html?klasse=k2&wechsel=1');
   await warte(1500);
-  pruefe((await beamer.textContent('#arbeiten')).includes('Ayşe K.'), 'Beamer zeigt die Arbeitenden');
+  pruefe((await beamer.textContent('#unterwegs')).includes('Ayşe K.') && /Allein am Blatt/.test(await beamer.textContent('#unterwegs')), 'Beamer zeigt die Arbeitenden (Spalte Unterwegs)');
 
   // Fertig-Check: richtige Antwort finden (Erklärung aus inhalte.js: Index 0 ist richtig – Buttons sind gemischt)
   async function fertigCheck(h, mitFehler) {
@@ -130,7 +130,7 @@ try {
   pruefe(true, 'zweites Duett gebildet');
   await warte(1200);
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_1.png') });
-  pruefe((await beamer.$$('.duett')).length === 2, 'Beamer: 2 Duette unterwegs');
+  pruefe((await beamer.$$('#unterwegs .team')).length === 2, 'Beamer: 2 Teams unterwegs');
 
   console.log('\n== Code-Tausch beim Zusammensetzen');
   const d1 = [As[0], Bs[0]];
@@ -151,23 +151,47 @@ try {
   await d1[1].s.fill('#code', cA);
   await d1[1].s.click('#codeOk');
 
-  console.log('\n== Etappe 1: Erklären mit Partner-Check');
-  await d1[1].s.waitForSelector('.haken', { timeout: 5000 });
-  pruefe(await d1[1].s.isDisabled('#weiter'), 'B (hört zu): „weiter“ gesperrt, bis alles abgehakt ist');
-  pruefe((await d1[0].s.textContent('h2')).includes('Sie erklären'), 'A sieht: Sie erklären jetzt');
-  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_4_abhaken.png') });
-  for (const cb of await d1[1].s.$$('.haken input')) await cb.check();
-  await d1[1].s.click('#weiter');
-  await d1[0].s.waitForSelector('.haken', { timeout: 5000 });
-  pruefe((await d1[1].s.textContent('h2')).includes('Sie erklären'), 'Rollen getauscht: B erklärt Fall B');
-  for (const cb of await d1[0].s.$$('.haken input')) await cb.check();
+  console.log('\n== Etappe 1: Fälle erklären (ohne Abhaken)');
+  await d1[1].s.waitForFunction(() => /Erklären Sie sich gegenseitig/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe(!(await d1[1].s.$('.haken')) && /Gut zuhören/.test(await d1[1].s.textContent('main')), 'Etappe 1: keine Abhak-Liste, Hinweis „gleich tragen Sie beide A1 und B1 ein“');
+  await d1[1].s.screenshot({ path: path.join(ERG, 'w6_4_erklaeren.png') });
   await d1[0].s.click('#weiter');
-  await d1[1].s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Etappe 2: Ziel-Quiz'), null, { timeout: 5000 });
-  pruefe(true, 'beide Handys: Etappe 2 Ziel-Quiz (kein Venn-Diagramm in AB 1)');
+  await d1[0].s.waitForSelector('.rueck.gut', { timeout: 5000 });
+  await d1[1].s.waitForFunction(() => /✔ fertig/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe(true, 'A tippt „Wir haben beide erklärt“ → B sieht „✔ fertig“, Etappe 1 läuft weiter');
+  await d1[1].s.click('#weiter');
+  for (const h of d1) await h.s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('A1 und B1'), null, { timeout: 5000 });
+  pruefe(true, 'beide haben erklärt → Etappe 2: Ziel-Quiz – A1 und B1');
 
-  console.log('\n== Ziel-Quiz');
+  console.log('\n== Ziel-Quiz, Teil 1: A1 und B1 am Handy');
+  const loes = await d1[0].s.evaluate(() => ({ b: W6.a1.map((r) => r.dms), a: W6.a1.concat(W6.b1.kern, W6.b1.weber).map((r) => (r.alarm ? 'a' : 'n')) }));
+  async function a1b1(h, falsche) {
+    for (let i = 0; i < loes.b.length; i++) {
+      const b = i < falsche ? (loes.b[i] === 'D' ? 'M' : 'D') : loes.b[i];
+      await h.s.click(`.abtn[data-b="${i}"][data-w="${b}"]`);
+    }
+    for (let k = 0; k < loes.a.length; k++) await h.s.click(`.abtn[data-a="${k}"][data-w="${loes.a[k]}"]`);
+  }
+  pruefe(await d1[0].s.isDisabled('#apruefen') && /noch 27 offen/.test(await d1[0].s.textContent('#apruefen')), 'Prüfen gesperrt, solange Angaben fehlen (27 offen)');
+  await a1b1(d1[0], 2);
+  await d1[0].s.click('#apruefen');
+  await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
+  const aText = await d1[0].s.textContent('#arueck');
+  pruefe(/2 Angaben stimmen noch nicht/.test(aText) && /−5 Punkte/.test(aText) && await d1[0].s.isDisabled('#apruefen'), 'zwei Fehler → „2 Angaben stimmen noch nicht“, −5 Punkte, kurze Pause', aText);
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5a_a1b1.png'), fullPage: true });
+  for (let i = 0; i < 2; i++) await d1[0].s.click(`.abtn[data-b="${i}"][data-w="${loes.b[i]}"]`);
+  await d1[0].s.waitForSelector('#apruefen:not([disabled])', { timeout: 8000 });
+  await d1[0].s.click('#apruefen');
+  await d1[0].s.waitForFunction(() => /A1 und B1 sind bei Ihnen richtig/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe(/Warten auf/.test(await d1[0].s.textContent('main')), 'A fehlerfrei → wartet auf B');
+  await a1b1(d1[1], 0);
+  await d1[1].s.click('#apruefen');
+  for (const h of d1) await h.s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Handeln-Check'), null, { timeout: 6000 });
+  pruefe(true, 'beide fehlerfrei → Teil 2: Handeln-Check');
+
+  console.log('\n== Ziel-Quiz, Teil 2: Handeln-Check');
   async function quiz(h, falschBeiErster) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       await h.s.waitForSelector('.antwort:not([disabled])', { timeout: 6000 });
       if (falschBeiErster && i === 0) {
         await h.s.click('.antwort[data-i="2"]');
@@ -183,14 +207,13 @@ try {
   await d1[0].s.waitForSelector('.flagge', { timeout: 5000 });
   pruefe((await d1[0].s.textContent('h2')).includes('Sie sind fertig'), 'A fertig, wartet auf B');
   await quiz(d1[1], false);
-  await d1[0].s.waitForSelector('.platz', { timeout: 6000 });
+  await d1[0].s.waitForFunction(() => /Etappenziel erreicht/.test(document.querySelector('main').textContent), null, { timeout: 6000 });
   const platz = await d1[0].s.textContent('.platz');
-  pruefe(platz.includes('Platz 1'), 'Team im Ziel: ' + platz);
-  const etappenText = await d1[0].s.textContent('.etappen');
-  pruefe(!/Venn-Diagramm/.test(etappenText) && /Ziel-Quiz/.test(etappenText) && /Top 10/.test(etappenText), 'Ziel zeigt die Etappe Ziel-Quiz mit Platz', etappenText);
+  pruefe(platz.includes('+90'), 'Etappenziel: 100 − 5 × (1 Fehlversuch + 1 falsche Antwort) = ' + platz);
+  const zielText = await d1[0].s.textContent('main');
+  pruefe(/Platz 1 von 2/.test(zielText) && /in der Gesamtwertung/.test(zielText) && /bis zu 100 Punkte/.test(zielText), 'Ziel: Platz in der Gesamtwertung (alle Teams), Bonus-Etappen „bis zu 100 Punkte“');
   const notiz = await d1[0].s.textContent('.notiz');
   pruefe(notiz.includes('oben auf AB 1') && notiz.includes(d1[1].name), 'Ziel: Hinweis „Team-Partner oben auf AB 1 eintragen“ mit Namen', notiz);
-  pruefe((await d1[0].s.textContent('.ziel')).includes('30'), '30 Strafsekunden angezeigt');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
 
   console.log('\n== Bonus: Wortgitter zu zweit');
@@ -317,10 +340,9 @@ try {
   await d1[0].s.waitForSelector('.ergebnis', { timeout: 8000 });
   await d1[1].s.waitForSelector('.ergebnis', { timeout: 8000 });
   const ergebnis = await d1[0].s.textContent('main');
-  const summe = woerter.reduce((x, w) => x + w.length, 0);
   const gesamt = Number((await d1[0].s.textContent('.ziel .platz')).match(/\d+/)[0]);
-  pruefe(/Ihr Team ist fertig/.test(ergebnis) && /bis alle fertig waren/.test(ergebnis) && gesamt > summe + 135 && gesamt <= summe + 150,
-    `Ergebnis erst, wenn beide fertig sind: ${summe} Buchstaben + Zeitbonus = ${gesamt} Punkte`);
+  pruefe(/Ihr Team ist fertig/.test(ergebnis) && /bis alle fertig waren/.test(ergebnis) && gesamt >= 80 + 15 && gesamt <= 100,
+    `Ergebnis erst, wenn beide fertig sind: 16 × 5 + Zeitbonus = ${gesamt} Punkte`);
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6b_gitter_ergebnis.png') });
 
   console.log('\n== Bonus: Skalen-Sprint');
@@ -353,9 +375,11 @@ try {
   pruefe(pkt >= 8 * 100 + 2 * 150, 'Sprint fehlerfrei: ' + pkt + ' Punkte');
   await warte(1500);
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_2.png') });
-  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Gesamtwertung zeigt das Team');
-  await beamer.waitForFunction((p) => /Skalen-Sprint/.test(document.getElementById('etappe-titel').textContent) && document.getElementById('etappe-liste').textContent.includes(p), String(pkt), { timeout: 8000 });
-  pruefe(true, 'Beamer: Etappen-Top-10 wechselt, Skalen-Sprint zeigt die Punkte');
+  pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Etappenziel-Einlauf zeigt das Team');
+  await beamer.waitForFunction(() => document.querySelectorAll('#gesamt tr').length === 3, null, { timeout: 8000 });
+  const gesamtZeile = await beamer.$$eval('#gesamt tr:nth-child(2) td', (t) => t.map((x, i) => (i === 1 ? x.textContent : (x.firstChild ? x.firstChild.textContent : '')).trim()));
+  pruefe(gesamtZeile[1].includes(As[0].name) && gesamtZeile[2] === '90' && Number(gesamtZeile[5]) === 90 + Number(gesamtZeile[3]) + Number(gesamtZeile[4]) && !(await beamer.$('#etappe-titel')),
+    'Beamer: Gesamtwertung zeigt alle Teams (2), Punkte je Teil und Summe – keine wechselnde Tafel', gesamtZeile);
 
   console.log('\n== AB 2 am selben Tag: dasselbe Team');
   await d1[0].s.goto(BASIS + 'duett.html?ab=2');
@@ -394,8 +418,8 @@ try {
   await venn(d1[1], 0);
   await d1[1].s.click('#vpruefen');
   await d1[0].s.waitForFunction(() => /AB 2 geschafft/.test(document.querySelector('main').textContent), null, { timeout: 6000 });
-  const banner = await d1[0].s.textContent('.etappe-banner');
-  pruefe(/Venn-Diagramm/.test(banner) && /Platz 1/.test(banner) && !!(await d1[0].s.$('#b1')), 'beide fehlerfrei → AB 2 geschafft, Venn Platz 1, Bonus-Etappen weiter offen: ' + banner.trim());
+  const vennPunkte = await d1[0].s.textContent('.platz');
+  pruefe(vennPunkte.includes('+95') && !!(await d1[0].s.$('#b1')), 'beide fehlerfrei → AB 2 geschafft: 1 Fehlversuch → ' + vennPunkte + ', Bonus-Etappen weiter offen');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_9_ab2_ziel.png') });
 
   console.log('\n== AB 2 mit neuen Handys: Team per Code-Tausch');
@@ -420,9 +444,10 @@ try {
   pruefe((await neu[0].s.textContent('.duettkopf')).includes('Fatima R.'), 'Code gegenseitig → Team, direkt beim Venn-Diagramm');
 
   await warte(1500);
-  await beamer.waitForFunction(() => /Venn/.test(document.getElementById('etappe-titel').textContent), null, { timeout: 10000 });
-  pruefe(/Ayşe K\.|Ben M\./.test(await beamer.textContent('#etappe-liste')), 'Beamer: Etappe AB 2 · Venn-Diagramm mit Team');
-  pruefe(/AB 2 · Venn-Diagramm/.test(await beamer.textContent('#duette')), 'Beamer: neues AB-2-Team unterwegs');
+  await beamer.waitForFunction(() => /🔵/.test(document.getElementById('gesamt').textContent), null, { timeout: 10000 });
+  const vennZelle = await beamer.$$eval('#gesamt tr:nth-child(2) td', (t) => t[3] ? t[3].firstChild.textContent.trim() : '');
+  pruefe(vennZelle === '95', 'Beamer: Gesamtwertung bekommt die Spalte 🔵 Venn mit 95 Punkten', vennZelle);
+  pruefe(/AB 2 · Venn-Diagramm/.test(await beamer.textContent('#unterwegs')) && (await beamer.textContent('#unterwegs')).includes('Elif S.'), 'Beamer: neues AB-2-Team unterwegs');
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_3.png') });
 
   console.log('\n== Ohne Netz');
@@ -439,7 +464,17 @@ try {
   await o.waitForSelector('#gefunden');
   await o.click('#gefunden');
   await o.waitForSelector('.haken, h2');
-  pruefe((await o.textContent('h2')).includes('Hören Sie zu') || (await o.textContent('h2')).includes('Sie erklären'), 'ohne Netz: Team selbst gesucht → Erklären');
+  pruefe((await o.textContent('h2')).includes('Erklären Sie sich gegenseitig'), 'ohne Netz: Team selbst gesucht → Etappe 1 Erklären');
+  await o.click('#weiter');
+  await o.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('A1 und B1'), null, { timeout: 5000 });
+  const ol = await o.evaluate(() => ({ b: W6.a1.map((r) => r.dms), a: W6.a1.concat(W6.b1.kern, W6.b1.weber).map((r) => (r.alarm ? 'a' : 'n')) }));
+  for (let i = 0; i < ol.b.length; i++) await o.click(`.abtn[data-b="${i}"][data-w="${ol.b[i]}"]`);
+  for (let k = 0; k < ol.a.length; k++) await o.click(`.abtn[data-a="${k}"][data-w="${ol.a[k]}"]`);
+  await o.click('#apruefen');
+  await o.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Handeln-Check'), null, { timeout: 5000 });
+  for (let i = 0; i < 5; i++) { await o.waitForSelector('.antwort:not([disabled])'); await o.click('.antwort[data-i="0"]'); await warte(1100); }
+  await o.waitForFunction(() => /Etappenziel erreicht/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe((await o.textContent('.platz')).includes('+100'), 'ohne Netz: A1/B1 und Handeln-Check fehlerfrei → Etappenziel +100');
   await o.goto(BASIS + 'duett.html?ab=2');
   await o.waitForSelector('#gefunden', { timeout: 10000 });
   await o.click('#gefunden');

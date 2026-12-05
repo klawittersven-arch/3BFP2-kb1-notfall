@@ -3,7 +3,8 @@
    AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (2 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
    AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter auf Papier.
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
-   AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz → Ziel, danach Bonus-Etappen.
+   AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check)
+   → Etappenziel, danach Bonus-Etappen. Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe.
    AB 2 (QR-Code mit ?ab=2): gleiches Team (am selben Tag automatisch, sonst Code-Tausch) → Venn-Diagramm → Ziel.
    Top 10 je Etappe (außer Erklären).
    **fett** wird fett gedruckt. Kennungen (id) nicht ändern – der Server kennt sie.
@@ -113,41 +114,58 @@ var W6 = {
     ]
   },
 
-  /* ---------- AB 1, Etappe 2: Ziel-Quiz – Fragen zum Fall der Team-Partnerin / des Team-Partners + 1 Gipsfrage ---------- */
-  // Wer Fall A bearbeitet hat, bekommt die Fragen zu Fall B (fallB) – und umgekehrt.
-  zielQuiz: {
-    fallA: [
-      { id: 'za1', frage: 'Mia sagt: „In meinen Fingern krabbeln Ameisen.“ Das ist …',
-        antworten: ['ein Alarmzeichen: Die Sensibilität ist gestört.', 'normal nach einem Bruch.', 'ein Zeichen für eine gestörte Motorik.'], richtig: 0,
-        erklaerung: 'Kribbeln = Sensibilität gestört → Alarmzeichen, sofort melden.' },
-      { id: 'za2', frage: 'Was ist eine Grünholzfraktur?',
-        antworten: ['Der Knochen ist gebrochen, die Knochenhaut bleibt erhalten – nur bei Kindern.', 'Ein Bruch der Speiche nahe am Handgelenk.', 'Ein offener Bruch mit Wunde.'], richtig: 0,
-        erklaerung: 'Grünholzfraktur: Die Knochenhaut (Periost) bleibt erhalten – wie bei einem grünen Zweig. Nur im Kindesalter.' },
-      { id: 'za3', frage: 'Mia war auf dem Balkon. **Beide** Hände sind kühl. Das ist …',
-        antworten: ['normal – im Seitenvergleich gibt es keinen Unterschied.', 'ein Alarmzeichen für die Durchblutung.', 'ein Zeichen für ein Kompartmentsyndrom.'], richtig: 0,
-        erklaerung: 'DMS immer im Seitenvergleich: Ist die gesunde Hand genauso kühl, kommt es von der Kälte.' }
+  /* ---------- AB 1, Etappe 2: Ziel-Quiz, Teil 1 – A1 und B1 (wie auf AB 1, Seite 2) ----------
+     Jede Person trägt BEIDE Fälle am eigenen Handy ein. Lösung: A1B1_LOESUNG im Worker (Test prüft die Gleichheit).
+     wer: 💬 Mia sagt · 👨 Vater sagt · 👀 Sie sehen/prüfen · dms: D, M, S, Sch oder – · alarm: true/false */
+  a1: [
+    { wer: '💬', text: '„Guck mal, ich kann eine Faust machen und alle Finger strecken!“', dms: 'M', alarm: false },
+    { wer: '💬', text: '„In meinen Fingern krabbeln ganz viele Ameisen.“', dms: 'S', alarm: true },
+    { wer: '👨', text: '„Ihre Finger sehen aus wie kleine Würstchen. Vorhin waren sie noch dünner.“', dms: 'D', alarm: true },
+    { wer: '💬', text: '„Es juckt so unter dem Gips! Darf ich mit dem Stift kratzen?“', dms: '–', alarm: false },
+    { wer: '👀', text: 'Mia war mit dem Vater kurz auf dem Balkon. **Beide** Hände sind kühl.', dms: 'D', alarm: false },
+    { wer: '👀', text: 'Sie drücken auf Mias Daumennagel. Er bleibt weiß, bis Sie bis 4 gezählt haben.', dms: 'D', alarm: true },
+    { wer: '💬', text: '„Wenn du meinen kleinen Finger anfasst, merke ich gar nichts.“', dms: 'S', alarm: true },
+    { wer: '👀', text: 'Mia soll winken: Der Zeigefinger bewegt sich kaum. Die gesunde Hand winkt kräftig.', dms: 'M', alarm: true },
+    { wer: '💬', text: '„Der Gips drückt so doll. Es tut immer mehr weh!“', dms: 'Sch', alarm: true },
+    { wer: '💬', text: '„Der Gips ist so schwer und langweilig.“', dms: '–', alarm: false }
+  ],
+  a1Buchstaben: ['D', 'M', 'S', 'Sch', '–'],
+  b1: {
+    kern: [
+      { zeit: '20:00', befund: 'Finger rosig, warm wie rechts. Nagel nach 1 s rosa. Bewegt und spürt alle Finger.', sagt: '„Alles gut, danke. Schmerzen 3 von 10.“', alarm: false },
+      { zeit: '22:00', befund: 'Das Fenster ist offen. **Beide** Hände sind kühl. Nagel nach 2 s rosa. Bewegt und spürt alle Finger.', sagt: '„Ein bisschen frisch hier. 3 von 10.“', alarm: false },
+      { zeit: '00:00', befund: 'Finger **dick**, **blass**, **kühler als rechts**. Nagel **erst nach 4 s** rosa. **Bewegt die Finger kaum.**', sagt: '„Mein **Daumen kribbelt**. Ach, das geht schon. Ich will Sie nicht stören. Vielleicht 4 von 10.“', alarm: true },
+      { zeit: '01:00', befund: '(nach Ihren Maßnahmen) Finger rosig, warm wie rechts. Nagel nach 2 s rosa. Bewegt und spürt alle Finger.', sagt: '„Das Kribbeln ist weg. 2 von 10.“', alarm: false }
     ],
-    fallB: [
-      { id: 'zb1', frage: 'Ab welcher Uhrzeit hat Frau Kern Alarmzeichen?',
-        antworten: ['00:00 Uhr', '22:00 Uhr', '20:00 Uhr'], richtig: 0,
-        erklaerung: 'Um 00:00 Uhr: Finger dick, blass, kühler als rechts; Nagel 4 s; Finger kaum beweglich; Daumen kribbelt.' },
-      { id: 'zb2', frage: 'Frau Kern sagt: „Ich will Sie nicht stören.“ Ihre Befunde zeigen Alarm. Was tun Sie?',
-        antworten: ['sofort Ärztin/Arzt informieren – die Befunde zählen', 'nichts – sie sagt ja, es geht', 'bis zur Frühschicht warten'], richtig: 0,
-        erklaerung: 'Nicht die Aussage, sondern die Befunde entscheiden. Alarmzeichen → sofort melden.' },
-      { id: 'zb3', frage: 'Was ist eine distale Radiusfraktur?',
-        antworten: ['Ein Bruch der Speiche nahe am Handgelenk.', 'Ein Bruch, bei dem die Knochenhaut erhalten bleibt.', 'Ein Bruch des Oberarms.'], richtig: 0,
-        erklaerung: 'Radius = Speiche. Distal = weit weg vom Rumpf, also nahe am Handgelenk. Typisch nach einem Sturz auf die ausgestreckte Hand.' }
-    ],
-    gips: [
-      { id: 'zg1', frage: 'Die Gipsschiene ist ganz frisch. Was ist richtig?',
-        antworten: ['Frei liegen und trocknen lassen – nicht zudecken.', 'Mit einer warmen Decke zudecken.', 'Gleich mit Wasser sauber machen.'], richtig: 0,
-        erklaerung: 'Gips braucht ca. 24 Stunden zum Aushärten. Er liegt frei und wird nicht zugedeckt.' },
-      { id: 'zg2', frage: 'Es gibt Alarmzeichen unter dem Gips. Wie lagern Sie den Arm?',
-        antworten: ['auf Herzhöhe – nicht höher', 'so hoch wie möglich', 'nach unten hängen lassen'], richtig: 0,
-        erklaerung: 'Ohne Alarmzeichen: hochlagern gegen die Schwellung. Bei Alarmzeichen: **auf Herzhöhe**, sonst fließt noch weniger Blut in den Arm.' }
+    weber: [
+      { zeit: '20:30', befund: 'Finger rosig, warm wie links. Nagel nach 1 s rosa. Bewegt und spürt alle Finger.', sagt: '„Dieser Gips juckt fürchterlich! Ich halte das nicht aus! 2 von 10.“', alarm: false },
+      { zeit: '23:00', befund: 'Befund wie um 20:30 Uhr.', sagt: '„Der Gips ist so schwer. So kann ich nicht schlafen. Holen Sie sofort den Arzt!“', alarm: false },
+      { zeit: '02:00', befund: 'Befund wie um 20:30 Uhr.', sagt: '„Jetzt muss ich auch noch auf die Toilette. Und der Gips stört!“', alarm: false }
     ]
   },
-  strafeSekunden: 30,
+
+  /* ---------- AB 1, Etappe 2: Ziel-Quiz, Teil 2 – Handeln-Check (Inhalt von A2/B2, das Handy kann die Schreibaufgaben nicht prüfen) ----------
+     Jede Person beantwortet alle 5 Fragen (Reihenfolge und Antworten gemischt). Jede falsche Antwort kostet 5 Punkte.
+     Kennungen (id) müssen zu QUIZ_FRAGEN im Worker passen. richtig = Index der richtigen Antwort. */
+  handeln: [
+    { id: 'h1', frage: 'Mias Vater sagt: **„Kinder übertreiben doch immer. Das ist bestimmt nichts.“** Was ist richtig?',
+      antworten: ['Das stimmt nicht: Mia hat Alarmzeichen. Ihre Beschwerden ernst nehmen und sofort melden.', 'Das stimmt: Kinder übertreiben oft – man kann abwarten.', 'Das stimmt: Man kontrolliert erst am nächsten Morgen wieder.'], richtig: 0,
+      erklaerung: 'Kinder beschreiben Beschwerden mit eigenen Worten („Ameisen“). Zusammen mit den Befunden sind das **Alarmzeichen** → sofort melden.' },
+    { id: 'h2', frage: 'Frau Kern sagt um 00:00 Uhr: **„Ich will Sie nicht stören.“** Ihre Finger sind dick, blass und kühl. Was tun Sie?',
+      antworten: ['Sofort die Ärztin oder den Arzt informieren – die Befunde zählen.', 'Nichts – sie sagt ja, es geht.', 'Bis zur Frühschicht warten.'], richtig: 0,
+      erklaerung: 'Nicht die Aussage, sondern die **Befunde** entscheiden. Alarmzeichen → sofort melden.' },
+    { id: 'h3', frage: 'Es gibt Alarmzeichen unter dem Gips. Wie lagern Sie den Arm, bis die Ärztin kommt?',
+      antworten: ['auf Herzhöhe – nicht höher', 'so hoch wie möglich', 'nach unten hängen lassen'], richtig: 0,
+      erklaerung: 'Ohne Alarmzeichen: hochlagern gegen die Schwellung. Bei Alarmzeichen: **auf Herzhöhe** – liegt der Arm höher, fließt noch weniger Blut hinein.' },
+    { id: 'h4', frage: 'Der Gips drückt, die Finger werden dicker. Darf die Pflegefachperson den Gips selbst öffnen?',
+      antworten: ['Nein – lockern oder spalten nur nach ärztlicher Anordnung.', 'Ja – sofort aufschneiden.', 'Ja – mit einer Schere etwas lockern.'], richtig: 0,
+      erklaerung: 'Den Gips **nicht selbst öffnen**. Sofort melden – lockern oder spalten nur nach Anordnung.' },
+    { id: 'h5', frage: 'Mia hat eine **Grünholzfraktur**, Frau Kern eine **distale Radiusfraktur**. Was stimmt?',
+      antworten: ['Bei der Grünholzfraktur bleibt die Knochenhaut erhalten – das gibt es nur bei Kindern.', 'Die distale Radiusfraktur gibt es nur bei Kindern.', 'Bei der Grünholzfraktur ist der Oberarm gebrochen.'], richtig: 0,
+      erklaerung: 'Grünholzfraktur: Die Knochenhaut bleibt erhalten – wie bei einem grünen Zweig, nur bei Kindern. Distale Radiusfraktur: Bruch der Speiche nahe am Handgelenk, typisch bei Älteren.' }
+  ],
+  fehlerPunkte: 5,
+
 
   /* ---------- Bonus-Etappe Wortgitter ---------- */
   wortgitter: {
@@ -155,7 +173,8 @@ var W6 = {
     groesse: 14,
     // Zeitbonus (wie BONUS_S / BONUS_PRO_S im Worker): 1 Punkt je 6 Sekunden unter 15 Minuten
     bonusMinuten: 15,
-    bonusProSekunden: 6,
+    bonusProSekunden: 45,
+    wortPunkte: 5,
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
@@ -179,13 +198,13 @@ var W6 = {
     // Die 8 Richtungen. duett.js baut das Gitter so, dass höchstens 2 Wörter → stehen und mehr als die Hälfte ← ↑ ↖ ↗ ↙
     richtungen: '**Achtung: Die Wörter stehen in 8 Richtungen.** Nur wenige stehen ganz normal von links nach rechts (→). **Mehr als die Hälfte steht rückwärts** (von rechts nach links ←) **oder von unten nach oben** (↑) – oder schräg in alle vier Richtungen (↗ ↘ ↙ ↖).',
     rueckwaertsBeispiel: 'Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.',
-    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt Punkte (1 Punkt je Buchstabe), sobald jede Person im Team es gefunden hat. Ihr Team ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es Extrapunkte – je schneller, desto mehr (bis zu 150).'
+    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt **5 Punkte**, sobald jede Person im Team es gefunden hat (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
   },
 
   /* ---------- Bonus-Etappe Skalen-Sprint ---------- */
   sprint: {
     titel: 'Bonus-Etappe Skalen-Sprint',
-    anleitung: 'Welche Schmerzskala passt? Tippen Sie so schnell wie möglich. Jede richtige Antwort: 100 Punkte + Tempo-Bonus. Danach rechnen Sie zweimal mit der KUSS. Ihre Punkte zählen für Ihr Team.',
+    anleitung: 'Welche Schmerzskala passt? Tippen Sie so schnell wie möglich. Jede richtige Antwort: 100 Punkte + Tempo-Bonus. Danach rechnen Sie zweimal mit der KUSS. Für die Gesamtwertung zählt der Durchschnitt der besten Werte in Ihrem Team ÷ 15 – also bis zu **100 Rallye-Punkte**. Spielen Sie beide!',
     skalen: [
       { id: 'nrs', text: 'NRS (0–10)', info: 'Numerische Rating-Skala: Die Person sagt eine Zahl von 0 bis 10.' },
       { id: 'smiley', text: 'Smiley-Skala', info: 'Gesichter von fröhlich bis traurig – ab etwa 3–4 Jahren.' },
@@ -234,8 +253,8 @@ var W6 = {
   },
 
   phasenNamen: {
-    arbeitet: 'arbeitet allein', wartet: 'wartet auf ein Team', treffen: 'setzen sich zusammen', erklaeren1: 'Etappe 1 · Fall A erklären',
-    erklaeren2: 'Etappe 1 · Fall B erklären', quiz: 'Etappe 2 · Ziel-Quiz', ziel: 'im Ziel',
+    arbeitet: 'arbeitet allein', wartet: 'wartet auf ein Team', treffen: 'setzen sich zusammen', erklaeren: 'Etappe 1 · Fälle erklären',
+    quiz: 'Etappe 2 · A1 und B1', check: 'Etappe 2 · Handeln-Check', ziel: 'am Etappenziel',
     venn: 'AB 2 · Venn-Diagramm', ziel2: 'AB 2 geschafft', ab2: 'AB 2 · sucht das Team', ab2pool: 'AB 2 · wartet auf Zuteilung'
   },
 
@@ -267,11 +286,11 @@ var W6 = {
     ['Etappe', 'ein Teil eines Rennens']
   ],
 
-  // Etappen mit eigener Top 10 (Zeit zählt nur für diese Etappe; Bonus-Etappen nach Punkten)
-  etappen: {
-    quiz: { name: 'Etappe 2 · Ziel-Quiz', art: 'zeit' },
-    venn: { name: 'AB 2 · Venn-Diagramm', art: 'zeit' },
-    gitter: { name: 'Bonus-Etappe Wortgitter', art: 'punkte' },
-    sprint: { name: 'Bonus-Etappe Skalen-Sprint', art: 'punkte' }
+  // Teile der Gesamtwertung (Rallye-Punkte, je bis zu 100)
+  punkteTeile: {
+    ziel: { name: 'Etappenziel', kurz: '🏁' },
+    venn: { name: 'AB 2 · Venn-Diagramm', kurz: '🔵' },
+    gitter: { name: 'Wortgitter', kurz: '🔤' },
+    sprint: { name: 'Skalen-Sprint', kurz: '⚡' }
   }
 };

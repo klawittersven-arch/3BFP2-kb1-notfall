@@ -1,6 +1,7 @@
 /* KB I · Woche 6 – Team-Rallye (Handy). Für die SuS heißen die Paare „2er-Teams“ (im Code weiter „Duett“).
  * AB 1 (duett.html): Anmelden → Fall A/B → (Papier, allein) → Fertig-Check → Warten → Team: treffen (Code-Tausch)
- *   → Etappe 1 erklären → Etappe 2 Ziel-Quiz → Ziel → Bonus-Etappen.
+ *   → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → Etappenziel → Bonus-Etappen.
+ * Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe (Berechnung im Worker, ohne Netz hier nachgebildet).
  * AB 2 (duett.html?ab=2, QR-Code auf AB 2): am selben Tag weiter im Team aus AB 1, sonst Team per Code-Tausch
  *   → Venn-Diagramm (am Handy geprüft) → Ziel von AB 2 → Bonus-Etappen.
  * Die Lehrkraft muss nichts starten: Der Raum (Klasse + Tag) entsteht beim ersten Handy auf dem Server.
@@ -20,7 +21,7 @@
   var KLASSEN = C.KLASSEN || [{ kuerzel: 'k1', name: '3BFP2/1' }, { kuerzel: 'k2', name: '3BFP2/2' }];
   var SCHNELL = 1000 * (C.ABFRAGE_SCHNELL_SEKUNDEN || 2.5);
   var LANGSAM = 1000 * (C.ABFRAGE_LANGSAM_SEKUNDEN || 8);
-  var PHASEN_AB1 = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz', 'ziel'];
+  var PHASEN_AB1 = ['treffen', 'erklaeren', 'quiz', 'check', 'ziel'];
   function imZiel(d) { return !!d && (d.phase === 'ziel' || d.phase === 'ziel2'); }
   function istAb2Phase(d) { return !!d && (d.phase === 'venn' || d.phase === 'ziel2'); }
 
@@ -227,23 +228,33 @@
     else if (d.aktion === 'zurueck' && ich.status === 'wartet') ich.status = 'arbeitet';
     else if (d.aktion === 'lokalDuett') {
       ich.status = 'duett';
-      srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', ab: AB, phase: AB === 2 ? 'venn' : 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
-        mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Team-Partner', fall: AB === 2 ? '' : anderer(ich.fall), ich: false, aktiv: true }], venn: null, etappen: {},
-        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, meine: [], punkte: 0, zeit: 0, bonus: 0, fertig: false, stand: [{ name: ich.name, ich: true, anzahl: 0 }] }, sprintSumme: 0 };
-    } else if (d.aktion === 'weiter' && du && du.phase === d.von) {
-      du.phase = du.phase === 'erklaeren1' && du.art === 'ab' ? 'erklaeren2' : 'quiz';
+      srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', ab: AB, phase: AB === 2 ? 'venn' : 'erklaeren', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
+        mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Team-Partner', fall: AB === 2 ? '' : anderer(ich.fall), ich: false, aktiv: true }], venn: null, pruef: null,
+        punkte: { ziel: 0, venn: 0, gitter: 0, sprint: 0, gesamt: 0 }, gesamtPlatz: 0, gesamtVon: 0,
+        gitter: { start: 0, meine: [], punkte: 0, zeit: 0, bonus: 0, fertig: false, stand: [{ name: ich.name, ich: true, anzahl: 0 }] } };
+    } else if (d.aktion === 'weiter' && du && du.phase === 'erklaeren' && d.von === 'erklaeren') {
+      du.phase = 'quiz';
+    } else if (d.aktion === 'aufgaben' && du && du.phase === 'quiz') {
+      var loes = aufgLoesung(), fa = 0;
+      for (var i = 0; i < loes.length; i++) if (d.platz.charAt(i) !== loes.charAt(i)) fa++;
+      var pr = du.pruef || { versuche: 0, fehler: 0, fertig: 0 };
+      pr.versuche++; pr.fehler = fa; if (!fa) pr.fertig = jetzt;
+      du.pruef = pr;
+      if (!fa) du.phase = 'check';
     } else if (d.aktion === 'venn' && du && du.phase === 'venn') {
       var fehler = 0;
       T.venn.aussagen.forEach(function (a, i) { if (d.platz.charAt(i) !== a.wo) fehler++; });
       var v = du.venn || { versuche: 0, fehler: 0, fertig: 0 };
       v.versuche++; v.fehler = fehler; if (!fehler) v.fertig = jetzt;
       du.venn = v;
-      if (!fehler) du.phase = 'ziel2';
-    } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
+      if (!fehler) { du.phase = 'ziel2'; du.vennFehler = v.versuche - 1; du.punkte.venn = etappenPunkte(du.vennFehler); }
+    } else if (d.aktion === 'antwort' && du && du.phase === 'check') {
       if (!(d.frage in ich.quiz.antworten)) ich.quiz.antworten[d.frage] = d.richtig;
       if (Object.keys(ich.quiz.antworten).length >= d.gesamt) {
         du.phase = 'ziel';
-        du.strafe = Object.keys(ich.quiz.antworten).filter(function (k) { return !ich.quiz.antworten[k]; }).length * T.strafeSekunden;
+        var falsch = Object.keys(ich.quiz.antworten).filter(function (k) { return !ich.quiz.antworten[k]; }).length;
+        du.zielFehler = { pruefen: du.pruef ? du.pruef.versuche - 1 : 0, fragen: falsch };
+        du.punkte.ziel = etappenPunkte(du.zielFehler.pruefen + du.zielFehler.fragen);
       }
     } else if (d.aktion === 'gitterStart' && du && !du.gitter.start) du.gitter.start = jetzt;
     else if (d.aktion === 'gitterUebung' && du) {
@@ -256,7 +267,7 @@
       if (du.gitter.meine.indexOf(d.wort) < 0 && !du.gitter.fertig) {
         du.gitter.meine.push(d.wort);
         du.gitter.stand = [{ name: ich.name, ich: true, anzahl: du.gitter.meine.length }];
-        var p = 0; du.gitter.meine.forEach(function (w) { p += w.length; });
+        var p = du.gitter.meine.length * T.wortgitter.wortPunkte;
         if (du.gitter.meine.length === T.wortgitter.woerter.length) {
           du.gitter.fertig = true;
           du.gitter.zeit = jetzt - du.gitter.start;
@@ -265,9 +276,13 @@
         }
         du.gitter.punkte = p;
       }
-    } else if (d.aktion === 'sprint') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.sprintSumme = ich.sprint; }
+    } else if (d.aktion === 'sprint') { ich.sprint = Math.max(ich.sprint || 0, d.punkte); if (du) du.punkte.sprint = Math.min(100, Math.round(ich.sprint / 15)); }
+    if (du && du.punkte) { du.punkte.gitter = du.gitter.punkte || 0; du.punkte.gesamt = du.punkte.ziel + du.punkte.venn + du.punkte.gitter + du.punkte.sprint; }
     lokalSpeichern();
   }
+
+  // Punkte einer Etappe wie im Worker (ohne Netz: wie ein 2er-Team)
+  function etappenPunkte(fehler) { return Math.max(40, Math.round(100 - T.fehlerPunkte * fehler)); }
 
   /* ---------- Zeichnen ---------- */
   function zeichnen(erzwingen) {
@@ -283,12 +298,12 @@
 
     var sig = JSON.stringify([
       srv.ich.status, srv.ich.fall, srv.statistik,
-      d ? [d.id, d.phase, d.art, d.mitglieder, d.platz, d.imZiel, d.strafe, d.gitter && d.gitter.punkte, d.sprintSumme, d.etappen, d.venn, d.phaseSeit > 60000] : null,
+      d ? [d.id, d.phase, d.art, d.mitglieder, d.punkte, d.gesamtPlatz, d.gesamtVon, d.zielPlatz, d.pruef, d.venn, d.phaseSeit > 60000] : null,
       srv.ich.quiz && srv.ich.quiz.fertig, srv.ich.codeFalsch, srv.ich.ab2, srv.ab2
     ]);
     if (!erzwingen && sig === signatur) return;
     // Während einer offenen Quizfrage nicht neu zeichnen (sonst springt die Frage)
-    if (!erzwingen && quiz.offen && d && d.phase === 'quiz') return;
+    if (!erzwingen && quiz.offen && d && d.phase === 'check') return;
     signatur = sig;
 
     if (srv.ich.status === 'ab2') return ab2CodeZeigen();
@@ -300,9 +315,10 @@
     // AB 2 geöffnet, das Team aus AB 1 ist aber noch nicht vollständig bei AB 2
     if (srv.ich.ab2 && !istAb2Phase(d)) return ab2WartenZeigen(d);
     if (d.phase === 'treffen') return treffenZeigen(d);
-    if (d.phase === 'erklaeren1' || d.phase === 'erklaeren2') return erklaerenZeigen(d);
+    if (d.phase === 'erklaeren') return erklaerenZeigen(d);
     if (d.phase === 'venn') return vennZeigen(d);
-    if (d.phase === 'quiz') return quizZeigen(d);
+    if (d.phase === 'quiz') return aufgabenZeigen(d);
+    if (d.phase === 'check') return handelnZeigen(d);
     return zielZeigen(d);
   }
 
@@ -465,17 +481,12 @@
     if (!a.length || srv.lokal) return '';
     return '<div class="notiz">✍️ Schreiben Sie <b>oben auf AB 1</b> ins Feld „Team-Partner“: <b>' + a.map(function (m) { return esc(m.name); }).join(' und ') + '</b></div>';
   }
-  // „Etappe 2 · Venn-Diagramm: 4:12 min – Platz 3 von 5 Teams“ (Platz kann sich noch ändern)
-  function etappeText(d, key) {
-    var e = d.etappen && d.etappen[key];
-    if (!e) return '';
-    var E = T.etappen[key];
-    var wert = E.art === 'zeit' ? mmss(e.wert) + ' min' : e.wert + ' Punkte';
-    return esc(E.name) + ': ' + wert + (srv.lokal ? '' : ' – <b>Platz ' + e.platz + '</b> von ' + e.von + ' Team' + (e.von === 1 ? '' : 's') + (e.platz <= 10 ? ' 🏅 Top 10' : ''));
-  }
-  function etappeBanner(d, key) {
-    var t = etappeText(d, key);
-    return t ? '<div class="etappe-banner">✔ ' + t + '</div>' : '';
+  // Punkte-Zeile: „🏁 Etappenziel 90 · 🔤 Wortgitter 87 …“
+  function punkteZeilen(d) {
+    var P = d.punkte || {};
+    return ['ziel', 'venn', 'gitter', 'sprint'].filter(function (k) { return P[k] > 0; }).map(function (k) {
+      return T.punkteTeile[k].kurz + ' ' + esc(T.punkteTeile[k].name) + ': <b>' + P[k] + '</b> Punkte';
+    }).join('<br>');
   }
 
   function treffenZeigen(d) {
@@ -515,74 +526,40 @@
     if (el('fehlt')) el('fehlt').onclick = function () { aktion({ aktion: 'partnerFehlt' }); };
   }
 
+  /* ---------- Etappe 1: Fälle erklären (ohne Abhaken – danach lösen alle A1 und B1 selbst am Handy) ---------- */
   function erklaerenZeigen(d) {
     var ich = srv.ich;
-    var fallJetzt = d.phase === 'erklaeren1' ? 'A' : 'B';
+    var a = andere(d);
+    var meins = d.mitglieder.filter(function (m) { return m.ich; })[0] || {};
     var html = duettKopf(d);
-    var hakenSchluessel = 'haken-' + d.id + '-' + d.phase;
-    var haken = sitzLesen(hakenSchluessel, []);
-    var liste, gate = false, knopfText;
     if (d.art === 'solo') {
-      // Allein (niemand mehr frei): den anderen Fall selbst lesen und abhaken
       var fa = anderer(ich.fall);
       html += '<h2>Etappe 1: Den anderen Fall lesen</h2><p class="hinweis">Es war niemand mehr frei – Sie arbeiten allein weiter.</p>' +
-        '<p>Lesen Sie <b>' + esc(T.faelle[fa].kurz) + '</b> auf Seite 2 (' + esc(T.faelle[fa].ort) + '). Haken Sie ab, was Sie verstanden haben:</p>';
-      liste = T.faelle[fa].checkliste;
-      html += hakenHtml(liste, haken);
-      gate = true; knopfText = 'Weiter zu Etappe 2 (Ziel-Quiz)';
+        '<p>Lesen Sie <b>' + esc(T.faelle[fa].kurz) + '</b> auf Seite 2 (' + esc(T.faelle[fa].ort) + '). Danach tragen Sie <b>A1 und B1</b> am Handy ein – für beide Fälle.</p>' +
+        '<div class="karte">' + fmt(T.faelle[fa].zusammenfassung) + '</div>';
     } else if (d.art !== 'ab') {
-      // Gleicher Fall: Lösungen vergleichen, dann den anderen Fall zusammen lesen
       var f = ich.fall;
-      html += '<h2>Etappe 1: Lösungen vergleichen</h2><p>Sie haben beide <b>' + esc(T.faelle[f].kurz) + '</b>. Vergleichen Sie Ihre Lösungen. Haken Sie ab, was bei Ihnen beiden stimmt:</p>';
-      liste = T.faelle[f].checkliste;
-      html += hakenHtml(liste, haken);
-      html += '<h3>Dann zusammen lesen: ' + esc(T.faelle[anderer(f)].kurz) + '</h3><div class="karte">' + fmt(T.faelle[anderer(f)].zusammenfassung) + '</div>' +
-        '<p class="klein">Lesen Sie diesen Fall auf Seite 2 (' + esc(T.faelle[anderer(f)].ort) + '). Besprechen Sie kurz: Was ist hier normal, was ist ein Alarmzeichen?</p>';
-      gate = true; knopfText = 'Weiter zu Etappe 2 (Ziel-Quiz)';
-    } else if (ich.fall === fallJetzt) {
-      html += '<h2>Etappe 1 · Sie erklären: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
-        '<p>Ihr Team hört zu und hakt am Handy ab, was Sie erklärt haben. Nutzen Sie Ihr AB.</p>' +
-        '<div class="karte"><b>Diese Fragen beantworten Sie:</b><ul class="leitfragen">' + T.faelle[fallJetzt].leitfragen.map(function (x) { return '<li>' + fmt(x) + '</li>'; }).join('') + '</ul></div>' +
-        '<p class="klein">Ihr Team tippt auf „weiter“, wenn alles abgehakt ist. Diese Etappe hat keine Wertung – gründlich erklären ist wichtiger als schnell sein.</p>';
-      knopfText = null;
+      html += '<h2>Etappe 1: Lösungen vergleichen</h2><p>Sie haben beide <b>' + esc(T.faelle[f].kurz) + '</b>. Vergleichen Sie Ihre Lösungen auf Seite 2.</p>' +
+        '<h3>Dann zusammen lesen: ' + esc(T.faelle[anderer(f)].kurz) + '</h3><div class="karte">' + fmt(T.faelle[anderer(f)].zusammenfassung) + '</div>' +
+        '<p>Lesen Sie diesen Fall auf Seite 2 (' + esc(T.faelle[anderer(f)].ort) + '). Besprechen Sie: Was ist normal, was ist ein Alarmzeichen?</p>' +
+        '<p class="hinweis">Danach tragen Sie beide <b>A1 und B1</b> am Handy ein – für beide Fälle.</p>';
     } else {
-      html += '<h2>Etappe 1 · Hören Sie zu: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
-        '<p>Ihr Team-Partner erklärt Ihnen den Fall. <b>Haken Sie ab</b>, was erklärt wurde. Fehlt etwas? <b>Fragen Sie nach!</b> Diese Etappe hat keine Wertung.</p>' +
-        '<p class="klein">Gut zuhören: Im Ziel-Quiz kommen Fragen zu diesem Fall.</p>';
-      liste = T.faelle[fallJetzt].checkliste;
-      html += hakenHtml(liste, haken);
-      gate = true; knopfText = d.phase === 'erklaeren1' && d.art === 'ab' ? 'Alles abgehakt – jetzt erkläre ich' : 'Alles abgehakt – weiter zu Etappe 2 (Ziel-Quiz)';
+      var F = T.faelle[ich.fall];
+      html += '<h2>Etappe 1: Erklären Sie sich gegenseitig Ihre Fälle</h2>' +
+        '<p><b>Erst erklärt Fall A (Mia), dann Fall B (Nachtdienst).</b> Nutzen Sie Ihre Lösungen auf Seite 2. Wer zuhört, fragt nach, bis alles klar ist.</p>' +
+        '<div class="karte"><b>Sie erklären ' + esc(F.kurz) + ':</b><ul class="leitfragen">' + F.leitfragen.map(function (x) { return '<li>' + fmt(x) + '</li>'; }).join('') + '</ul></div>' +
+        '<p class="hinweis"><b>Gut zuhören!</b> Gleich tragen Sie <b>beide</b> A1 und B1 am Handy ein – auch den Fall Ihres Team-Partners. Erst wenn bei Ihnen beiden alles richtig ist, geht es weiter.</p>';
     }
     html += partnerNotieren(d);
-    if (knopfText) html += '<button class="knopf knopf-gross" id="weiter">' + esc(knopfText) + '</button><p class="klein" id="fehlend"></p>';
-    else html += '<button class="link-knopf" id="weiter2">Mein Team-Partner hat kein Handy – ich tippe selbst weiter</button>';
-    zeigen(html, 'erklaeren-' + d.id + '-' + d.phase);
-    function pruefen() {
-      var n = liste ? liste.length : 0;
-      var ok = !gate || haken.length >= n;
-      var w = el('weiter');
-      if (w) w.disabled = !ok;
-      if (el('fehlend')) el('fehlend').textContent = ok ? '' : 'Noch ' + (n - haken.length) + ' Punkt(e) offen.';
+    if (meins.erklaert) {
+      var offen = a.filter(function (m) { return !m.erklaert; });
+      html += '<div class="rueck gut">✔ Fertig getippt.' + (offen.length ? ' Warten auf: ' + offen.map(function (m) { return esc(m.name); }).join(', ') + ' …' : '') + '</div>';
+    } else {
+      html += '<button class="knopf knopf-gross" id="weiter">' + (d.art === 'solo' ? 'Gelesen – weiter zu Etappe 2' : 'Wir haben beide erklärt ✔') + '</button>' +
+        (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.erklaert ? '✔ fertig' : 'noch nicht getippt'); }).join(' · ') + '</p>' : '');
     }
-    Array.prototype.forEach.call($inhalt.querySelectorAll('.haken input'), function (cb) {
-      cb.onchange = function () {
-        var i = Number(cb.getAttribute('data-i'));
-        if (cb.checked && haken.indexOf(i) < 0) haken.push(i);
-        if (!cb.checked) haken = haken.filter(function (x) { return x !== i; });
-        cb.parentNode.classList.toggle('an', cb.checked);
-        sitzSchreiben(hakenSchluessel, haken);
-        pruefen();
-      };
-    });
-    pruefen();
-    if (el('weiter')) el('weiter').onclick = function () { aktion({ aktion: 'weiter', von: d.phase }); };
-    if (el('weiter2')) el('weiter2').onclick = function () { aktion({ aktion: 'weiter', von: d.phase }); };
-  }
-  function hakenHtml(liste, haken) {
-    return liste.map(function (x, i) {
-      var an = haken.indexOf(i) >= 0;
-      return '<label class="haken' + (an ? ' an' : '') + '"><input type="checkbox" data-i="' + i + '"' + (an ? ' checked' : '') + '><span>' + fmt(x) + '</span></label>';
-    }).join('');
+    zeigen(html, 'erklaeren-' + d.id);
+    if (el('weiter')) el('weiter').onclick = function () { aktion({ aktion: 'weiter', von: 'erklaeren' }); };
   }
 
   /* ---------- AB 2: Venn-Diagramm am Handy (jede Person auf dem eigenen Handy) ---------- */
@@ -600,14 +577,14 @@
     }
     var rueck = '';
     if (fertig) rueck = '<div class="rueck gut">✔ Alles richtig!' + (a.length ? ' Warten auf: ' + a.filter(function (m) { return !m.vennFertig; }).map(function (m) { return esc(m.name); }).join(', ') + ' …' : '') + '</div>';
-    else if (v && v.versuche) rueck = '<div class="rueck schlecht">✘ ' + v.fehler + (v.fehler === 1 ? ' Nummer steht' : ' Nummern stehen') + ' noch im falschen Feld. Besprechen Sie es mit Ihrem Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + v.versuche + ')</span></div>';
+    else if (v && v.versuche) rueck = '<div class="rueck schlecht">✘ ' + v.fehler + (v.fehler === 1 ? ' Nummer steht' : ' Nummern stehen') + ' noch im falschen Feld. Besprechen Sie es mit Ihrem Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + v.versuche + ', −' + T.fehlerPunkte + ' Punkte)</span></div>';
     zeigen(
       duettKopf(d) +
       '<h2>AB 2: Venn-Diagramm</h2>' +
       (a.length ? '' : '<p class="hinweis">Sie arbeiten allein. Den Fall von Mia und den Fall von Frau Kern finden Sie auf AB 1, Seite 2, und kurz auf AB 2.</p>') +
       '<p>Füllen Sie zuerst das <b>Venn-Diagramm auf AB 2</b> aus. Tragen Sie es dann hier ein: <b>Nummer antippen → Feld antippen</b>. Jede Person trägt auf dem <b>eigenen Handy</b> ein.</p>' +
       '<p class="klein">' + fmt(V.tipp) + '</p>' +
-      '<p class="klein">Wertung: die Zeit für das Venn-Diagramm (Top 10). Ihr Team ist im Ziel, wenn bei allen im Team alles richtig ist.</p>' +
+      '<p class="klein">Punkte: bis zu 100 – jeder Fehlversuch beim Prüfen kostet ' + T.fehlerPunkte + ' Punkte. Ihr Team ist fertig, wenn bei allen im Team alles richtig ist.</p>' +
       '<div id="vbereich"></div>' +
       '<button class="knopf knopf-gross" id="vpruefen">Prüfen</button>' +
       '<div id="vrueck">' + rueck + '</div>' +
@@ -737,15 +714,95 @@
     if (el('fehlt')) el('fehlt').onclick = function () { aktion({ aktion: 'partnerFehlt' }); };
   }
 
-  /* ---------- Ziel-Quiz ---------- */
-  var quiz = { offen: false };
-  function quizFragen() {
-    var f = srv.ich.fall;
-    var g = T.zielQuiz.gips[streu(name || 'x') % T.zielQuiz.gips.length];
-    return (f === 'A' ? T.zielQuiz.fallB : T.zielQuiz.fallA).concat([g]);
+  /* ---------- Etappe 2, Teil 1: A1 und B1 am Handy (jede Person, beide Fälle) ---------- */
+  var A1CODE = { 'D': 'D', 'M': 'M', 'S': 'S', 'Sch': 'C', '–': '-' };
+  var aufgUi = { gesehen: 0, sperreBis: 0 };
+  // Lösung (für ohne Netz) – gleicher Aufbau wie A1B1_LOESUNG im Worker
+  function aufgLoesung() {
+    return T.a1.map(function (r) { return A1CODE[r.dms]; }).join('') + T.a1.map(function (r) { return r.alarm ? 'a' : 'n'; }).join('') +
+      T.b1.kern.concat(T.b1.weber).map(function (r) { return r.alarm ? 'a' : 'n'; }).join('');
   }
-  function quizZeigen(d) {
-    var fragen = quizFragen();
+  function aufgStand(d) { return sitzLesen('aufg-' + d.id, { b: {}, a: {} }); }
+  function aufgText(st) {
+    var t = '', i;
+    for (i = 0; i < T.a1.length; i++) t += st.b[i] ? A1CODE[st.b[i]] : '?';
+    for (i = 0; i < T.a1.length + T.b1.kern.length + T.b1.weber.length; i++) t += st.a[i] || '?';
+    return t;
+  }
+  function aufgKnopf(d) {
+    var b = el('apruefen');
+    if (!b) return;
+    var offen = (aufgText(aufgStand(d)).match(/\?/g) || []).length;
+    var warten = Math.ceil((aufgUi.sperreBis - Date.now()) / 1000);
+    b.disabled = offen > 0 || warten > 0;
+    b.textContent = offen ? 'Prüfen (noch ' + offen + ' offen)' : (warten > 0 ? 'Prüfen (in ' + warten + ' s)' : 'Prüfen');
+  }
+  function aufgabenZeigen(d) {
+    var pr = d.pruef || null;
+    var a = andere(d);
+    if (pr && pr.fertig) {
+      zeigen(duettKopf(d) + '<h2>Etappe 2: Ziel-Quiz</h2><div class="rueck gut">✔ A1 und B1 sind bei Ihnen richtig!</div>' +
+        (a.length ? '<p>Warten auf: ' + a.filter(function (m) { return !m.pruefFertig; }).map(function (m) { return '<b>' + esc(m.name) + '</b>'; }).join(', ') + ' – helfen Sie Ihrem Team: Besprechen Sie die Fälle, ohne die Lösung vorzusagen.</p>' : '') +
+        '<p class="klein">Dann folgt der Handeln-Check (5 kurze Fragen).</p>', 'aufg-warten-' + d.id);
+      return;
+    }
+    if (pr && pr.fehler && pr.versuche !== aufgUi.gesehen) {
+      aufgUi.gesehen = pr.versuche; aufgUi.sperreBis = Date.now() + 5000;
+      setTimeout(function () { aufgKnopf(d); }, 5100);
+    }
+    var st = aufgStand(d);
+    var na = function (k) {
+      return '<button class="abtn ok' + (st.a[k] === 'n' ? ' an' : '') + '" data-a="' + k + '" data-w="n">✅ normal</button>' +
+        '<button class="abtn alarm' + (st.a[k] === 'a' ? ' an' : '') + '" data-a="' + k + '" data-w="a">⚠️ Alarm</button>';
+    };
+    var a1 = T.a1.map(function (r, i) {
+      return '<div class="azeile"><div class="atext"><span class="anr">' + (i + 1) + '</span> ' + r.wer + ' ' + fmt(r.text) + '</div>' +
+        '<div class="awahl">' + T.a1Buchstaben.map(function (b) { return '<button class="abtn buch' + (st.b[i] === b ? ' an' : '') + '" data-b="' + i + '" data-w="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
+        '<div class="awahl">' + na(i) + '</div></div>';
+    }).join('');
+    var n1 = T.a1.length;
+    var b1 = function (liste, start) {
+      return liste.map(function (r, i) {
+        return '<div class="azeile"><div class="atext"><b>' + esc(r.zeit) + '</b> ' + fmt(r.befund.replace(/\*\*/g, '')) + ' <i>' + fmt(r.sagt.replace(/\*\*/g, '')) + '</i></div><div class="awahl">' + na(start + i) + '</div></div>';
+      }).join('');
+    };
+    var rueck = '';
+    if (pr && pr.versuche) rueck = '<div class="rueck schlecht">✘ ' + pr.fehler + (pr.fehler === 1 ? ' Angabe stimmt' : ' Angaben stimmen') + ' noch nicht. Besprechen Sie es im Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + pr.versuche + ', jeder Fehlversuch −' + T.fehlerPunkte + ' Punkte)</span></div>';
+    zeigen(duettKopf(d) +
+      '<h2>Etappe 2: Ziel-Quiz – A1 und B1</h2>' +
+      '<p>Tragen Sie <b>A1 und B1 für beide Fälle</b> ein – jede Person auf dem eigenen Handy. Den eigenen Fall haben Sie auf dem AB gelöst, den anderen hat Ihr Team-Partner erklärt.</p>' +
+      '<p class="klein">Das Handy sagt nur, <b>wie viele</b> Angaben falsch sind. Weiter geht es, wenn bei Ihnen <b>beiden</b> alles richtig ist.</p>' +
+      '<h3>A1 · Mia: Was ist betroffen? Normal oder Alarm?</h3><p class="klein">D, M, S, Sch (Schmerz, Druck) oder – (kein DMS)</p>' + a1 +
+      '<h3>B1 · Frau Kern</h3>' + b1(T.b1.kern, n1) +
+      '<h3>B1 · Herr Weber</h3>' + b1(T.b1.weber, n1 + T.b1.kern.length) +
+      '<button class="knopf knopf-gross" id="apruefen">Prüfen</button><div id="arueck">' + rueck + '</div>' +
+      (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.pruefFertig ? '✔ alles richtig' : 'trägt noch ein'); }).join(' · ') + '</p>' : ''),
+      'aufg-' + d.id);
+    aufgKnopf(d);
+    Array.prototype.forEach.call($inhalt.querySelectorAll('.abtn'), function (b) {
+      b.onclick = function () {
+        var s2 = aufgStand(d);
+        var w = b.getAttribute('data-w');
+        if (b.hasAttribute('data-b')) s2.b[b.getAttribute('data-b')] = w; else s2.a[b.getAttribute('data-a')] = w;
+        sitzSchreiben('aufg-' + d.id, s2);
+        Array.prototype.forEach.call(b.parentNode.querySelectorAll('.abtn'), function (x) { x.classList.toggle('an', x === b); });
+        aufgKnopf(d);
+      };
+    });
+    el('apruefen').onclick = function () {
+      var text = aufgText(aufgStand(d));
+      if (text.indexOf('?') >= 0 || Date.now() < aufgUi.sperreBis) return;
+      aktion({ aktion: 'aufgaben', platz: text });
+    };
+  }
+
+  /* ---------- Etappe 2, Teil 2: Handeln-Check (Inhalt von A2/B2) ---------- */
+  var quiz = { offen: false };
+  function handelnFragen(d) {
+    return mischenMit(T.handeln.slice(), zufallVon(streu((name || 'x') + d.id)));
+  }
+  function handelnZeigen(d) {
+    var fragen = handelnFragen(d);
     var antworten = (srv.ich.quiz && srv.ich.quiz.antworten) || {};
     var lokal = sitzLesen('quiz', {});
     var offen = fragen.filter(function (q) { return !(q.id in antworten) && !(q.id in lokal); });
@@ -753,8 +810,8 @@
       quiz.offen = false;
       var a = andere(d);
       zeigen(duettKopf(d) + '<div class="ziel"><div class="flagge">⏳</div><h2>Sie sind fertig!</h2></div>' +
-        '<p>Gleich ist Ihr Team im Ziel. Warten auf:</p><div class="karte">' +
-        a.map(function (m) { return (m.quizFertig ? '✔ ' : '… ') + esc(m.name) + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join('<br>') + '</div>', 'quiz-warten-' + d.id);
+        '<p>Gleich erreicht Ihr Team das Etappenziel. Warten auf:</p><div class="karte">' +
+        a.map(function (m) { return (m.quizFertig ? '✔ ' : '… ') + esc(m.name) + (m.aktiv ? '' : ' <span class="klein">(Handy gerade aus)</span>'); }).join('<br>') + '</div>', 'check-warten-' + d.id);
       return;
     }
     var q = offen[0];
@@ -763,13 +820,13 @@
     quiz.offen = true;
     zeigen(
       duettKopf(d) +
-      '<h2>Etappe 2: Ziel-Quiz 🏁</h2>' +
-      '<p class="klein">Fragen zum Fall Ihres Team-Partners. Die Zeit läuft. Jede falsche Antwort: +' + T.strafeSekunden + ' Sekunden.</p>' +
+      '<h2>Etappe 2: Handeln-Check 🏁</h2>' +
+      '<p class="klein">A1 und B1 sind geschafft. Jetzt: Was tun Sie? Jede Person beantwortet 5 Fragen. Jede falsche Antwort kostet ' + T.fehlerPunkte + ' Punkte.</p>' +
       '<div class="punkte-zeile"><span>Frage ' + (nr + 1) + ' von ' + fragen.length + '</span></div>' +
       '<div class="balken"><span style="width:' + Math.round(100 * nr / fragen.length) + '%"></span></div>' +
       '<p class="frage">' + fmt(q.frage) + '</p>' +
       reihenfolge.map(function (i) { return '<button class="antwort" data-i="' + i + '">' + fmt(q.antworten[i]) + '</button>'; }).join('') +
-      '<div id="rueck"></div>', 'quiz-' + q.id
+      '<div id="rueck"></div>', 'check-' + q.id
     );
     Array.prototype.forEach.call($inhalt.querySelectorAll('.antwort'), function (b) {
       b.onclick = function () {
@@ -782,7 +839,7 @@
         if (!richtig) b.classList.add('falsch');
         lokal[q.id] = richtig; sitzSchreiben('quiz', lokal);
         el('rueck').innerHTML = richtig ? '<div class="rueck gut">✔ Richtig!</div>' :
-          '<div class="rueck schlecht">✘ +' + T.strafeSekunden + ' Sekunden. ' + fmt(q.erklaerung) + '</div><button class="knopf" id="weiter" disabled>Weiter</button>';
+          '<div class="rueck schlecht">✘ −' + T.fehlerPunkte + ' Punkte. ' + fmt(q.erklaerung) + '</div><button class="knopf" id="weiter" disabled>Weiter</button>';
         var senden2 = function () { quiz.offen = false; aktion({ aktion: 'antwort', frage: q.id, richtig: richtig, gesamt: fragen.length }); };
         if (richtig) setTimeout(senden2, 900);
         else setTimeout(function () { var w = el('weiter'); if (w) { w.disabled = false; w.onclick = senden2; } }, 3000);
@@ -790,28 +847,29 @@
     });
   }
 
-  /* ---------- Ziel (AB 1: Gesamtwertung · AB 2: Venn), Etappen, Bonus-Etappen ---------- */
+  /* ---------- Etappenziel (AB 1) bzw. AB 2 geschafft: Punkte, Gesamtwertung, Bonus-Etappen ---------- */
   function zielZeigen(d) {
     var lokal = !!srv.lokal;
     var ab2 = d.phase === 'ziel2';
-    var etappen = ['quiz', 'venn', 'gitter', 'sprint'].map(function (k) { return etappeText(d, k); }).filter(Boolean);
-    var kopf = ab2
-      ? '<div class="ziel"><div class="flagge">🏁</div><h2>AB 2 geschafft!</h2>' +
-        (lokal ? '' : etappeBanner(d, 'venn')) + '</div>'
-      : '<div class="ziel"><div class="flagge">🏁</div><h2>Ihr Team ist im Ziel!</h2>' +
-        (lokal ? '' : '<div class="platz">Platz ' + d.platz + '</div><p class="klein">Gesamtwertung (Zieleinlauf) – bisher ' + d.imZiel + ' Team' + (d.imZiel === 1 ? '' : 's') + ' im Ziel</p>') +
-        (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
-        '</div>' + partnerNotieren(d) +
-        '<p class="klein">Mit <b>AB 2</b> geht es später im selben Team weiter: Scannen Sie dann den QR-Code auf AB 2.</p>';
+    var P = d.punkte || { ziel: 0, venn: 0, gitter: 0, sprint: 0, gesamt: 0 };
+    var fehlerText;
+    if (ab2) fehlerText = d.vennFehler ? d.vennFehler + ' Fehlversuch' + (d.vennFehler === 1 ? '' : 'e') + ' beim Prüfen (je −' + T.fehlerPunkte + ')' : 'Ohne Fehlversuch – stark!';
+    else {
+      var zf = d.zielFehler || { pruefen: 0, fragen: 0 };
+      fehlerText = zf.pruefen + zf.fragen ? [zf.pruefen ? zf.pruefen + ' Fehlversuch' + (zf.pruefen === 1 ? '' : 'e') + ' bei A1/B1' : '', zf.fragen ? zf.fragen + ' falsche Antwort' + (zf.fragen === 1 ? '' : 'en') + ' im Handeln-Check' : ''].filter(Boolean).join(' · ') + ' (je −' + T.fehlerPunkte + ')' : 'Ohne Fehler – stark!';
+    }
+    var kopf = '<div class="ziel"><div class="flagge">🏁</div><h2>' + (ab2 ? 'AB 2 geschafft!' : 'Etappenziel erreicht!') + '</h2>' +
+      '<div class="platz">+' + (ab2 ? P.venn : P.ziel) + ' Punkte</div><p class="klein">' + fehlerText + '</p>' +
+      (lokal ? '' : '<p><b>Platz ' + d.gesamtPlatz + ' von ' + d.gesamtVon + '</b> in der Gesamtwertung · ' + P.gesamt + ' Punkte</p>') + '</div>' +
+      (ab2 ? '' : partnerNotieren(d) + '<p class="klein">Mit <b>AB 2</b> geht es später im selben Team weiter: Scannen Sie dann den QR-Code auf AB 2.</p>');
     zeigen(
       kopf +
-      (etappen.length ? '<h3>Ihre Etappen</h3><div class="karte etappen">' + etappen.join('<br>') + '</div>' +
-        (lokal ? '' : '<p class="klein">Die Plätze können sich noch ändern, wenn andere Teams eine Etappe schneller schaffen.</p>') : '') +
-      '<h3>Bonus-Etappen für die Schnellen (freiwillig)</h3>' +
-      '<button class="bonuskarte" id="b1"><b>🔤 ' + esc(T.wortgitter.titel) + '</b><span class="stand">Erst ein kurzes Training, dann findet jede Person alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
-        (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
-      '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Team · ' +
-        (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
+      '<h3>Ihre Punkte</h3><div class="karte etappen">' + (punkteZeilen(d) || 'noch keine') + '</div>' +
+      '<h3>Bonus-Etappen: mehr Punkte für die Gesamtwertung</h3>' +
+      '<button class="bonuskarte" id="b1"><b>🔤 ' + esc(T.wortgitter.titel) + ' · bis zu 100 Punkte</b><span class="stand">Erst ein kurzes Training, dann findet jede Person alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
+        (P.gitter ? 'bisher ' + P.gitter + ' Punkte' : 'noch nicht gespielt') + '</span></button>' +
+      '<button class="bonuskarte" id="b2"><b>⚡ ' + esc(T.sprint.titel) + ' · bis zu 100 Punkte</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, der Durchschnitt zählt fürs Team – spielen Sie beide! · ' +
+        (P.sprint ? 'bisher ' + P.sprint + ' Punkte' : 'noch nicht gespielt') + '</span></button>' +
       '<p class="klein">Team ' + esc(d.tier) + ': ' + d.mitglieder.map(function (m) { return esc(m.name); }).join(', ') + '</p>', 'ziel-' + d.id + '-' + d.phase
     );
     el('b1').onclick = function () { ui = { modus: 'gitter' }; uiSpeichern(); gitterAktualisieren(true); planen(); };
@@ -1085,10 +1143,10 @@
       gitterUi.gebaut = false;
       gitterUi.fuerStart = start;
       var zustand = alleFertig ? 'ende' : 'warten';
-      var sig = 'gitter-' + start + '-' + zustand + '-' + d.gitter.punkte + '-' + (d.gitterPlatz || 0) + '-' + JSON.stringify(d.gitter.stand || []);
+      var sig = 'gitter-' + start + '-' + zustand + '-' + d.gitter.punkte + '-' + (d.gesamtPlatz || 0) + '-' + JSON.stringify(d.gitter.stand || []);
       if (!erzwingen && signatur === sig) return;
       signatur = sig;
-      var basis = 0; W.woerter.forEach(function (w) { basis += w.length; });
+      var basis = W.woerter.length * W.wortPunkte;
       var mehrere = (d.gitter.stand || []).length > 1;
       var html;
       if (zustand === 'warten') {
@@ -1099,8 +1157,8 @@
       } else {
         html = '<div class="ziel"><div class="flagge">🏆</div><h2>' + (mehrere ? 'Ihr Team ist fertig!' : 'Alle Wörter gefunden!') + '</h2>' +
           '<div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
-          (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' in der Bonus-Etappe Wortgitter</p>' : '') + '</div>' +
-          '<table class="ergebnis"><tr><td>' + W.woerter.length + ' Wörter (je Buchstabe 1 Punkt)</td><td>' + basis + '</td></tr>' +
+          (d.gesamtPlatz ? '<p class="klein">Jetzt Platz ' + d.gesamtPlatz + ' von ' + d.gesamtVon + ' in der Gesamtwertung</p>' : '') + '</div>' +
+          '<table class="ergebnis"><tr><td>' + W.woerter.length + ' Wörter × ' + W.wortPunkte + ' Punkte</td><td>' + basis + '</td></tr>' +
           '<tr><td>' + (mehrere ? 'Zeit, bis alle fertig waren' : 'Ihre Zeit') + ': ' + mmss(d.gitter.zeit) + ' Minuten → Zeitbonus</td><td>+ ' + (d.gitter.bonus || 0) + '</td></tr>' +
           '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>';
       }
@@ -1284,7 +1342,7 @@
     aktion({ aktion: 'sprint', punkte: sprint.punkte });
     zeigen(
       '<div class="ziel"><div class="flagge">⚡</div><h2>Geschafft!</h2><div class="platz">' + sprint.punkte + ' Punkte</div>' +
-      '<p class="klein">' + sprint.richtig + ' von ' + sprint.karten.length + ' Skalen richtig. Ihr bester Wert zählt für Ihr Team.</p></div>' +
+      '<p class="klein">' + sprint.richtig + ' von ' + sprint.karten.length + ' Skalen richtig. Ihr bester Wert zählt. Für die Gesamtwertung: Durchschnitt der besten Werte im Team ÷ 15 (bis zu 100 Rallye-Punkte).</p></div>' +
       '<button class="knopf" id="nochmal">Noch einmal</button><button class="knopf knopf-zweit" id="zurueck">← zurück zum Ziel</button>'
     );
     el('nochmal').onclick = sprintStarten;

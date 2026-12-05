@@ -212,3 +212,13 @@ details.aussagen ol { padding-left: 26px; }
 .woerterhilfe dl { margin: .4em 0 .2em; }
 .woerterhilfe dt { font-weight: 700; margin-top: .45em; }
 .woerterhilfe dd { margin: 0 0 0 .1em; color: #44545A; }
+
+/* Ziel-Quiz Teil 1: A1 und B1 am Handy */
+.azeile { background: #fff; border: 1px solid #D5DEE1; border-radius: 10px; padding: .55em .7em; margin: .5em 0; }
+.atext { margin-bottom: .45em; line-height: 1.45; }
+.anr { display: inline-block; min-width: 1.5em; font-weight: 700; color: #3F6C72; }
+.awahl { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .3em; }
+.abtn { flex: 1 1 auto; min-width: 2.6em; padding: .5em .4em; border: 1.5px solid #B8C9CE; border-radius: 8px; background: #F5F7F8; font: inherit; font-weight: 700; color: #25434B; cursor: pointer; }
+.abtn.an { background: #3F6C72; border-color: #3F6C72; color: #fff; }
+.abtn.ok.an { background: #1B6E35; border-color: #1B6E35; }
+.abtn.alarm.an { background: #C55A11; border-color: #C55A11; }
