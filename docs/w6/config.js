@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EINSTELLUNGEN Woche 6 – Duett-Rennen (Frakturen Teil 2: DMS und Gipspflege)
+   EINSTELLUNGEN Woche 6 – Team-Rallye (Frakturen Teil 2: DMS und Gipspflege)
    ==========================================================================
    Nur die Werte rechts vom Doppelpunkt ändern.
    ========================================================================== */

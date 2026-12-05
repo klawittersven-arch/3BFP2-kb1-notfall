@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>Beamer – Duett-Rennen (Woche 6)</title>
+<title>Beamer – Team-Rallye (Woche 6)</title>
 <style>
   :root { --dunkel: #25434B; --petrol: #3F6C72; --hell: #EAF2F4; --rand: #C5D8DC; --A: #2E75B6; --B: #C55A11; --gold: #D4A017; }
   * { box-sizing: border-box; }
@@ -21,7 +21,7 @@
   .chip span { font-size: .9vw; opacity: .9; }
   #qr { background: #fff; padding: .35vw; border-radius: .5vw; width: 7.2vw; height: 7.2vw; }
   #qr canvas, #qr img { width: 100% !important; height: 100% !important; }
-  main { flex: 1; display: grid; grid-template-columns: 26fr 38fr 36fr; gap: 1vw; padding: 1vw; min-height: 0; }
+  main { flex: 1; display: grid; grid-template-columns: 22fr 32fr 23fr 23fr; gap: 1vw; padding: 1vw; min-height: 0; }
   section { background: #fff; border: 2px solid var(--rand); border-radius: 1vw; padding: .8vw 1vw; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
   section h2 { margin: 0 0 .6vw; font-size: 1.45vw; color: var(--dunkel); }
   .namen { display: flex; flex-wrap: wrap; gap: .45vw; align-content: flex-start; }
@@ -46,9 +46,14 @@
   ol.ziel li .zeit { font-variant-numeric: tabular-nums; color: #4A5A5E; text-align: right; }
   ol.ziel li.neu { animation: neu 2.5s ease-out; }
   @keyframes neu { 0% { background: #FFE08A; transform: scale(1.04); } 100% { background: var(--hell); transform: scale(1); } }
-  .bonus { display: grid; grid-template-columns: 1fr 1fr; gap: .8vw; margin-top: .8vw; border-top: 2px dashed var(--rand); padding-top: .6vw; }
-  .bonus h3 { margin: 0 0 .3vw; font-size: 1.1vw; color: var(--dunkel); }
-  .bonus div.z { font-size: 1vw; padding: .15vw 0; }
+  .etappe-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: .5vw; }
+  .punkte-reihe { display: flex; gap: .35vw; }
+  .punkte-reihe i { width: .7vw; height: .7vw; border-radius: 50%; background: var(--rand); }
+  .punkte-reihe i.an { background: var(--petrol); }
+  .etappe-info { font-size: .9vw; color: #4A5A5E; margin: -.3vw 0 .5vw; }
+  ol.ziel.etappe li { font-size: 1.05vw; }
+  ol.ziel.etappe { animation: blenden .6s ease-out; }
+  @keyframes blenden { from { opacity: 0; } to { opacity: 1; } }
   .leer { color: #8A9A9E; font-style: italic; }
   footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; }
   .wahl { margin: auto; text-align: center; font-size: 1.6vw; }
@@ -57,21 +62,22 @@
 </head>
 <body>
 <header>
-  <h1>🏁 Duett-Rennen · <span id="klasse"></span><small>Zwei Brüche, ein Gips – DMS kontrollieren und beraten</small></h1>
+  <h1>🏁 Team-Rallye · <span id="klasse"></span><small>Zwei Brüche, ein Gips – 2er-Teams gegen die ganze Klasse</small></h1>
   <div class="chips">
     <div class="chip"><b id="c-arbeiten">0</b><span>arbeiten</span></div>
     <div class="chip"><b id="c-warten">0</b><span>warten</span></div>
-    <div class="chip"><b id="c-duette">0</b><span>Duette</span></div>
+    <div class="chip"><b id="c-duette">0</b><span>Teams</span></div>
     <div class="chip"><b id="c-ziel">0</b><span>im Ziel</span></div>
   </div>
   <div id="qr" title="QR-Code zur Handy-Seite"></div>
 </header>
 <main id="haupt">
-  <section><h2>✍️ Arbeiten allein</h2><div class="namen" id="arbeiten"></div>
-    <div class="warte"><h2>🚏 Warten auf ein Duett</h2><div class="namen" id="warten"></div></div></section>
-  <section><h2>👥 Duette unterwegs</h2><div class="duette" id="duette"></div></section>
-  <section><h2>🏁 Zieleinlauf</h2><ol class="ziel" id="ziel"></ol>
-    <div class="bonus"><div><h3>🔤 Wortgitter-Duell</h3><div id="gitter"></div></div><div><h3>⚡ Skalen-Sprint</h3><div id="sprint"></div></div></div></section>
+  <section><h2>✍️ Start: allein</h2><div class="namen" id="arbeiten"></div>
+    <div class="warte"><h2>🚏 Warten auf ein Team</h2><div class="namen" id="warten"></div></div></section>
+  <section><h2>👥 Teams unterwegs</h2><div class="duette" id="duette"></div></section>
+  <section><h2>🏁 Gesamtwertung</h2><div class="etappe-info">Zieleinlauf – Top 10</div><ol class="ziel" id="ziel"></ol></section>
+  <section><div class="etappe-kopf"><h2 id="etappe-titel">🏅 Etappen</h2><div class="punkte-reihe" id="etappe-punkte"></div></div>
+    <div class="etappe-info" id="etappe-info"></div><ol class="ziel etappe" id="etappe-liste"></ol></section>
 </main>
 <footer id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</footer>
 <script src="config.js"></script>

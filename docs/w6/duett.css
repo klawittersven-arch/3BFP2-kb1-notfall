@@ -1,4 +1,4 @@
-/* Woche 6 – Duett-Rennen (Handy) */
+/* Woche 6 – Team-Rallye (Handy) */
 :root {
   --dunkelpetrol: #25434B;
   --petrol: #3F6C72;
@@ -123,10 +123,33 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 }
 .gitter button.start { background: #FFE08A; border-color: #D98B00; }
 .gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
-.gitter button.partner { background: #F9D2B8; border-color: var(--fallB); }
-.gitter button.beide { background: linear-gradient(135deg, #BFDCF5 50%, #F9D2B8 50%); }
 .gitter button.wackeln { animation: wackeln .3s; background: var(--rot-hell); }
 @keyframes wackeln { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+/* Training vor dem Wortgitter (7 × 7, große Felder) */
+.gitter.gross { max-width: 330px; margin: 8px auto 10px; gap: 3px; }
+.gitter.gross button { font-size: clamp(18px, 6vw, 28px); border-radius: 6px; }
+.gitter button.tipp { animation: tipp .7s infinite alternate; }
+@keyframes tipp { from { background: #fff; } to { background: #FFD24D; border-color: #D98B00; } }
+.ukasten { display: flex; gap: 12px; align-items: flex-start; background: var(--hellblau); border: 2px solid var(--rand); border-radius: 12px; padding: 10px 12px; min-height: 120px; }
+.ukasten p { margin: 0 0 6px; font-size: 17px; }
+.upfeil { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--fallB); color: #fff; font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.wortbild { display: inline-grid; gap: 2px; grid-auto-rows: 26px; }
+.wortbild span { display: flex; align-items: center; justify-content: center; border: 1px solid #C9D6D9; border-radius: 4px; background: #fff; font-weight: 800; font-size: 15px; }
+.wortbild span.leer { background: none; border-color: transparent; }
+.wortbild span.anfang { background: #FFE08A; border-color: #D98B00; }
+.wortliste span.jetzt { background: #FFE08A; border-color: #D98B00; }
+/* Richtungs-Kompass: ungewohnte Richtungen (rückwärts, von unten nach oben) farbig */
+.richtungen { display: flex; gap: 12px; align-items: center; background: var(--bernstein-hell); border: 2px solid #E8B860; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.richtungen p { margin: 0 0 6px; font-size: 16px; }
+.richtungen p:last-child { margin-bottom: 0; }
+.richtungen.kurz { padding: 6px 10px; margin: 4px 0 8px; }
+.richtungen.kurz p { font-size: 14px; }
+.kompass { display: grid; grid-template-columns: repeat(3, 26px); grid-auto-rows: 26px; gap: 2px; flex: none; }
+.richtungen.kurz .kompass { grid-template-columns: repeat(3, 18px); grid-auto-rows: 18px; }
+.kompass span { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; background: #fff; border-radius: 5px; color: var(--text); }
+.richtungen.kurz .kompass span { font-size: 13px; border-radius: 3px; }
+.kompass span.rueck { background: var(--fallB); color: #fff; }
+.kompass span.mitte { background: none; color: #8A8A8A; }
 .wortliste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .wortliste span { padding: 4px 8px; border-radius: 8px; background: var(--hellblau); border: 1px solid var(--rand); font-size: 14px; font-weight: 700; letter-spacing: .5px; }
 .wortliste span.weg { text-decoration: line-through; opacity: .55; background: var(--gruen-hell); }
@@ -150,3 +173,32 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 .stufen button.falsch { border-color: var(--rot); background: var(--rot-hell); }
 
 .datenschutz { font-size: 13px; color: #6A7A7E; margin-top: 18px; }
+
+/* Team-Rallye: Code-Tausch beim Zusammensetzen */
+.codebox { text-align: center; background: #fff; border: 3px dashed var(--petrol); border-radius: 14px; padding: 10px; margin: 12px 0; }
+.codebox span { display: block; font-size: 15px; color: #4A5A5E; }
+.codebox b { display: block; font-size: 48px; letter-spacing: 10px; font-variant-numeric: tabular-nums; color: var(--dunkelpetrol); line-height: 1.1; }
+.codebox small { font-size: 14px; color: #4A5A5E; }
+.codezeile { display: flex; gap: 8px; margin: 6px 0 10px; }
+.codezeile input { flex: 1; font-size: 28px; letter-spacing: 8px; text-align: center; }
+.codezeile .knopf { width: auto; margin: 0; min-width: 100px; }
+
+/* Etappe 2: Venn-Diagramm am Handy */
+.vpool, .vfeld { border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; cursor: pointer; }
+.vpool { background: #F2F2F2; border: 2px dashed #A6A6A6; }
+.vfeld { border: 2px solid; min-height: 64px; }
+.vfeld.v-m { background: #DDEBF7; border-color: var(--fallA); }
+.vfeld.v-b { background: #EADCF0; border-color: #7E57A8; }
+.vfeld.v-k { background: #FBE3D3; border-color: var(--fallB); }
+.vname { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.vchips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+.vchip { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--dunkelpetrol); background: #fff; font: inherit; font-weight: 800; font-size: 17px; color: var(--text); cursor: pointer; padding: 0; }
+.vchip.gewaehlt { background: #FFE08A; border-color: #D98B00; transform: scale(1.12); box-shadow: 0 0 0 3px #FFE08A; }
+.vchip:disabled { opacity: .8; cursor: default; }
+details.aussagen { margin: 12px 0; font-size: 15px; }
+details.aussagen summary { cursor: pointer; color: var(--petrol); font-weight: 700; }
+details.aussagen ol { padding-left: 26px; }
+
+/* Etappen-Ergebnisse */
+.etappe-banner { background: var(--gruen-hell); border: 2px solid #7DB88A; border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; font-size: 15px; }
+.karte.etappen { line-height: 1.7; font-size: 15px; }

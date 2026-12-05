@@ -1,11 +1,16 @@
-/* KB I · Woche 6 (Frakturen Teil 2) – „Duett-Rennen“: digitales Lerntempoduett.
+/* KB I · Woche 6 (Frakturen Teil 2) – „Team-Rallye“: digitales Lerntempoduett.
+ * Für die SuS heißen die Paare „2er-Teams“; sie treten gegen alle anderen Teams der Klasse an.
+ * Im Code heißen sie weiter „Duett“ (d, duette).
  *
  * Reine Logik ohne Cloudflare-Abhängigkeiten (wird im Worker UND in den Tests benutzt).
  * Ein Raum = eine Klasse an einem Tag (z. B. „k2-2027-01-11“). Die Lehrkraft muss nichts starten:
  * Der Raum entsteht beim ersten Handy und wird nach LEBENSDAUER_MS automatisch gelöscht.
  *
  * Ablauf je Person:  arbeitet → (Fertig-Check am Handy) → wartet → duett
- * Ablauf je Duett:   treffen → erklaeren1 → erklaeren2 → papier → quiz → ziel   (danach Bonus)
+ * Ablauf je Duett:   treffen (Code-Tausch) → erklaeren1 → erklaeren2 (Etappe 1) → venn (Etappe 2)
+ *                    → quiz (Etappe 3) → ziel   (danach Bonus-Etappen)
+ * Etappenwertungen (Top 10): venn und quiz nach der Zeit für genau diese Etappe (quiz inkl. Strafsekunden),
+ * Wortgitter und Skalen-Sprint nach Punkten. Gesamtwertung = Zieleinlauf.
  *
  * Zuteilung (automatisch bei jeder Abfrage):
  *   - Die wartende Person, die am längsten wartet, bekommt die nächste wartende Person mit dem ANDEREN Fall.
@@ -20,18 +25,28 @@ export const AKTIV_MS = 45 * 1000;
 export const GLEICH_MS = 150 * 1000;
 export const TRIO_MS = 100 * 1000;
 export const PARTNER_WEG_MS = 60 * 1000;
+// Venn-Diagramm: Beim Ausfüllen auf Papier ist das Handy oft lange gesperrt. Erst wenn ein Team-Mitglied so lange
+// nichts mehr gemeldet hat, geht das Team ohne seine Eingabe weiter (sonst müssen alle selbst fehlerfrei eintragen).
+export const VENN_WEG_MS = 8 * 60 * 1000;
 // Wer noch am Papier arbeitet, hat das Handy oft gesperrt – zählt trotzdem als „arbeitet noch“, solange er sich
 // in dieser Zeit irgendwann gemeldet hat. Nach TRIO_SPAET_MS bildet der Server trotzdem ein Trio/Solo.
 export const ARBEITET_MS = 25 * 60 * 1000;
 export const TRIO_SPAET_MS = 5 * 60 * 1000;
 export const STRAFE_S = 30;
-// Wortgitter: kein Zeitlimit. Wer alle Wörter findet, bekommt einen Zeitbonus:
+// Wortgitter: Jede Person im Duett sucht alle Wörter selbst (Funde werden beim Partner nicht markiert).
+// Ein Wort bringt Punkte (1 je Buchstabe), sobald ALLE im Duett es gefunden haben. Das Duett ist fertig,
+// wenn alle alle Wörter haben. Kein Zeitlimit. Zeitbonus (Zeit bis die letzte Person fertig ist):
 // 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 150 Punkte, nach 15 Minuten 0).
 export const BONUS_S = 15 * 60;
 export const BONUS_PRO_S = 6;
 export const MAX_PERSONEN = 60;
 
-export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'papier', 'quiz', 'ziel'];
+export const PHASEN = ['treffen', 'erklaeren1', 'erklaeren2', 'venn', 'quiz', 'ziel'];
+
+// Lösung des Venn-Diagramms (Etappe 2), Aussage 1–16: m = nur Mia, k = nur Frau Kern, b = beide.
+// Muss zu W6.venn.aussagen in docs/w6/inhalte.js und zum AB passen.
+export const VENN_LOESUNG = 'bmbkbmbkmkbmbkbb';
+export const ETAPPEN = ['venn', 'quiz', 'gitter', 'sprint'];
 
 // Erkennungszeichen der Duette (Tier + Farbe, gut unterscheidbar)
 export const ZEICHEN = [
@@ -157,6 +172,28 @@ export function zurueck(z, id) {
   return { ok: true };
 }
 
+function setzePhase(d, phase, jetzt) {
+  d.phase = phase;
+  d.phaseAt = jetzt;
+  if (!d.phasenStart) d.phasenStart = {};
+  d.phasenStart[phase] = jetzt;
+}
+
+// Team-Code (3 Ziffern) für jedes Mitglied – im Team alle verschieden
+function codeVergeben(d, id) {
+  if (!d.codes) d.codes = {};
+  const vergeben = Object.values(d.codes);
+  let c;
+  do { c = String(100 + zufallZahl(900)); } while (vergeben.includes(c));
+  d.codes[id] = c;
+}
+
+// Wessen Code tippt diese Person ein? Im Kreis: 1 → 2, 2 → 1 (Trio: 1 → 2 → 3 → 1)
+function codeZiel(d, id) {
+  const i = d.mitglieder.indexOf(id);
+  return d.mitglieder[(i + 1) % d.mitglieder.length];
+}
+
 function neuesDuett(z, mitglieder, art, jetzt) {
   z.zaehler += 1;
   const zeichen = ZEICHEN[z.zeichenNr % ZEICHEN.length];
@@ -165,10 +202,14 @@ function neuesDuett(z, mitglieder, art, jetzt) {
   const d = {
     id, nr: z.zaehler, emoji: zeichen.emoji, tier: zeichen.tier, farbe: zeichen.farbe,
     mitglieder: mitglieder.map((p) => p.id), art,
-    phase: art === 'solo' ? 'papier' : 'treffen', phaseAt: jetzt, angelegt: jetzt,
+    phase: '', phaseAt: jetzt, angelegt: jetzt, phasenStart: {},
     zielAt: 0, strafe: 0, seed: 1 + zufallZahl(2147483646),
-    gitter: { start: 0, gefunden: {}, punkte: 0 }
+    codes: {}, codeOk: {}, venn: {}, etappen: {},
+    gitter: { start: 0, funde: {}, punkte: 0 }
   };
+  // Allein (niemand mehr frei): ohne Treffen und Erklären direkt zum Venn-Diagramm
+  setzePhase(d, art === 'solo' ? 'venn' : 'treffen', jetzt);
+  for (const p of mitglieder) codeVergeben(d, p.id);
   z.duette[id] = d;
   for (const p of mitglieder) { p.status = 'duett'; p.duett = id; }
   return d;
@@ -202,10 +243,11 @@ export function paaren(z, jetzt) {
     // Allein übrig
     if (!andere.length && ((!arbeitendIrgendwer() && wartezeit >= TRIO_MS) || wartezeit >= TRIO_SPAET_MS)) {
       const ziel = Object.values(z.duette)
-        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2', 'papier'].includes(d.phase))
+        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2', 'venn'].includes(d.phase))
         .sort((a, b) => b.angelegt - a.angelegt)[0];
       if (ziel) {
         ziel.mitglieder.push(p.id);
+        codeVergeben(ziel, p.id);
         p.status = 'duett'; p.duett = ziel.id;
         const faelle = new Set(ziel.mitglieder.map((m) => z.personen[m].fall));
         ziel.art = faelle.size > 1 ? 'ab' : 'gleich';
@@ -224,20 +266,71 @@ function naechstePhase(d) {
   const i = PHASEN.indexOf(d.phase);
   let n = PHASEN[Math.min(i + 1, PHASEN.length - 1)];
   // Gleicher Fall: nur eine Erklär-Runde (Lösungen vergleichen)
-  if (n === 'erklaeren2' && d.art !== 'ab') n = 'papier';
+  if (n === 'erklaeren2' && d.art !== 'ab') n = 'venn';
   return n;
 }
 
-// Ein Duett-Mitglied tippt „Weiter“. „von“ = Phase, die das Handy gerade zeigt (verhindert Doppelklicks).
+// Ein Team-Mitglied tippt „Weiter“. „von“ = Phase, die das Handy gerade zeigt (verhindert Doppelklicks).
+// Aus „treffen“ geht es nur mit dem Code-Tausch weiter, aus „venn“ nur mit einem fehlerfreien Venn-Diagramm.
 export function weiter(z, id, von, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
   if (!d) return { ok: false, grund: 'kein-duett' };
-  if (d.phase === von && ['treffen', 'erklaeren1', 'erklaeren2', 'papier'].includes(von)) {
-    d.phase = naechstePhase(d);
-    d.phaseAt = jetzt;
-  }
+  if (d.phase === von && ['erklaeren1', 'erklaeren2'].includes(von)) setzePhase(d, naechstePhase(d), jetzt);
   return { ok: true };
+}
+
+// Code-Tausch beim Zusammensetzen: Jede Person tippt den Code vom Handy ihres Team-Partners ein.
+// Erst wenn alle den richtigen Code eingegeben haben, beginnt Etappe 1. Falsche Eingaben werden gezählt.
+export function codeEingeben(z, id, eingabe, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  if (d.phase !== 'treffen') return { ok: true };
+  if (!d.codes) d.codes = {};
+  if (!d.codeOk) d.codeOk = {};
+  const ziel = codeZiel(d, id);
+  if (!d.codes[ziel]) codeVergeben(d, ziel);
+  const richtig = String(eingabe ?? '').replace(/\D/g, '') === d.codes[ziel];
+  if (richtig) d.codeOk[id] = true;
+  else p.codeFalsch = (p.codeFalsch || 0) + 1;
+  p.codeLetzter = richtig ? 'richtig' : 'falsch';
+  if (d.mitglieder.every((m) => d.codeOk[m])) setzePhase(d, 'erklaeren1', jetzt);
+  return { ok: true };
+}
+
+// Etappe 2: Venn-Diagramm. platz = 16 Buchstaben (m/b/k) in der Reihenfolge der Aussagen.
+// Das Handy erfährt nur, WIE VIELE Nummern falsch stehen – nicht welche.
+export function vennPruefen(z, id, platz, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  const s = String(platz ?? '');
+  if (s.length !== VENN_LOESUNG.length || !/^[mbk]+$/.test(s)) return { ok: false, grund: 'ungueltig' };
+  if (d.phase !== 'venn') return { ok: true };
+  if (!d.venn) d.venn = {};
+  const v = d.venn[id] || (d.venn[id] = { versuche: 0, fehler: 0, fertig: 0 });
+  if (v.fertig) return { ok: true };
+  let fehler = 0;
+  for (let i = 0; i < s.length; i++) if (s[i] !== VENN_LOESUNG[i]) fehler++;
+  v.versuche += 1;
+  v.fehler = fehler;
+  if (!fehler) v.fertig = jetzt;
+  vennFertig(z, d, jetzt);
+  return { ok: true };
+}
+
+// Alle im Team fehlerfrei (oder die anderen sind schon lange weg) → Etappe 3 (Ziel-Quiz, die Zeit läuft ab jetzt)
+function vennFertig(z, d, jetzt) {
+  if (d.phase !== 'venn') return;
+  const v = d.venn || {};
+  const fertige = d.mitglieder.filter((m) => v[m] && v[m].fertig);
+  const offen = d.mitglieder.filter((m) => !(v[m] && v[m].fertig));
+  const alle = !offen.length || (fertige.length && offen.every((m) => jetzt - z.personen[m].gesehen >= VENN_WEG_MS));
+  if (!alle) return;
+  if (!d.etappen) d.etappen = {};
+  d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
+  setzePhase(d, 'quiz', jetzt);
 }
 
 // Partner kommt nicht: Duett in der Phase „treffen“ auflösen, wenn die anderen sich nicht mehr melden.
@@ -268,12 +361,14 @@ function zielPruefen(z, d, jetzt) {
   const offen = mit.filter((q) => !q.quiz.fertig);
   const alleFertig = !offen.length || (fertige.length && offen.every((q) => jetzt - q.gesehen >= PARTNER_WEG_MS));
   if (!alleFertig) return;
-  d.phase = 'ziel';
-  d.phaseAt = jetzt;
+  const quizStart = (d.phasenStart && d.phasenStart.quiz) || d.phaseAt;
+  setzePhase(d, 'ziel', jetzt);
   d.zielAt = Math.max(...fertige.map((q) => q.quiz.fertig));
   let falsch = 0;
   for (const q of fertige) falsch += Object.values(q.quiz.antworten).filter((r) => !r).length;
   d.strafe = falsch * STRAFE_S;
+  if (!d.etappen) d.etappen = {};
+  d.etappen.quiz = Math.max(1, d.zielAt - quizStart) + d.strafe * 1000;
 }
 
 // Antwort im Ziel-Quiz. Nur die erste Antwort je Frage zählt.
@@ -291,6 +386,21 @@ export function antwort(z, id, frage, richtig, gesamt, jetzt) {
   return { ok: true };
 }
 
+// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter alle 8 Richtungen.
+// stufe 'offen' = Training begonnen, 'fertig' = geschafft. Das Spiel startet für alle zugleich,
+// sobald jede Person im Duett das Training geschafft hat (Zeitbonus zählt ab dann).
+export function gitterUebung(z, id, stufe, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d || d.phase !== 'ziel') return { ok: false, grund: 'kein-duett' };
+  if (stufe !== 'offen' && stufe !== 'fertig') return { ok: false, grund: 'ungueltig' };
+  if (!d.gitter.uebung) d.gitter.uebung = {};
+  if (d.gitter.uebung[id] !== 'fertig') d.gitter.uebung[id] = stufe;
+  if (!d.gitter.start && d.mitglieder.every((m) => d.gitter.uebung[m] === 'fertig')) d.gitter.start = jetzt;
+  return { ok: true };
+}
+
+// Älterer Weg (Start-Knopf ohne Training) – bleibt für Handys, die noch die alte Seite geladen haben
 export function gitterStart(z, id, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
@@ -305,11 +415,14 @@ export function gitterWort(z, id, wort, jetzt) {
   if (!d || d.phase !== 'ziel' || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
   const w = String(wort || '').toUpperCase();
   if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
-  if (!d.gitter.gefunden[w]) {
-    d.gitter.gefunden[w] = p.name;
+  if (!d.gitter.funde) d.gitter.funde = {};
+  const meine = d.gitter.funde[id] || (d.gitter.funde[id] = {});
+  if (!meine[w] && !d.gitter.alleAt) {
+    meine[w] = jetzt;
+    const vonAllen = (x) => d.mitglieder.every((m) => d.gitter.funde[m] && d.gitter.funde[m][x]);
     let punkte = 0;
-    for (const x of Object.keys(d.gitter.gefunden)) punkte += x.length;
-    if (Object.keys(d.gitter.gefunden).length === WOERTER.length) {
+    for (const x of WOERTER) if (vonAllen(x)) punkte += x.length;
+    if (WOERTER.every(vonAllen)) {
       d.gitter.alleAt = jetzt;
       d.gitter.zeit = jetzt - d.gitter.start;
       d.gitter.bonus = gitterBonus(d.gitter.zeit);
@@ -318,6 +431,19 @@ export function gitterWort(z, id, wort, jetzt) {
     d.gitter.punkte = punkte;
   }
   return { ok: true };
+}
+
+// Was ein Handy vom Wortgitter sieht: nur die eigenen Funde, vom Partner nur die Anzahl
+function gitterFuerHandy(z, d, id) {
+  const funde = d.gitter.funde || {};
+  return {
+    start: d.gitter.start, meine: Object.keys(funde[id] || {}), punkte: d.gitter.punkte,
+    zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0, fertig: !!d.gitter.alleAt,
+    stand: d.mitglieder.map((m) => ({
+      name: z.personen[m].name, ich: m === id, anzahl: Object.keys(funde[m] || {}).length,
+      uebung: (d.gitter.uebung && d.gitter.uebung[m]) || ''
+    }))
+  };
 }
 
 export function sprint(z, id, punkte) {
@@ -340,6 +466,14 @@ function sprintSumme(z, d) {
   return d.mitglieder.reduce((s, m) => s + ((z.personen[m] && z.personen[m].sprint) || 0), 0);
 }
 
+// Etappen-Rangliste: venn/quiz nach Zeit (kürzer = besser), gitter/sprint nach Punkten (mehr = besser)
+export function etappenRang(z, key) {
+  const alle = Object.values(z.duette);
+  if (key === 'gitter') return alle.filter((x) => x.gitter.punkte > 0).map((x) => ({ id: x.id, nr: x.nr, wert: x.gitter.punkte })).sort((a, b) => b.wert - a.wert || a.nr - b.nr);
+  if (key === 'sprint') return alle.map((x) => ({ id: x.id, nr: x.nr, wert: sprintSumme(z, x) })).filter((x) => x.wert > 0).sort((a, b) => b.wert - a.wert || a.nr - b.nr);
+  return alle.filter((x) => x.etappen && x.etappen[key] > 0).map((x) => ({ id: x.id, nr: x.nr, wert: x.etappen[key] })).sort((a, b) => a.wert - b.wert || a.nr - b.nr);
+}
+
 function statistik(z, jetzt) {
   const s = { arbeiten: 0, warten: 0, duette: 0, imZiel: 0, personen: 0 };
   for (const p of Object.values(z.personen)) {
@@ -356,7 +490,8 @@ export function handyAnsicht(z, id, jetzt) {
   if (!p) return { ok: false, grund: 'unbekannt' };
   const aus = {
     ok: true, jetzt,
-    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0 },
+    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0,
+      codeFalsch: p.codeFalsch || 0, codeLetzter: p.codeLetzter || '' },
     statistik: statistik(z, jetzt)
   };
   const d = p.duett ? z.duette[p.duett] : null;
@@ -368,22 +503,26 @@ export function handyAnsicht(z, id, jetzt) {
       phase: d.phase, phaseSeit: jetzt - d.phaseAt, seed: d.seed,
       mitglieder: d.mitglieder.map((m) => {
         const q = z.personen[m];
-        return { name: q.name, fall: q.fall, ich: m === id, aktiv: aktiv(q, jetzt), quizFertig: !!q.quiz.fertig, sprint: q.sprint || 0 };
+        return { name: q.name, fall: q.fall, ich: m === id, aktiv: aktiv(q, jetzt), quizFertig: !!q.quiz.fertig, sprint: q.sprint || 0,
+          codeOk: !!(d.codeOk && d.codeOk[m]), vennFertig: !!(d.venn && d.venn[m] && d.venn[m].fertig) };
       }),
+      meinCode: (d.codes && d.codes[id]) || '',
+      codeVon: d.mitglieder.length > 1 ? z.personen[codeZiel(d, id)].name : '',
+      venn: (d.venn && d.venn[id]) || null,
       platz: platz >= 0 ? platz + 1 : 0, imZiel: liste.length,
       strafe: d.strafe, zielZeit: d.zielAt ? zielZeit(d) : 0,
-      gitter: {
-        start: d.gitter.start, gefunden: d.gitter.gefunden, punkte: d.gitter.punkte,
-        zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0
-      },
+      gitter: gitterFuerHandy(z, d, id),
       sprintSumme: sprintSumme(z, d)
     };
-    if (d.phase === 'ziel') {
-      const g = Object.values(z.duette).filter((x) => x.gitter.punkte > 0).sort((a, b) => b.gitter.punkte - a.gitter.punkte);
-      const s = Object.values(z.duette).map((x) => ({ id: x.id, summe: sprintSumme(z, x) })).filter((x) => x.summe > 0).sort((a, b) => b.summe - a.summe);
-      aus.duett.gitterPlatz = g.findIndex((x) => x.id === d.id) + 1;
-      aus.duett.sprintPlatz = s.findIndex((x) => x.id === d.id) + 1;
+    // Etappen: eigener Wert, Platz und Anzahl der Teams, die die Etappe schon geschafft haben
+    aus.duett.etappen = {};
+    for (const key of ETAPPEN) {
+      const rang = etappenRang(z, key);
+      const i = rang.findIndex((x) => x.id === d.id);
+      if (i >= 0) aus.duett.etappen[key] = { wert: rang[i].wert, platz: i + 1, von: rang.length };
     }
+    aus.duett.gitterPlatz = aus.duett.etappen.gitter ? aus.duett.etappen.gitter.platz : 0;
+    aus.duett.sprintPlatz = aus.duett.etappen.sprint ? aus.duett.etappen.sprint.platz : 0;
   }
   return aus;
 }
@@ -396,7 +535,8 @@ export function beamerAnsicht(z, jetzt) {
   const duette = Object.values(z.duette).map((d) => ({
     id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, phase: d.phase,
     namen: d.mitglieder.map((m) => z.personen[m].name),
-    zielAt: d.zielAt, strafe: d.strafe, gitter: d.gitter.punkte, gitterAlle: !!d.gitter.alleAt, sprint: sprintSumme(z, d)
+    zielAt: d.zielAt, strafe: d.strafe, gitter: d.gitter.punkte, gitterAlle: !!d.gitter.alleAt, sprint: sprintSumme(z, d),
+    venn: (d.etappen && d.etappen.venn) || 0, quiz: (d.etappen && d.etappen.quiz) || 0
   }));
   const liste = rangliste(z).map((d) => d.id);
   return { ok: true, jetzt, angelegt: z.angelegt, personen, duette, rangliste: liste, statistik: statistik(z, jetzt) };
@@ -421,9 +561,12 @@ export function ausfuehren(z, d, jetzt) {
       case 'fertig': erg = fertig(z, id, jetzt); break;
       case 'zurueck': erg = zurueck(z, id); break;
       case 'weiter': erg = weiter(z, id, String(d.von || ''), jetzt); break;
+      case 'code': erg = codeEingeben(z, id, d.code, jetzt); break;
+      case 'venn': erg = vennPruefen(z, id, d.platz, jetzt); break;
       case 'partnerFehlt': erg = partnerFehlt(z, id, jetzt); break;
       case 'antwort': erg = antwort(z, id, String(d.frage || ''), d.richtig === true, d.gesamt, jetzt); break;
       case 'gitterStart': erg = gitterStart(z, id, jetzt); break;
+      case 'gitterUebung': erg = gitterUebung(z, id, d.stufe, jetzt); break;
       case 'wort': erg = gitterWort(z, id, d.wort, jetzt); break;
       case 'sprint': erg = sprint(z, id, d.punkte); break;
       default: return { ok: false, grund: 'ungueltig' };
@@ -431,9 +574,9 @@ export function ausfuehren(z, d, jetzt) {
   }
   if (!erg.ok) return erg;
   paaren(z, jetzt);
-  // Ziel auch prüfen, wenn ein Partner verschwunden ist
+  // Venn und Ziel auch prüfen, wenn ein Partner verschwunden ist
   const q = z.personen[id];
-  if (q && q.duett && z.duette[q.duett]) zielPruefen(z, z.duette[q.duett], jetzt);
+  if (q && q.duett && z.duette[q.duett]) { vennFertig(z, z.duette[q.duett], jetzt); zielPruefen(z, z.duette[q.duett], jetzt); }
   return handyAnsicht(z, id, jetzt);
 }
 
