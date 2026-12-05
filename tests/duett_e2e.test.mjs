@@ -267,6 +267,15 @@ try {
     return aus;
   });
   const tippe = async (h, a, b, sel = '#ugitter') => { await h.s.click(`${sel} button[data-z="${a}"]`); await h.s.click(`${sel} button[data-z="${b}"]`); };
+  // alle Buchstaben nacheinander antippen (Zellen a … b auf gerader Linie, n = Breite)
+  const zellenVonBis = (a, b, n) => { const ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n; const k = Math.max(Math.abs(rb - ra), Math.abs(cb - ca)); return Array.from({ length: k + 1 }, (_, i) => (ra + Math.sign(rb - ra) * i) * n + ca + Math.sign(cb - ca) * i); };
+  const alleTippen = async (h, a, b, n, sel) => { for (const z of zellenVonBis(a, b, n)) await h.s.click(`${sel} button[data-z="${z}"]`); };
+  // über das Wort wischen (Maus gedrückt halten und von a nach b ziehen)
+  const wische = async (h, a, b, sel) => {
+    const ka = await h.s.locator(`${sel} button[data-z="${a}"]`).boundingBox(), kb = await h.s.locator(`${sel} button[data-z="${b}"]`).boundingBox();
+    await h.s.mouse.move(ka.x + ka.width / 2, ka.y + ka.height / 2); await h.s.mouse.down();
+    await h.s.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2, { steps: 8 }); await h.s.mouse.up();
+  };
   const ul = await uebungLagen(d1[0]);
   const ri = Object.values(ul).map((x) => x[0].ri);
   pruefe(Object.values(ul).every((x) => x.length === 1) && ri.length === 4 && ri.filter((x) => x === 0).length === 2 && ri.filter((x) => x === 1).length === 2,
@@ -281,11 +290,15 @@ try {
   pruefe(await d1[0].s.evaluate((z) => document.querySelector(`#ugitter button[data-z="${z}"]`).classList.contains('tipp'), ul.KUH[0].a), 'Tipp: Anfangsbuchstabe von KUH blinkt');
   await d1[1].s.waitForFunction(() => /Training läuft/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
   pruefe(true, 'B sieht: „Ayşe K.: Training läuft …“');
-  for (const [i, w] of ['KUH', 'HUND', 'MAUS'].entries()) {
-    await tippe(d1[0], ul[w][0].a, ul[w][0].b);
-    if (w === 'HUND') await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6t_training.png') });
-    if (i === 2) pruefe(/ESEL/.test(await d1[0].s.textContent('#ukasten')) && /von oben nach unten/.test(await d1[0].s.textContent('#ukasten')), 'zuletzt: ESEL von oben nach unten (↓)');
-  }
+  const un = await d1[0].s.evaluate(() => W6.wortgitter.uebung.gitter.length);
+  await alleTippen(d1[0], ul.KUH[0].a, ul.KUH[0].b, un, '#ugitter');
+  pruefe(/1 von 4/.test(await d1[0].s.textContent('#ustand')), 'Training: KUH durch Antippen aller Buchstaben gefunden');
+  await wische(d1[0], ul.HUND[0].a, ul.HUND[0].b, '#ugitter');
+  pruefe(/2 von 4/.test(await d1[0].s.textContent('#ustand')), 'Training: HUND durch Wischen gefunden');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6t_training.png') });
+  await tippe(d1[0], ul.MAUS[0].a, ul.MAUS[0].b);
+  pruefe(/3 von 4/.test(await d1[0].s.textContent('#ustand')) && /ESEL/.test(await d1[0].s.textContent('#ukasten')) && /von oben nach unten/.test(await d1[0].s.textContent('#ukasten')),
+    'Training: MAUS mit erstem und letztem Buchstaben; zuletzt ESEL von oben nach unten (↓)');
   await tippe(d1[0], ul.ESEL[0].b, ul.ESEL[0].a);   // andersherum getippt geht auch
   await d1[0].s.waitForSelector('text=Training geschafft', { timeout: 5000 });
   await warte(2000);
@@ -352,8 +365,10 @@ try {
   const letztesWort = woerter[woerter.length - 1];
   for (let i = 1; i < woerter.length - 1; i++) {
     const l = lagen[woerter[i]][0];
-    await d1[0].s.click(`#gitter button[data-z="${l.a}"]`);
-    await d1[0].s.click(`#gitter button[data-z="${l.b}"]`);
+    if (i === 1) await wische(d1[0], l.a, l.b, '#gitter');                 // Wischen
+    else if (i === 2) await alleTippen(d1[0], l.a, l.b, 14, '#gitter');    // alle Buchstaben nacheinander
+    else { await d1[0].s.click(`#gitter button[data-z="${l.a}"]`); await d1[0].s.click(`#gitter button[data-z="${l.b}"]`); }   // erster + letzter
+    if (i === 2) pruefe(/Team: 3 von 16/.test(await d1[0].s.textContent('#ganz')), 'Hauptgitter: Wort per Wischen und Wort per Antippen aller Buchstaben gefunden');
     await warte(80);
   }
   await d1[1].s.waitForFunction(() => /Team: 15 von 16/.test(document.getElementById('ganz').textContent), null, { timeout: 6000 });

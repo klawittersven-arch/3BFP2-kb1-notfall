@@ -1052,7 +1052,7 @@
     }
     return null;
   }
-  var gitterUi = { start: null, gebaut: false, lokalGefunden: {}, fuerStart: 0 };
+  var gitterUi = { pfad: [], gebaut: false, lokalGefunden: {}, fuerStart: 0 };
   // Wortgitter: Das Team sucht zusammen. Was jemand im Team findet, ist bei allen markiert:
   // eigene Funde blau ('ich'), die der anderen orange ('partner'). Fertig ist das Team, wenn alle Wörter gefunden sind.
   function gitterFunde(d) {
@@ -1077,8 +1077,85 @@
       return esc(x.ich ? 'Sie' : x.name) + ': ' + x.anzahl;
     }).join(' · ');
   }
+  /* ---------- Wort markieren – drei Wege, alle gelten: ----------
+     (1) ersten und letzten Buchstaben antippen, (2) alle Buchstaben nacheinander antippen, (3) über das Wort wischen. */
+  function linie(a, b, n) {   // Zellen auf gerader Linie von a nach b (waagerecht, senkrecht oder schräg), sonst null
+    var ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n;
+    var dr = rb - ra, dc = cb - ca;
+    if (!(dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc))) return null;
+    var k, schritte = Math.max(Math.abs(dr), Math.abs(dc)), sr = dr > 0 ? 1 : (dr < 0 ? -1 : 0), sc = dc > 0 ? 1 : (dc < 0 ? -1 : 0), aus = [];
+    for (k = 0; k <= schritte; k++) aus.push((ra + sr * k) * n + ca + sc * k);
+    return aus;
+  }
+  function wortZwischen(a, b, lagen) {   // Wort, das genau von a bis b reicht (in beide Richtungen)
+    for (var w in lagen) {
+      var l = lagen[w];
+      if ((l[0] === a && l[l.length - 1] === b) || (l[0] === b && l[l.length - 1] === a)) return w;
+    }
+    return null;
+  }
+  // Ein Antippen: pfad = bisher ausgewählte Zellen → { pfad, wort (gefunden) oder falsch (Zelle) }
+  function antippen(pfad, z, n, lagen) {
+    if (!pfad.length) return { pfad: [z] };
+    if (z === pfad[pfad.length - 1]) return { pfad: pfad.slice(0, -1) };   // dieselbe Zelle noch einmal → zurücknehmen
+    var w = wortZwischen(pfad[0], z, lagen);
+    if (w) return { pfad: [], wort: w };
+    var l = linie(pfad[0], z, n);
+    if (l && l.length === pfad.length + 1 && l.slice(0, -1).join() === pfad.join()) return { pfad: l };   // nächster Buchstabe
+    return { pfad: [], falsch: z };
+  }
+  // Wischen von start bis ende → { wort } oder { falsch } oder { tippen } (kaum bewegt: wie Antippen)
+  function wischen(start, ende, n, lagen) {
+    var w = wortZwischen(start, ende, lagen);
+    if (w) return { wort: w };
+    var l = linie(start, ende, n);
+    if (!l || l.length <= 2) return { tippen: true };
+    return { falsch: ende };
+  }
+  // Finger/Maus am Gitter: Antippen (runter und hoch auf derselben Zelle) oder Wischen (über mehrere Zellen)
+  function gitterZeiger(box, n, beiTippen, beiWischen) {
+    var zug = null;
+    var zeigeZug = function (zellen) {
+      Array.prototype.forEach.call(box.querySelectorAll('button'), function (b, i) { b.classList.toggle('zieh', zellen.indexOf(i) >= 0); });
+    };
+    var zelleBei = function (e) {
+      var t = document.elementFromPoint(e.clientX, e.clientY);
+      var b = t && t.closest ? t.closest('button[data-z]') : null;
+      return b && box.contains(b) ? Number(b.getAttribute('data-z')) : null;
+    };
+    box.addEventListener('pointerdown', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-z]') : null;
+      if (!b) return;
+      e.preventDefault();
+      zug = { start: Number(b.getAttribute('data-z')) };
+      zug.ende = zug.start;
+      try { box.setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!zug) return;
+      var z = zelleBei(e);
+      if (z === null || z === zug.ende) return;
+      var l = linie(zug.start, z, n);
+      if (!l) return;
+      zug.ende = z;
+      zeigeZug(l);
+    });
+    box.addEventListener('pointerup', function () {
+      if (!zug) return;
+      var a = zug.start, b = zug.ende;
+      zug = null;
+      zeigeZug([]);
+      if (a === b) beiTippen(a); else beiWischen(a, b);
+    });
+    box.addEventListener('pointercancel', function () { zug = null; zeigeZug([]); });
+  }
+  function wackeln(box, z) {
+    var b = box.querySelector('[data-z="' + z + '"]');
+    if (b) { b.classList.add('wackeln'); setTimeout(function () { b.classList.remove('wackeln'); }, 350); }
+  }
+
   /* ---------- Training vor dem Wortgitter: 4 Tiere markieren (→ und ↓) ---------- */
-  var uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: '' };
+  var uebung = { laeuft: false, gefunden: {}, pfad: [], tipp: false, fertigLokal: false, fuerDuett: '' };
   function meinGitterStand(d) { return ((d.gitter && d.gitter.stand) || []).filter(function (x) { return x.ich; })[0] || {}; }
   function uebungGeschafft(d) { return (uebung.fertigLokal && uebung.fuerDuett === d.id) || meinGitterStand(d).uebung === 'fertig'; }
   function uebungStandText(x) {
@@ -1140,7 +1217,7 @@
     var d = srv.duett;
     var U = T.wortgitter.uebung;
     var ug = uebungGitter();
-    uebung.laeuft = true; uebung.gefunden = {}; uebung.start = null; uebung.tipp = false;
+    uebung.laeuft = true; uebung.gefunden = {}; uebung.pfad = []; uebung.tipp = false;
     if (meinGitterStand(d).uebung !== 'offen') aktion({ aktion: 'gitterUebung', stufe: 'offen' });
     var zellen = '';
     for (var i = 0; i < ug.n * ug.n; i++) zellen += '<button data-z="' + i + '">' + U.gitter[Math.floor(i / ug.n)].charAt(i % ug.n) + '</button>';
@@ -1150,11 +1227,11 @@
       '<div class="gitter gross" id="ugitter" style="grid-template-columns:repeat(' + ug.n + ',1fr)">' + zellen + '</div>' +
       '<div class="punkte-zeile"><span id="ustand"></span><button class="link-knopf" id="tipp">💡 Tipp</button></div>' +
       '<div class="wortliste" id="uliste"></div>' +
-      '<p class="klein">Tippen Sie den ersten und den letzten Buchstaben eines Tieres an. Die Reihenfolge der Tiere ist egal.</p>' +
+      '<p class="klein"><b>So markieren Sie ein Tier:</b> über das Wort wischen – oder alle Buchstaben nacheinander antippen – oder nur den ersten und den letzten Buchstaben antippen. Die Reihenfolge der Tiere ist egal.</p>' +
       '<button class="link-knopf" id="zurueck">← zurück</button>',
       'gitter-uebung'
     );
-    Array.prototype.forEach.call(el('ugitter').querySelectorAll('button'), function (b) { b.onclick = function () { uebungTippen(Number(b.getAttribute('data-z'))); }; });
+    gitterZeiger(el('ugitter'), ug.n, uebungTippen, uebungWischen);
     el('tipp').onclick = function () { uebung.tipp = true; uebungAktualisieren(); };
     el('zurueck').onclick = function () { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
     uebungAktualisieren();
@@ -1172,7 +1249,7 @@
     var tippZelle = uebung.tipp && w ? ug.lagen[w.wort][0] : -1;
     Array.prototype.forEach.call(el('ugitter').querySelectorAll('button'), function (b, i) {
       b.classList.toggle('ich', !!marke[i]);
-      b.classList.toggle('start', uebung.start === i);
+      b.classList.toggle('start', uebung.pfad.indexOf(i) >= 0);
       b.classList.toggle('tipp', i === tippZelle);
     });
     if (w) {
@@ -1187,20 +1264,22 @@
   }
   function uebungTippen(z) {
     var ug = uebungGitter();
-    if (uebung.start === null) { uebung.start = z; uebungAktualisieren(); return; }
-    var a = uebung.start; uebung.start = null;
-    var treffer = null;
-    Object.keys(ug.lagen).forEach(function (w) {
-      var l = ug.lagen[w];
-      if ((l[0] === a && l[l.length - 1] === z) || (l[0] === z && l[l.length - 1] === a)) treffer = w;
-    });
-    if (treffer && !uebung.gefunden[treffer]) {
-      uebung.gefunden[treffer] = true; uebung.tipp = false;
+    var e = antippen(uebung.pfad, z, ug.n, ug.lagen);
+    uebung.pfad = e.pfad;
+    uebungErgebnis(e);
+  }
+  function uebungWischen(a, b) {
+    var ug = uebungGitter();
+    var e = wischen(a, b, ug.n, ug.lagen);
+    if (e.tippen) { uebungTippen(a); return; }
+    uebung.pfad = [];
+    uebungErgebnis(e);
+  }
+  function uebungErgebnis(e) {
+    if (e.wort && !uebung.gefunden[e.wort]) {
+      uebung.gefunden[e.wort] = true; uebung.tipp = false;
       vibrieren(60);
-    } else if (!treffer) {
-      var b = el('ugitter').querySelector('[data-z="' + z + '"]');
-      if (b) { b.classList.add('wackeln'); setTimeout(function () { b.classList.remove('wackeln'); }, 350); }
-    }
+    } else if (e.falsch !== undefined) wackeln(el('ugitter'), e.falsch);
     uebungAktualisieren();
     if (!uebungNaechstes()) {
       // alle Tiere gefunden
@@ -1215,7 +1294,7 @@
     var d = srv.duett;
     if (!d || d.phase !== 'ziel') { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
     var W = T.wortgitter;
-    if (uebung.fuerDuett !== d.id) uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: d.id };
+    if (uebung.fuerDuett !== d.id) uebung = { laeuft: false, gefunden: {}, pfad: [], tipp: false, fertigLokal: false, fuerDuett: d.id };
     if (uebung.laeuft) return;   // Das Training hat einen eigenen Bildschirm, Abfragen stören dort nicht
     if (!uebungGeschafft(d) || !d.gitter.start) { gitterVorSpiel(d, erzwingen); return; }
     var g = gitterBauen(d.seed);
@@ -1256,7 +1335,7 @@
     if (!gitterUi.gebaut || gitterUi.fuerStart !== start || !el('gitter')) {
       gitterUi.gebaut = true;
       gitterUi.fuerStart = start;
-      gitterUi.start = null;
+      gitterUi.pfad = [];
       signatur = 'gitter-laeuft';
       var zellenHtml = '';
       for (var r = 0; r < g.n; r++) for (var c = 0; c < g.n; c++) zellenHtml += '<button data-z="' + (r * g.n + c) + '">' + g.feld[r][c] + '</button>';
@@ -1266,14 +1345,14 @@
         '<div class="gitter" id="gitter" style="grid-template-columns:repeat(' + g.n + ',1fr)">' + zellenHtml + '</div>' +
         richtungsKasten(false) +
         '<div class="wortliste" id="gliste"></div>' +
-        '<p class="klein">Ersten und letzten Buchstaben antippen. ' +
+        '<p class="klein">Wort markieren: über das Wort wischen, alle Buchstaben antippen oder den ersten und letzten antippen. ' +
         'Ihre Funde werden <span style="background:#BFDCF5">blau</span>, die Ihres Teams <span style="background:#F9D2B8">orange</span> – Sie suchen zusammen. Sprechen Sie sich ab! ' +
         'Kein Zeitlimit – je schneller Ihr Team alle Wörter hat, desto größer der Zeitbonus.</p>' +
         '<button class="link-knopf" id="zurueck">← zurück zum Ziel (Sie können später weitersuchen)</button>',
         'gitter-laeuft'
       );
       el('zurueck').onclick = function () { gitterUi.gebaut = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
-      Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b) { b.onclick = function () { gitterTippen(Number(b.getAttribute('data-z'))); }; });
+      gitterZeiger(el('gitter'), g.n, gitterTippen, gitterWischen);
     }
     // Markierungen (eigene blau, vom Team orange, beide an Kreuzungen) und Stand aktualisieren
     var marke = {};
@@ -1283,29 +1362,32 @@
     Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b, i) {
       b.classList.remove('ich', 'partner', 'beide');
       if (marke[i]) b.classList.add(marke[i]);
-      b.classList.toggle('start', gitterUi.start === i);
+      b.classList.toggle('start', gitterUi.pfad.indexOf(i) >= 0);
     });
     el('gliste').innerHTML = W.woerter.map(function (w) { return '<span class="' + (funde[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
     el('ganz').textContent = 'Team: ' + Object.keys(funde).length + ' von ' + W.woerter.length;
     el('gpartner').innerHTML = gitterStandText(d, false);
   }
   function gitterTippen(z) {
-    var d = srv.duett; var g = gitterBauen(d.seed);
-    if (gitterUi.start === null) { gitterUi.start = z; gitterAktualisieren(false); return; }
-    var a = gitterUi.start; gitterUi.start = null;
-    var treffer = null;
-    Object.keys(g.lagen).forEach(function (w) {
-      var l = g.lagen[w];
-      if ((l[0] === a && l[l.length - 1] === z) || (l[0] === z && l[l.length - 1] === a)) treffer = w;
-    });
-    if (treffer && !gitterFunde(d)[treffer]) {
-      gitterUi.lokalGefunden[treffer] = true;
+    var g = gitterBauen(srv.duett.seed);
+    var e = antippen(gitterUi.pfad, z, g.n, g.lagen);
+    gitterUi.pfad = e.pfad;
+    gitterErgebnis(e);
+  }
+  function gitterWischen(a, b) {
+    var g = gitterBauen(srv.duett.seed);
+    var e = wischen(a, b, g.n, g.lagen);
+    if (e.tippen) { gitterTippen(a); return; }
+    gitterUi.pfad = [];
+    gitterErgebnis(e);
+  }
+  function gitterErgebnis(e) {
+    var d = srv.duett;
+    if (e.wort && !gitterFunde(d)[e.wort]) {
+      gitterUi.lokalGefunden[e.wort] = true;
       vibrieren(60);
-      aktion({ aktion: 'wort', wort: treffer });
-    } else if (!treffer) {
-      var b = el('gitter').querySelector('[data-z="' + z + '"]');
-      if (b) { b.classList.add('wackeln'); setTimeout(function () { b.classList.remove('wackeln'); }, 350); }
-    }
+      aktion({ aktion: 'wort', wort: e.wort });
+    } else if (e.falsch !== undefined) wackeln(el('gitter'), e.falsch);
     gitterAktualisieren(false);
   }
 
