@@ -21,7 +21,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 |---|---|
 | https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy, AB 1** (QR-Code auf AB 1: `qr/qr_w6_duett.png`) |
 | …/w6/duett.html?ab=2 | **Handy, AB 2** (QR-Code auf AB 2: `qr/qr_w6_duett_ab2.png`) |
-| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – **3 feste Spalten ohne Wechsel:** *Unterwegs* (wer allein arbeitet, wartet, erklärt, im Ziel-Quiz ist), *Etappenziel* (Einlauf mit Uhrzeit und Punkten), *Gesamtwertung* (alle Teams mit Punkten je Etappe, Aufsteiger mit ↑); QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
+| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – **3 feste Spalten ohne Wechsel:** *Unterwegs* (wer allein arbeitet, wartet, erklärt, im Ziel-Quiz ist), *Etappenziel* (Einlauf mit Uhrzeit und Punkten), *Gesamtwertung (mit Bonus-Etappen)* (alle Teams mit Punkten je Etappe, Aufsteiger mit ↑); QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
 | …/w6/duett.html?probe=1 · …/w6/duett.html?ab=2&probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
