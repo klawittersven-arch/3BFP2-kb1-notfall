@@ -4,9 +4,10 @@ Zwei Arbeitsblätter zu **Frakturen Teil 2** (alte Planung: Radius- und Grünhol
 (Mattes, Methoden für den Unterricht, S. 52) – für die SuS als **Team-Rallye**: Nach dem Start allein treten sie als
 **2er-Team gegen alle anderen Teams der Klasse** an.
 
-- **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (Top 10) → Gesamtwertung, danach Bonus-Etappen.
+- **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check) → **Etappenziel**, danach Bonus-Etappen.
+  Alle Etappen bringen **Rallye-Punkte** für die **Gesamtwertung**.
   In sich abgeschlossen – die Stunde kann nach AB 1 enden.
-- **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team (Top 10). Direkt im Anschluss oder in einer späteren Stunde.
+- **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team (bis 100 Punkte für die Gesamtwertung). Direkt im Anschluss oder in einer späteren Stunde.
   Die SuS tragen dafür ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“ statt „Datum“; das Handy zeigt den Namen an).
 - Zusammen **2 AB mit 4 Seiten**. Die **Wörterhilfe** steht am Handy (aufklappbar beim Alleinarbeiten und beim Venn-Diagramm).
 
@@ -20,7 +21,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 |---|---|
 | https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w6/duett.html | **Handy, AB 1** (QR-Code auf AB 1: `qr/qr_w6_duett.png`) |
 | …/w6/duett.html?ab=2 | **Handy, AB 2** (QR-Code auf AB 2: `qr/qr_w6_duett_ab2.png`) |
-| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – Gesamtwertung und Etappen-Top-10 (wechselt alle 8 s, nur Etappen mit Ergebnis), QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
+| …/w6/beamer.html?klasse=k1 · …/w6/beamer.html?klasse=k2 | **Beamer** (freiwillig, nur lesen, ohne Kennwort) für 3BFP2/1 bzw. 3BFP2/2 – **3 feste Spalten ohne Wechsel:** *Unterwegs* (wer allein arbeitet, wartet, erklärt, im Ziel-Quiz ist), *Etappenziel* (Einlauf mit Uhrzeit und Punkten), *Gesamtwertung (mit Bonus-Etappen)* (alle Teams mit Punkten je Etappe, Aufsteiger mit ↑); QR-Code für Nachzügler; mit `&ab=2` führt der QR-Code zu AB 2 |
 | …/w6/duett.html?probe=1 · …/w6/duett.html?ab=2&probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
@@ -32,12 +33,12 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,
    normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, drei Maßnahmen (je 4 Schreibzeilen). Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
    danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, drei Maßnahmen (je 3 Schreibzeilen).
-   Unten über beide Spalten: **Etappe 2 · Ziel-Quiz** (kurz; Etappe 1 Erklären leitet das Handy an).
+   Unten über beide Spalten: **Etappe 2 · Ziel-Quiz** (kurz: A1 und B1 am Handy, 5 Fragen zum Handeln, je Fehler 5 Punkte weniger; Etappe 1 Erklären leitet das Handy an).
 
 ## AB 2 (1 Blatt, 2 Seiten) – Maximalplanung „Kind oder alter Mensch? Zwei Brüche im Vergleich“
 
-1. **Seite 1:** Titel (Name, Team-Partner), Team-Rallye AB 2 mit eigenem QR-Code, **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze), Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“).
-2. **Seite 2:** 16 Aussagen, Venn-Diagramm, Eintrag am Handy, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy, festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
+1. **Seite 1:** Titel (Name, Team-Partner), Team-Rallye AB 2 mit eigenem QR-Code (nennt die Überschrift von AB 1), **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze groß oben, Erklärung darunter), Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“).
+2. **Seite 2:** 16 Aussagen, Venn-Diagramm, Eintrag am Handy, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy: nur → und ↓, je 8; festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
    Die Aussagen sind trennscharf: jede ist entweder ein **Merkmal aus einem Fall** (nur Mia / nur Frau Kern) oder eine **Regel für alle mit Gips** (beide).
    Texte und Lösung stehen nur in `docs/w6/inhalte.js` (`W6.venn`) – AB, LSG und Handy lesen sie von dort; die Lösung muss zu `VENN_LOESUNG` im Worker passen.
 
@@ -50,12 +51,19 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs) und bitten, den Namen oben auf AB 1 (Feld „Team-Partner“) einzutragen.
    - **Code-Tausch:** Jedes Handy zeigt einen dreistelligen **Team-Code**. Jede Person tippt den Code vom Handy des Partners ein (Trio: im Kreis). Erst dann beginnt Etappe 1 – so müssen sich die Teams wirklich zusammensetzen.
    - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet oder nach 150 s Wartezeit.
-   - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo** (liest den anderen Fall selbst und hakt ab, dann Ziel-Quiz).
+   - **Immer im 2er-Team:** Wer früh fertig ist und keinen Partner hat, wartet, solange noch jemand am Blatt arbeitet – ohne Zeitgrenze, kein Allein-Start.
+   - **Am Ende eine Person übrig** (niemand arbeitet mehr, niemand sonst wartet): nach 100 s als **Nachzügler/in ins Team, das am wenigsten weit ist** (Trio). Das Team geht dafür zurück zum Code-Tausch (die neue Person tippt einen Code ein), erklärt ihr die Fälle; was die anderen schon gelöst haben, bleibt gespeichert, die Phasen laufen durch, sobald die neue Person so weit ist. War das Team schon am Etappenziel, bleiben Ankunftszeit und Punkte. Meldet sich die neue Person nicht („kommt nicht“), macht das Team dort weiter, wo es war.
+   - **Solo** (liest den anderen Fall selbst, dann Ziel-Quiz) nur, wenn es gar kein Team gibt (z. B. nur eine Person im Raum).
    - Handys mit gesperrtem Bildschirm zählen beim Arbeiten weiter als „arbeitet noch“; beim Warten werden sie übersprungen, bis sie sich wieder melden.
    - „Mein Team-Partner kommt nicht“ (nach 60 s ohne Meldung des Partners): Team wird aufgelöst, die Person steht vorne in der Warteschlange.
-4. **Etappe 1 – Erklären mit Partner-Check** (ohne Wertung): Fall A erklärt, das Handy der zuhörenden Person zeigt eine **Checkliste**; erst wenn alles abgehakt ist, geht es weiter. Dann umgekehrt.
-5. **Etappe 2 – Ziel-Quiz** (startet, wenn beide erklärt haben): jede Person 3 Fragen zum Fall des Partners + 1 Gipsfrage. Jede falsche Antwort = **30 Strafsekunden**. **Wertung: Zeit für das Quiz + Strafsekunden.**
-6. **Ziel:** Platz in der **Gesamtwertung** (Zieleinlauf), Hinweis auf AB 2. **Bonus-Etappen (freiwillig, Wertung nach Punkten):** *Wortgitter* (vorher ein Training: 7 × 7-Gitter mit 8 Tieren, je eins pro Richtung, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter in alle 8 Richtungen, höchstens 2 davon von links nach rechts und mehr als die Hälfte rückwärts oder von unten nach oben; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; ein Wort bringt Punkte, sobald alle im Team es gefunden haben; Zeitbonus: 1 Punkt je 6 Sekunden unter 15 Minuten, höchstens 150) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein, die Punkte zählen fürs Team).
+4. **Etappe 1 – Fälle erklären** (ohne Punkte, ohne Checkliste): Das Handy bittet beide, sich gegenseitig ihren Fall und ihre Lösungen zu erklären (erst Fall A, dann Fall B). Wenn beide auf **„Wir haben beide erklärt ✔“** getippt haben, beginnt Etappe 2.
+5. **Etappe 2 – Ziel-Quiz** (jede Person am eigenen Handy):
+   - **Teil 1 – A1 und B1:** Jede Person trägt **beide Fälle** ein (A1: 10 Zeilen D/M/S/Sch/– und normal/Alarm; B1: Frau Kern 4 Zeitpunkte, Herr Weber 3, normal/Alarm). Das Handy nennt nur die **Anzahl** der Fehler (dann 5 s Pause). Teil 2 startet erst, wenn **alle im Team alles richtig** haben (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter).
+   - **Teil 2 – Handeln-Check:** 5 neue Fragen zu A2/B2 (Aussage des Vaters, Frau Kern um 00:00, Lagerung bei Alarmzeichen, Gips selbst öffnen?, Grünholz- vs. distale Radiusfraktur), Reihenfolge der Antworten je Person gemischt. Nur die erste Antwort zählt.
+6. **Etappenziel:** Einlauf auf dem Beamer (Reihenfolge nach Ankunft, **ohne Tempobonus**). Punkte: **100 − 5 je Fehler** (Fehlversuche bei A1/B1 + falsche Antworten im Handeln-Check, auf ein 2er-Team umgerechnet, mindestens 40). Hinweis auf AB 2.
+7. **Bonus-Etappen (freiwillig, je bis 100 Punkte):** *Wortgitter* (vorher ein kurzes Training: 6 × 6-Gitter mit 4 Tieren, 2 → und 2 ↓, mit Bild „so steht das Wort im Gitter“ und Tipp-Knopf; das Spiel startet für alle zugleich, sobald jede Person im Team das Training geschafft hat; dann 14 × 14, 16 Wörter **nur in 2 Richtungen: 8 von links nach rechts (→), 8 von oben nach unten (↓)**, nichts rückwärts oder schräg; kein Zeitlimit; jede Person sucht alle Wörter selbst – man sieht vom Partner nur die Anzahl; **5 Punkte je Wort**, sobald alle im Team es gefunden haben, dazu Tempo-Bonus 1 Punkt je 45 s unter 15 Minuten, höchstens 20; wer alle Wörter hat, bekommt den Tipp, dem Partner zu helfen) und *Skalen-Sprint* (NRS / Smiley / KUSS / BESD + zweimal KUSS rechnen; jede Person spielt allein; Punkte: Durchschnitt der besten Ergebnisse im Team ÷ 15, höchstens 100).
+   Der **Skalen-Sprint ist zuerst unsichtbar** („🔒 Noch eine Bonus-Etappe“): Er öffnet sich für eine Person erst, wenn sie im Wortgitter alle 16 Wörter gefunden hat (der Worker nimmt vorher keine Sprint-Punkte an). Am Beamer erscheint die Spalte ⚡ erst mit den ersten Sprint-Punkten; auf der Folie heißt er „Geheime Etappe“.
+8. **Gesamtwertung:** Summe aus Etappenziel, Venn-Diagramm (AB 2), Wortgitter und Skalen-Sprint – alle Teams, bei Gleichstand zählt die frühere Ankunft am Etappenziel. Das Handy zeigt die Punkte je Etappe und den eigenen Platz.
 
 ## Ablauf am Handy – AB 2 (`duett.html?ab=2`)
 
@@ -63,8 +71,8 @@ Die App merkt sich Teams **nur am selben Tag** (der Raum wird nach 14 h gelösch
 
 - **Gleicher Tag wie AB 1:** Das Handy kennt das Team. Wer AB 2 öffnet, sieht „Warten auf …“, bis alle im Team den QR-Code von AB 2 gescannt haben – dann startet das Venn-Diagramm. Meldet sich ein Team-Mitglied nicht mehr (60 s), führt „Mein Team-Partner ist heute nicht da“ zur Team-Suche; das AB-1-Ergebnis bleibt beim alten Team.
 - **Spätere Stunde (neuer Raum):** Anmelden ohne Fall. Jedes Handy zeigt einen **Code**; beide tippen **gegenseitig** den Code des anderen ein → neues Team, direkt beim Venn-Diagramm. Das Handy zeigt, wer schon den eigenen Code eingetippt hat.
-- **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ → Zuteilung: immer zu zweit; wer allein übrig bleibt, kommt nach 100 s als Dritte/r ins jüngste AB-2-Team oder arbeitet allein.
-- **Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Im Ziel, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Wertung: Zeit für das Venn-Diagramm.** Danach sind die Bonus-Etappen offen.
+- **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ → Zuteilung: immer zu zweit; wer allein übrig bleibt, wartet, solange noch jemand ein Team sucht. Erst am Ende kommt die Person nach 100 s als Dritte/r in ein AB-2-Team (auch in ein schon fertiges – es macht das Venn-Diagramm mit ihr fertig, Punkte bleiben); allein nur, wenn es gar kein AB-2-Team gibt.
+- **Venn-Diagramm:** erst auf dem AB, dann trägt **jede Person am eigenen Handy** ein (Nummer antippen → Feld antippen → Prüfen). Das Handy nennt nur die **Anzahl** der Fehler (nach einem Fehlversuch 5 s Pause). Im Ziel, wenn alle im Team fehlerfrei sind (ist ein Mitglied 8 min ohne Meldung, geht es ohne es weiter). **Punkte: 100 − 5 je Fehlversuch** (auf ein 2er-Team umgerechnet, mindestens 40) – sie kommen zur Gesamtwertung des Teams dazu. Danach sind die Bonus-Etappen offen.
 
 **Ohne Netz:** Nach drei Fehlversuchen läuft das Handy allein weiter (AB 1: Fall nach Vorname, A–L → A), Partner selbst suchen, kein Code-Tausch, keine Rangliste; bei AB 2 prüft das Handy das Venn-Diagramm selbst.
 Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
@@ -76,7 +84,7 @@ Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
   (reine Abfragen werden höchstens einmal pro Minute gespeichert).
 - **Handy:** `docs/w6/duett.html`, `duett.js`, `duett.css`; Texte in `docs/w6/inhalte.js`, Einstellungen in `docs/w6/config.js`
   (Abfrage alle 2,5 s, wenn etwas passieren kann, sonst alle 8 s).
-- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Team (im Code „Duett“), Team-Codes (AB 1 und AB 2), Venn-Versuche, Quiz- und Bonuspunkte. Löschung 14 h nach dem ersten Handy des Tages – über Tage hinweg wird nichts gespeichert. Keine Protokolle bei Cloudflare.
+- **Datenschutz:** Zufalls-Geräte-ID, „Vorname X.“, Klasse, Fall, Status, Team (im Code „Duett“), Team-Codes (AB 1 und AB 2), Eingaben zu A1/B1 und Venn (nur Anzahl der Fehlversuche), Antworten im Handeln-Check, Rallye-Punkte. Löschung 14 h nach dem ersten Handy des Tages – über Tage hinweg wird nichts gespeichert. Keine Protokolle bei Cloudflare.
 
 ## Arbeitsblatt, Lösung, Folien
 
@@ -88,6 +96,6 @@ Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
 
 ```
 cd tests
-node duett_logik.test.mjs     # Zuteilung, Code-Tausch, Quiz, AB 2 (gleicher Tag, Code-Tausch, Zuteilung), Venn, Bonus, Trio/Solo (ohne Browser)
+node duett_logik.test.mjs     # Zuteilung, Code-Tausch, Erklären, A1/B1, Handeln-Check, Rallye-Punkte, AB 2 (gleicher Tag, Code-Tausch, Zuteilung), Venn, Bonus, Trio/Solo (ohne Browser)
 node duett_e2e.test.mjs       # 4 + 2 Handys + Beamer im Browser (Playwright), AB 1 und AB 2, Bilder in tests/ergebnisse/w6_*.png
 ```

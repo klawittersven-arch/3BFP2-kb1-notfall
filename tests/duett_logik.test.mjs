@@ -57,7 +57,7 @@ pruefe(z.personen[id(Bs[1])].status === 'wartet', 'inaktive Person wird nicht zu
 const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(Bs[1]));
 pruefe(offen.length <= 1, 'aktive Wartende sind verteilt (übrig: ' + offen.length + ')');
 
-console.log('\n== AB 1: Code-Tausch → Etappe 1 erklären → Etappe 2 Ziel-Quiz → Ziel');
+console.log('\n== AB 1: Code-Tausch → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1, Handeln-Check) → Etappenziel');
 const d1 = Object.values(z.duette).find((d) => d.art === 'ab');
 const [m1, m2] = d1.mitglieder.map((m) => Number(m.slice(6)));
 const codeVon = (i) => z.duette[d1.id].codes[id(i)];
@@ -73,25 +73,49 @@ pruefe(v.ich.codeLetzter === 'falsch' && v.ich.codeFalsch === 1 && v.duett.phase
 tun(m1, 'code', { code: codeVon(m2) });
 pruefe(z.duette[d1.id].phase === 'treffen' && z.duette[d1.id].codeOk[id(m1)], 'A richtig, B noch nicht → noch „treffen“');
 tun(m2, 'code', { code: ' ' + codeVon(m1) + ' ' });
-pruefe(z.duette[d1.id].phase === 'erklaeren1', 'beide Codes richtig → Etappe 1 beginnt', z.duette[d1.id].phase);
-tun(m1, 'weiter', { von: 'erklaeren1' });
-tun(m2, 'weiter', { von: 'erklaeren1' });   // Doppelklick des Partners darf nicht zwei Schritte gehen
-pruefe(z.duette[d1.id].phase === 'erklaeren2', 'Doppelklick überspringt keine Phase', z.duette[d1.id].phase);
-tun(m2, 'weiter', { von: 'erklaeren2' });
-pruefe(z.duette[d1.id].phase === 'quiz', 'nach dem Erklären: Etappe 2 Ziel-Quiz (kein Venn mehr in AB 1)', z.duette[d1.id].phase);
-tun(m2, 'weiter', { von: 'quiz' });
-pruefe(z.duette[d1.id].phase === 'quiz', '„Weiter“ überspringt das Quiz nicht', z.duette[d1.id].phase);
-pruefe(tun(m1, 'venn', { platz: L.VENN_LOESUNG }).ok && z.duette[d1.id].phase === 'quiz' && !Object.keys(z.duette[d1.id].venn).length, 'Venn-Eingabe in AB 1 ändert nichts');
-const fA = ['za1', 'za2', 'za3', 'zg1'], fB = ['zb1', 'zb2', 'zb3', 'zg2'];
-t += 20000;
-fA.forEach((f, k) => tun(m1, 'antwort', { frage: f, richtig: k !== 1, gesamt: 4 }));
-pruefe(z.duette[d1.id].phase === 'quiz', 'ein Mitglied fertig → noch nicht im Ziel');
-t += 10000;
-fB.forEach((f) => tun(m2, 'antwort', { frage: f, richtig: true, gesamt: 4 }));
-tun(m2, 'antwort', { frage: 'zb1', richtig: false, gesamt: 4 });  // zweite Antwort zählt nicht
+pruefe(z.duette[d1.id].phase === 'erklaeren', 'beide Codes richtig → Etappe 1 beginnt', z.duette[d1.id].phase);
+tun(m1, 'weiter', { von: 'erklaeren' });
+tun(m1, 'weiter', { von: 'erklaeren' });   // Doppelklick
+v = tun(m2, 'stand');
+pruefe(z.duette[d1.id].phase === 'erklaeren' && v.duett.mitglieder.find((m) => !m.ich).erklaert, 'A hat „erklärt“ getippt, B noch nicht → Etappe 1 läuft weiter, B sieht es');
+tun(m2, 'weiter', { von: 'erklaeren' });
+pruefe(z.duette[d1.id].phase === 'quiz', 'beide haben erklärt → Ziel-Quiz Teil 1 (A1 + B1)', z.duette[d1.id].phase);
+pruefe(tun(m1, 'aufgaben', { platz: 'xyz' }).ok === false && tun(m1, 'aufgaben', { platz: 'X'.repeat(27) }).ok === false, 'ungültige A1/B1-Eingabe abgelehnt');
+pruefe(tun(m1, 'antwort', { frage: 'h1', richtig: true, gesamt: 5 }).ok && !Object.keys(z.personen[id(m1)].quiz.antworten).length, 'Handeln-Check zählt erst nach Teil 1');
+t += 60000;
+const zweiFalsch = 'DM' + L.A1B1_LOESUNG.slice(2);   // zwei Buchstaben falsch
+tun(m1, 'aufgaben', { platz: zweiFalsch });
 v = tun(m1, 'stand');
-pruefe(v.duett.phase === 'ziel' && v.duett.platz === 1 && v.duett.strafe === 30, 'im Ziel: Platz 1, 30 Strafsekunden', { p: v.duett.platz, s: v.duett.strafe });
-pruefe(v.duett.etappen.quiz.wert === 60000 && v.duett.etappen.quiz.platz === 1, 'Etappe 2: Quiz-Zeit 30 s + 30 Strafsekunden = 1:00 min', v.duett.etappen.quiz);
+pruefe(v.duett.pruef.fehler === 2 && !v.duett.pruef.fertig && v.duett.phase === 'quiz', 'A1/B1 mit 2 Fehlern → „2 falsch“, nicht fertig', v.duett.pruef);
+pruefe(!JSON.stringify(v).includes(L.A1B1_LOESUNG), 'die Lösung wird nicht an das Handy geschickt');
+tun(m1, 'aufgaben', { platz: L.A1B1_LOESUNG });
+v = tun(m2, 'stand');
+pruefe(v.duett.phase === 'quiz' && v.duett.mitglieder.find((m) => !m.ich).pruefFertig, 'A fehlerfrei, B noch nicht → weiter Teil 1, B sieht „A fertig“');
+tun(m2, 'aufgaben', { platz: L.A1B1_LOESUNG });
+pruefe(z.duette[d1.id].phase === 'check', 'beide fehlerfrei → Teil 2: Handeln-Check', z.duette[d1.id].phase);
+// Inhalte und Server passen zusammen (A1/B1)
+{
+  const c = {}; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', c);
+  const code = { D: 'D', M: 'M', S: 'S', Sch: 'C', '–': '-' };
+  const aus = c.W.a1.map((r) => code[r.dms]).join('') + c.W.a1.map((r) => (r.alarm ? 'a' : 'n')).join('') +
+    c.W.b1.kern.map((r) => (r.alarm ? 'a' : 'n')).join('') + c.W.b1.weber.map((r) => (r.alarm ? 'a' : 'n')).join('');
+  pruefe(aus === L.A1B1_LOESUNG, 'A1/B1-Lösung im Worker = A1/B1 in inhalte.js', aus);
+  pruefe(c.W.handeln.map((q) => q.id).join() === L.QUIZ_FRAGEN.join(), 'Handeln-Check: gleiche Fragen in inhalte.js und Worker');
+}
+const fragen = L.QUIZ_FRAGEN;
+t += 20000;
+fragen.forEach((f, k) => tun(m1, 'antwort', { frage: f, richtig: k !== 1, gesamt: 5 }));
+pruefe(z.duette[d1.id].phase === 'check', 'ein Mitglied fertig → noch nicht am Etappenziel');
+t += 10000;
+fragen.forEach((f) => tun(m2, 'antwort', { frage: f, richtig: true, gesamt: 5 }));
+tun(m2, 'antwort', { frage: 'h1', richtig: false, gesamt: 5 });  // zweite Antwort zählt nicht
+v = tun(m1, 'stand');
+pruefe(v.duett.phase === 'ziel' && v.duett.zielPlatz === 1 && v.duett.zielFehler.pruefen === 1 && v.duett.zielFehler.fragen === 1,
+  'Etappenziel: Platz 1 im Einlauf, 1 Fehlversuch + 1 falsche Antwort', v.duett.zielFehler);
+pruefe(v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 90 && v.duett.gesamtPlatz === 1, 'Etappenziel: 100 − 2 × 5 = 90 Punkte, Platz 1 der Gesamtwertung', v.duett.punkte);
+pruefe(L.etappenPunkte(0, 2) === 100 && L.etappenPunkte(3, 2) === 85 && L.etappenPunkte(3, 1) === 70 && L.etappenPunkte(3, 3) === 90 && L.etappenPunkte(50, 2) === 40,
+  'Punkte: 5 je Fehler, auf 2er-Team umgerechnet (allein × 2, Trio × 2/3), mindestens 40');
 pruefe(v.duett.ab === 1 && !v.ich.ab2, 'noch AB 1');
 
 console.log('\n== AB 2 am selben Tag: Team aus AB 1 geht weiter');
@@ -117,9 +141,9 @@ pruefe(v.duett.phase === 'venn' && v.duett.mitglieder.find((m) => !m.ich).vennFe
 t += 30000;
 tun(m2, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
 v = tun(m1, 'stand', { ab: 2 });
-pruefe(v.duett.phase === 'ziel2' && v.duett.etappen.venn.wert === 90000 && v.duett.etappen.venn.platz === 1,
-  'beide fehlerfrei → AB 2 im Ziel; Venn-Zeit 1:30 min, Platz 1', v.duett.etappen);
-pruefe(v.duett.platz === 1 && v.duett.etappen.quiz.platz === 1, 'Gesamtwertung und Quiz-Platz aus AB 1 bleiben erhalten', v.duett.platz);
+pruefe(v.duett.phase === 'ziel2' && v.duett.punkte.venn === 95 && v.duett.vennFehler === 1,
+  'beide fehlerfrei → AB 2 geschafft: 1 Fehlversuch → 95 Punkte', v.duett.punkte);
+pruefe(v.duett.zielPlatz === 1 && v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 185, 'Etappenziel-Punkte aus AB 1 bleiben, Gesamt 90 + 95', v.duett.punkte);
 // Inhalte und Server passen zusammen
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
@@ -148,29 +172,31 @@ pruefe(v.duett.gitter.meine.length === 0 && v.duett.gitter.stand.find((x) => !x.
 pruefe(!JSON.stringify(v.duett.gitter).includes('NAGELBETT'), 'B bekommt die Wörter von A gar nicht übertragen');
 tun(m2, 'wort', { wort: 'GIPS' });
 v = tun(m1, 'stand');
-pruefe(v.duett.gitter.punkte === 4 && v.duett.gitter.meine.length === 2, 'Wort zählt erst, wenn beide es haben (GIPS = 4 Punkte)', v.duett.gitter);
+pruefe(v.duett.gitter.punkte === 5 && v.duett.gitter.meine.length === 2, 'Wort zählt erst, wenn beide es haben (5 Punkte je Wort)', v.duett.gitter);
 pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w.length <= 14), '16 Wörter, nur A–Z, passen ins 14er-Gitter');
-pruefe(L.gitterBonus(0) === 150 && L.gitterBonus(5 * 60000) === 100 && L.gitterBonus(10 * 60000) === 50 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
-  'Zeitbonus: 150 → 100 (5 min) → 50 (10 min) → 0 ab 15 min');
-const summe = L.WOERTER.reduce((s, w) => s + w.length, 0);
+pruefe(L.gitterBonus(0) === 20 && L.gitterBonus(5 * 60000) === 13 && L.gitterBonus(10 * 60000) === 7 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
+  'Zeitbonus: 20 → 13 (5 min) → 7 (10 min) → 0 ab 15 min');
+const summe = L.WOERTER.length * L.WORT_PUNKTE;
+pruefe(tun(m1, 'sprint', { punkte: 100 }).ok === false && !tun(m1, 'stand').ich.gitterFertig, 'Skalen-Sprint vor dem gelösten Wortgitter abgelehnt');
 t += 6 * 60 * 1000;   // kein Zeitlimit: nach 6 Minuten hat A alle Wörter
 for (const w of L.WOERTER) tun(m1, 'wort', { wort: w });
 v = tun(m1, 'stand');
-pruefe(v.duett.gitter.meine.length === 16 && !v.duett.gitter.fertig && !v.duett.gitter.zeit && v.duett.gitter.punkte === 4,
+pruefe(v.ich.gitterFertig === true && tun(m2, 'stand').ich.gitterFertig === false, 'A hat alle Wörter → Skalen-Sprint für A frei, für B noch nicht');
+pruefe(v.duett.gitter.meine.length === 16 && !v.duett.gitter.fertig && !v.duett.gitter.zeit && v.duett.gitter.punkte === 5,
   'A hat alle 16, B noch nicht → Duett noch nicht fertig, kein Bonus', v.duett.gitter);
 const letztes = L.WOERTER[L.WOERTER.length - 1];
 for (const w of L.WOERTER) if (w !== letztes) tun(m2, 'wort', { wort: w });
 t += 4 * 60 * 1000;   // insgesamt 10 Minuten
 tun(m2, 'wort', { wort: letztes });
 v = tun(m1, 'stand');
-pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 50 && v.duett.gitter.punkte === summe + 50,
-  'B fertig nach 10 min → Duett fertig: alle Buchstaben + 50 Bonuspunkte', v.duett.gitter);
+pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 7 && v.duett.gitter.punkte === summe + 7,
+  'B fertig nach 10 min → Team fertig: 16 × 5 + 7 Bonuspunkte = 87', v.duett.gitter);
 pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) in der Antwort');
 t += 20 * 60 * 1000;
-pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 50, 'späte Anfrage ok, Punkte bleiben gleich');
+pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 7, 'späte Anfrage ok, Punkte bleiben gleich');
 tun(m1, 'sprint', { punkte: 640 }); tun(m2, 'sprint', { punkte: 500 }); tun(m2, 'sprint', { punkte: 300 });
 v = tun(m2, 'stand');
-pruefe(v.duett.sprintSumme === 1140, 'Sprint-Summe = Bestwerte beider Personen', v.duett.sprintSumme);
+pruefe(v.duett.punkte.sprint === 38 && v.duett.punkte.gesamt === 90 + 95 + 87 + 38, 'Sprint: Durchschnitt der Bestwerte (640, 500) ÷ 15 = 38; Gesamt = Summe aller Teile', v.duett.punkte);
 pruefe(tun(m2, 'sprint', { punkte: 99999 }).ok === false, 'unmögliche Sprint-Punkte abgelehnt');
 
 console.log('\n== Partner kommt nicht');
@@ -202,15 +228,90 @@ const trio = z3.duette[allein.duett];
 pruefe(new Set(Object.values(trio.codes)).size === 3, 'Trio: drei verschiedene Codes');
 const tm = trio.mitglieder;
 tm.forEach((m, k) => L.ausfuehren(z3, { geraeteId: m, aktion: 'code', code: trio.codes[tm[(k + 1) % 3]] }, t));
-pruefe(trio.phase === 'erklaeren1', 'Trio: Code-Tausch im Kreis (1 → 2 → 3 → 1) → Etappe 1', trio.phase);
+pruefe(trio.phase === 'erklaeren', 'Trio: Code-Tausch im Kreis (1 → 2 → 3 → 1) → Etappe 1', trio.phase);
 const z4 = L.leererRaum(t);
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'anmelden', name: 'Solo S.' }, t);
 L.ausfuehren(z4, { geraeteId: id(1), aktion: 'fertig' }, t);
 t += L.TRIO_MS + 1000;
 v = L.ausfuehren(z4, { geraeteId: id(1), aktion: 'stand' }, t);
-pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'erklaeren1', 'ganz allein: Solo, liest den anderen Fall selbst (Etappe 1)');
-L.ausfuehren(z4, { geraeteId: id(1), aktion: 'weiter', von: 'erklaeren1' }, t);
+pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'erklaeren', 'ganz allein: Solo, liest den anderen Fall selbst (Etappe 1)');
+L.ausfuehren(z4, { geraeteId: id(1), aktion: 'weiter', von: 'erklaeren' }, t);
 pruefe(Object.values(z4.duette)[0].phase === 'quiz', 'Solo: danach Etappe 2 (Ziel-Quiz)');
+
+console.log('\n== Immer im 2er-Team: kein Allein-Start, solange noch jemand arbeitet');
+{
+  const zk = L.leererRaum(t);
+  const tk = (i, aktion, x = {}) => L.ausfuehren(zk, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) tk(i, 'anmelden', { name: 'Vier ' + 'ABCD'[i] + '.' });
+  const fk = (i) => zk.personen[id(i)].fall;
+  const ak = [0, 1, 2, 3].filter((i) => fk(i) === 'A'), bk = [0, 1, 2, 3].filter((i) => fk(i) === 'B');
+  tk(ak[0], 'fertig'); tk(bk[0], 'fertig');
+  const rest = [0, 1, 2, 3].filter((i) => i !== ak[0] && i !== bk[0]);
+  tk(rest[0], 'fertig');   // rest[1] arbeitet noch
+  for (let k = 0; k < 12; k++) { t += 60 * 1000; tk(rest[0], 'stand'); tk(rest[1], 'stand'); }   // 12 Minuten warten
+  pruefe(zk.personen[id(rest[0])].status === 'wartet' && !zk.personen[id(rest[0])].duett,
+    'nach 12 Minuten allein fertig: weiter warten – kein Solo, kein Trio, solange noch jemand arbeitet', zk.personen[id(rest[0])].status);
+  tk(rest[1], 'fertig');
+  const dk = zk.duette[zk.personen[id(rest[0])].duett];
+  pruefe(dk && dk.mitglieder.length === 2 && dk.mitglieder.includes(id(rest[1])), 'die letzte Person kommt → 2er-Team');
+}
+
+console.log('\n== Am Ende eine Person übrig: Nachzügler/in ins Team (auch wenn es schon am Etappenziel ist)');
+{
+  const zn = L.leererRaum(t);
+  const tn = (i, aktion, x = {}) => L.ausfuehren(zn, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 3; i++) tn(i, 'anmelden', { name: 'Nach ' + 'ABC'[i] + '.' });
+  const fn = (i) => zn.personen[id(i)].fall;
+  const x = 0, y = [1, 2].find((i) => fn(i) !== fn(0)) ?? 1, letzte = [1, 2].find((i) => i !== y);
+  tn(x, 'fertig'); tn(y, 'fertig');
+  const dn = zn.duette[zn.personen[id(x)].duett];
+  tn(x, 'code', { code: dn.codes[id(y)] }); tn(y, 'code', { code: dn.codes[id(x)] });
+  tn(x, 'weiter', { von: 'erklaeren' }); tn(y, 'weiter', { von: 'erklaeren' });
+  tn(x, 'aufgaben', { platz: L.A1B1_LOESUNG }); tn(y, 'aufgaben', { platz: L.A1B1_LOESUNG });
+  for (const i of [x, y]) L.QUIZ_FRAGEN.forEach((f) => tn(i, 'antwort', { frage: f, richtig: true, gesamt: 5 }));
+  pruefe(dn.phase === 'ziel' && dn.punkte.ziel === 100, 'Team X+Y ist am Etappenziel (100 Punkte), die letzte Person arbeitet noch', dn.phase);
+  const zielVorher = dn.zielAt;
+  t += 10 * 60 * 1000;
+  tn(letzte, 'fertig');
+  t += L.TRIO_MS - 5000; tn(letzte, 'stand'); tn(x, 'stand'); tn(y, 'stand');
+  pruefe(zn.personen[id(letzte)].status === 'wartet', 'die letzte Person wartet kurz (vielleicht kommt noch jemand)');
+  t += 10 * 1000; tn(letzte, 'stand'); tn(x, 'stand'); tn(y, 'stand');
+  pruefe(zn.personen[id(letzte)].duett === dn.id && dn.mitglieder.length === 3 && dn.trio && dn.phase === 'treffen',
+    'niemand arbeitet mehr → als Dritte/r ins Team, das Team geht zurück zum Code-Tausch', { phase: dn.phase, n: dn.mitglieder.length });
+  let vx = tn(x, 'stand'), vl = tn(letzte, 'stand');
+  pruefe(vx.duett.nachzuegler === zn.personen[id(letzte)].name && vl.duett.binNachzuegler && !vl.duett.nachzuegler, 'Team sieht den Namen der neuen Person, die neue Person ihren Hinweis');
+  pruefe(vl.duett.codeVon === zn.personen[id(x)].name, 'die neue Person tippt den Code einer Person aus dem Team ein');
+  tn(letzte, 'code', { code: dn.codes[id(x)] });
+  pruefe(dn.phase === 'erklaeren', 'Code richtig → Etappe 1 (die anderen müssen nichts noch einmal tippen)', dn.phase);
+  tn(letzte, 'weiter', { von: 'erklaeren' });
+  pruefe(dn.phase === 'quiz', 'die neue Person tippt „erklärt“ → Ziel-Quiz (die anderen hatten schon getippt)', dn.phase);
+  const falsch = 'D' + L.A1B1_LOESUNG.slice(1);
+  tn(letzte, 'aufgaben', { platz: falsch === L.A1B1_LOESUNG ? 'M' + L.A1B1_LOESUNG.slice(1) : falsch });
+  t += 6000; tn(letzte, 'aufgaben', { platz: L.A1B1_LOESUNG });
+  pruefe(dn.phase === 'check', 'A1/B1 bei der neuen Person richtig → Handeln-Check (die anderen hatten A1/B1 schon)', dn.phase);
+  L.QUIZ_FRAGEN.forEach((f, k) => tn(letzte, 'antwort', { frage: f, richtig: k > 0, gesamt: 5 }));
+  pruefe(dn.phase === 'ziel' && dn.zielAt === zielVorher && dn.punkte.ziel === 100, 'zurück am Etappenziel: Ankunftszeit und 100 Punkte bleiben (Fehler der neuen Person zählen nicht nachträglich)', { zielAt: dn.zielAt === zielVorher, punkte: dn.punkte.ziel });
+}
+{
+  // Die neue Person meldet sich nicht: Das Team macht dort weiter, wo es war
+  const zm = L.leererRaum(t);
+  const tm2 = (i, aktion, x = {}) => L.ausfuehren(zm, { geraeteId: id(i), aktion, ...x }, t);
+  for (let i = 0; i < 3; i++) tm2(i, 'anmelden', { name: 'Weg ' + 'ABC'[i] + '.' });
+  const fm = (i) => zm.personen[id(i)].fall;
+  const x = 0, y = [1, 2].find((i) => fm(i) !== fm(0)) ?? 1, letzte = [1, 2].find((i) => i !== y);
+  tm2(x, 'fertig'); tm2(y, 'fertig');
+  const dm = zm.duette[zm.personen[id(x)].duett];
+  tm2(x, 'code', { code: dm.codes[id(y)] }); tm2(y, 'code', { code: dm.codes[id(x)] });
+  tm2(x, 'weiter', { von: 'erklaeren' }); tm2(y, 'weiter', { von: 'erklaeren' });
+  pruefe(dm.phase === 'quiz', 'Team X+Y im Ziel-Quiz');
+  tm2(letzte, 'fertig');
+  t += L.TRIO_MS + 1000; tm2(x, 'stand'); tm2(y, 'stand'); tm2(letzte, 'stand');
+  pruefe(dm.mitglieder.length === 3 && dm.phase === 'treffen', 'Nachzügler/in kommt ins Team (Ziel-Quiz → Code-Tausch)');
+  t += L.PARTNER_WEG_MS + 5000; tm2(x, 'stand'); tm2(y, 'stand');
+  tm2(x, 'partnerFehlt');
+  pruefe(dm.mitglieder.length === 2 && dm.phase === 'quiz' && !dm.trio && zm.personen[id(letzte)].status === 'wartet',
+    '„kommt nicht“: neue Person wieder heraus, Team macht im Ziel-Quiz weiter', { phase: dm.phase, n: dm.mitglieder.length });
+}
 
 console.log('\n== AB 2 eine Woche später: neuer Raum, Team per Code-Tausch');
 const z5 = L.leererRaum(t);
@@ -243,7 +344,14 @@ t += L.TRIO_MS - 5000; v = tun5(4, 'stand');
 pruefe(!v.duett, 'allein im Pool: noch warten');
 t += 6000; tun5(5, 'stand'); tun5(0, 'stand'); tun5(1, 'stand'); tun5(2, 'stand'); tun5(3, 'stand');
 v = tun5(4, 'stand');
-pruefe(v.duett && v.duett.mitglieder.length === 3 && v.duett.phase === 'venn', 'nach TRIO_MS: ins jüngste AB-2-Team (Trio)', v.duett && v.duett.mitglieder.length);
+pruefe(!v.duett, 'allein im Pool, aber Zwei F. sucht noch ein Team → kein Trio, weiter warten');
+tun5(5, 'ab2Pool');
+v = tun5(4, 'stand');
+pruefe(v.duett && v.duett.mitglieder.length === 2 && v.duett.mitglieder.some((m) => m.name === 'Zwei F.'), 'Zwei F. kommt dazu → 2er-Team statt Trio', v.duett);
+tun5(6, 'anmelden', { name: 'Zwei G.' }); tun5(6, 'ab2Pool');
+t += L.TRIO_MS + 1000; for (const i of [0, 1, 2, 3, 4, 5]) tun5(i, 'stand');
+v = tun5(6, 'stand');
+pruefe(v.duett && v.duett.mitglieder.length === 3 && v.duett.phase === 'venn', 'am Ende niemand mehr auf der Suche → nach TRIO_MS ins jüngste AB-2-Team (Trio)', v.duett && v.duett.mitglieder.length);
 const z6 = L.leererRaum(t);
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'anmelden', name: 'Ganz A.', ab: 2 }, t);
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'ab2Pool', ab: 2 }, t);
@@ -251,8 +359,17 @@ t += L.TRIO_MS + 1000;
 v = L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
 pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz allein bei AB 2: Solo beim Venn-Diagramm');
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
-pruefe(Object.values(z6.duette)[0].phase === 'ziel2', 'Solo: Venn fehlerfrei → AB 2 im Ziel');
+pruefe(Object.values(z6.duette)[0].phase === 'ziel2' && Object.values(z6.duette)[0].punkte.venn === 100, 'Solo: Venn fehlerfrei → AB 2 geschafft, 100 Punkte');
 pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok && Object.values(z6.duette)[0].gitter.start === t, 'Bonus-Etappen auch nach AB 2 offen');
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'anmelden', name: 'Spät B.', ab: 2 }, t);
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'ab2Pool', ab: 2 }, t);
+t += L.TRIO_MS + 1000; L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
+v = L.ausfuehren(z6, { geraeteId: id(8), aktion: 'stand', ab: 2 }, t);
+const d6 = Object.values(z6.duette)[0];
+pruefe(v.duett && v.duett.id === d6.id && d6.mitglieder.length === 2 && d6.phase === 'venn' && d6.art === 'ab2', 'Nachzüglerin bei AB 2: kommt zur Person, die allein war (Venn-Diagramm wieder offen)', d6.phase);
+L.ausfuehren(z6, { geraeteId: id(8), aktion: 'venn', platz: L.VENN_LOESUNG.replace(/^./, (c) => (c === 'm' ? 'k' : 'm')), ab: 2 }, t);
+t += 6000; L.ausfuehren(z6, { geraeteId: id(8), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
+pruefe(d6.phase === 'ziel2' && d6.punkte.venn === 100, 'Nachzüglerin fertig → wieder AB 2 geschafft, die 100 Punkte bleiben', d6.punkte);
 
 console.log('\n== AB 2 am selben Tag: Partner aus AB 1 ist weg');
 const z7 = L.leererRaum(t);
@@ -261,10 +378,9 @@ tun7(1, 'anmelden', { name: 'Sieben A.' }); tun7(2, 'anmelden', { name: 'Sieben 
 tun7(1, 'fertig'); tun7(2, 'fertig');
 const d7 = Object.values(z7.duette)[0];
 tun7(1, 'code', { code: d7.codes[id(2)] }); tun7(2, 'code', { code: d7.codes[id(1)] });
-tun7(1, 'weiter', { von: 'erklaeren1' });
-tun7(2, 'weiter', { von: d7.phase });
-const f7 = (i) => z7.personen[id(i)].fall === 'A' ? ['zb1', 'zb2', 'zb3', 'zg1'] : ['za1', 'za2', 'za3', 'zg2'];
-for (const i of [1, 2]) f7(i).forEach((f) => tun7(i, 'antwort', { frage: f, richtig: true, gesamt: 4 }));
+tun7(1, 'weiter', { von: 'erklaeren' }); tun7(2, 'weiter', { von: 'erklaeren' });
+tun7(1, 'aufgaben', { platz: L.A1B1_LOESUNG }); tun7(2, 'aufgaben', { platz: L.A1B1_LOESUNG });
+for (const i of [1, 2]) L.QUIZ_FRAGEN.forEach((f) => tun7(i, 'antwort', { frage: f, richtig: true, gesamt: 5 }));
 pruefe(d7.phase === 'ziel' && d7.zielAt > 0, 'Team im Ziel von AB 1', d7.phase);
 t += 10 * 60000;
 v = tun7(1, 'stand', { ab: 2 });
@@ -278,14 +394,15 @@ pruefe(v.duett && v.duett.phase === 'venn' && v.duett.mitglieder.length === 1, '
 
 console.log('\n== Beamer-Ansicht');
 const b = L.beamerAnsicht(z, t);
-pruefe(b.ok && b.personen.length === 9 && b.rangliste.length === 1 && b.duette.length >= 3 && b.statistik.imZiel === 1 && b.statistik.ab2Ziel === 1, 'Beamer: Personen, Duette, Rangliste (Team nach AB 2 bleibt in der Gesamtwertung)', b.statistik);
+pruefe(b.ok && b.personen.length === 9 && b.rangliste.length === 1 && b.duette.length >= 3 && b.statistik.imZiel === 1 && b.statistik.ab2Ziel === 1, 'Beamer: Personen, Teams, Etappenziel-Einlauf', b.statistik);
+pruefe(b.gesamt.length === b.duette.length && b.gesamt[0] === d1.id, 'Beamer: Gesamtwertung mit allen Teams, Team mit den meisten Punkten vorne');
 const bd = b.duette.find((x) => x.id === d1.id);
-pruefe(bd.venn === 90000 && bd.quiz === 60000 && bd.ab === 2, 'Beamer: Etappenzeiten Quiz (AB 1) und Venn (AB 2)', { venn: bd.venn, quiz: bd.quiz });
+pruefe(bd.punkte.ziel === 90 && bd.punkte.venn === 95 && bd.punkte.gitter === 87 && bd.punkte.sprint === 38 && bd.ab === 2, 'Beamer: Punkte je Teil', bd.punkte);
 pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer überträgt keine Team-Codes');
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
-// Papier-Wortgitter fürs AB (Notlösung ohne Handy): gleiche Wörter, jedes genau einmal, mehr als die Hälfte ungewohnt
+// Papier-Wortgitter fürs AB (Notlösung ohne Handy): gleiche Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url);
@@ -293,8 +410,8 @@ pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach de
   const g = papierGitter();
   pruefe(g.woerter.join() === L.WOERTER.join(), 'Papier-Wortgitter: gleiche Wörter wie im Worker');
   pruefe(g.woerter.every((w) => vorkommen(g.feld, g.n, w) === 1), 'Papier-Wortgitter: jedes Wort genau einmal');
-  const ungewohnt = g.woerter.filter((w) => [3, 4, 5, 6, 7].includes(g.richtung[w])).length;
-  pruefe(ungewohnt > g.woerter.length / 2 && g.woerter.filter((w) => g.richtung[w] === 0).length <= 2, 'Papier-Wortgitter: mehr als die Hälfte rückwärts/nach oben, höchstens 2 →', ungewohnt);
+  const waag = g.woerter.filter((w) => g.richtung[w] === 0).length, senk = g.woerter.filter((w) => g.richtung[w] === 1).length;
+  pruefe(waag === 8 && senk === 8, 'Papier-Wortgitter: nur → und ↓, je 8 Wörter (nichts rückwärts oder schräg)', { waag, senk });
   pruefe(JSON.stringify(papierGitter().feld) === JSON.stringify(g.feld), 'Papier-Wortgitter: immer gleich (AFG = LSG)');
 }
 

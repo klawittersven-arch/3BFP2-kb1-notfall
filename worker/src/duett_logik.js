@@ -9,20 +9,31 @@
  * Zwei Arbeitsblätter: AB 1 (Pflicht) und AB 2 (Maximalplanung, auch erst in der Folgewoche).
  *
  * AB 1 – Ablauf je Person:  arbeitet → (Fertig-Check am Handy) → wartet → duett
- *        Ablauf je Duett:   treffen (Code-Tausch) → erklaeren1 → erklaeren2 (Etappe 1) → quiz (Etappe 2) → ziel
- *                           (danach Bonus-Etappen). Gesamtwertung = Zieleinlauf von AB 1.
+ *        Ablauf je Duett:   treffen (Code-Tausch) → erklaeren (Etappe 1: beide erklären, jede Person tippt „erklärt“)
+ *                           → quiz (Etappe 2, Teil 1: A1 + B1 am Handy, bis bei allen alles richtig ist)
+ *                           → check (Teil 2: Handeln-Check, 5 Fragen) → ziel (Etappenziel), danach Bonus-Etappen.
  * AB 2 – Das Handy schickt bei jeder Anfrage ab: 2 mit (QR-Code auf AB 2 → duett.html?ab=2).
  *        Am selben Tag mit Team aus AB 1: Sobald alle im Team AB 2 geöffnet haben → venn → ziel2.
  *        Sonst (z. B. eine Woche später, der Raum ist dann neu): Status „ab2“ mit eigenem Code. Zwei Personen
  *        tippen gegenseitig ihre Codes ein → neues Team, startet direkt bei venn. Partner fehlt → „ab2pool“:
  *        der Server teilt zu (zu zweit, Rest nach TRIO_MS als Trio oder allein).
- * Etappenwertungen (Top 10): quiz und venn nach der Zeit für genau diese Etappe (quiz inkl. Strafsekunden),
- * Wortgitter und Skalen-Sprint nach Punkten.
+ * Rallye-Punkte (Gesamtwertung = Summe, alle Teams): jede Etappe bringt höchstens 100 Punkte.
+ *   Etappenziel (Ziel-Quiz):  100 − 5 je Fehlversuch beim Prüfen und je falscher Antwort im Handeln-Check (mind. 40)
+ *   AB 2 Venn-Diagramm:       100 − 5 je Fehlversuch (mind. 40)
+ *   Wortgitter:               5 je Wort, das alle im Team gefunden haben (80) + Zeitbonus bis 20
+ *   Skalen-Sprint:            Durchschnitt der Bestwerte im Team ÷ 15 (höchstens 100)
+ *   Fehler werden auf ein 2er-Team umgerechnet (Trio: × 2/3, allein: × 2). Kein Tempo-Bonus am Etappenziel.
+ * Etappenziel-Einlauf = Reihenfolge, in der die Teams das Etappenziel erreichen (Zeit).
  *
  * Zuteilung (automatisch bei jeder Abfrage):
  *   - Die wartende Person, die am längsten wartet, bekommt die nächste wartende Person mit dem ANDEREN Fall.
  *   - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet – oder nach GLEICH_MS Wartezeit.
- *   - Allein übrig und niemand arbeitet mehr: nach TRIO_MS ins jüngste Duett (Trio), sonst Solo.
+ *   - Immer im 2er-Team: Solange noch jemand am Blatt arbeitet, wartet eine übrige Person auf ihren Partner
+ *     (kein Trio, kein Allein-Start nach Wartezeit).
+ *   - Erst wenn niemand mehr arbeitet (am Ende bleibt eine Person übrig): nach TRIO_MS als Nachzügler/in ins Team,
+ *     das am wenigsten weit ist (Trio). Das Team geht dafür zurück zum Code-Tausch, erklärt die Fälle; was die anderen
+ *     schon gelöst haben, bleibt gespeichert. War das Team schon am Etappenziel, bleiben Ankunftszeit und Punkte.
+ *   - Allein (Solo) nur, wenn es gar kein Team gibt, in das die Person kommen könnte.
  *   - Wartende Handys, die sich länger als AKTIV_MS nicht gemeldet haben, werden übersprungen (Handy aus, Bildschirm gesperrt).
  *   - Wer noch arbeitet, zählt als „arbeitet noch“, auch mit gesperrtem Handy (bis ARBEITET_MS ohne Meldung).
  */
@@ -36,19 +47,25 @@ export const PARTNER_WEG_MS = 60 * 1000;
 // nichts mehr gemeldet hat, geht das Team ohne seine Eingabe weiter (sonst müssen alle selbst fehlerfrei eintragen).
 export const VENN_WEG_MS = 8 * 60 * 1000;
 // Wer noch am Papier arbeitet, hat das Handy oft gesperrt – zählt trotzdem als „arbeitet noch“, solange er sich
-// in dieser Zeit irgendwann gemeldet hat. Nach TRIO_SPAET_MS bildet der Server trotzdem ein Trio/Solo.
+// in dieser Zeit irgendwann gemeldet hat. Solange jemand arbeitet, bekommt eine übrige Person kein Trio und startet nie allein.
 export const ARBEITET_MS = 25 * 60 * 1000;
-export const TRIO_SPAET_MS = 5 * 60 * 1000;
-export const STRAFE_S = 30;
+// Wartende mit gesperrtem Handy werden bei der Zuteilung übersprungen. Hat sich so jemand in dieser Zeit gemeldet,
+// ist er/sie aber noch ein möglicher 2er-Partner – dann gibt es für eine übrige Person noch kein Trio.
+export const WARTET_NOCH_MS = 5 * 60 * 1000;
+// Punkte (siehe oben)
+export const FEHLER_PUNKTE = 5;
+export const ETAPPE_MIN = 40;
+export const WORT_PUNKTE = 5;
+export const SPRINT_TEILER = 15;
 // Wortgitter: Jede Person im Duett sucht alle Wörter selbst (Funde werden beim Partner nicht markiert).
-// Ein Wort bringt Punkte (1 je Buchstabe), sobald ALLE im Duett es gefunden haben. Das Duett ist fertig,
+// Ein Wort bringt WORT_PUNKTE, sobald ALLE im Duett es gefunden haben. Das Duett ist fertig,
 // wenn alle alle Wörter haben. Kein Zeitlimit. Zeitbonus (Zeit bis die letzte Person fertig ist):
-// 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 150 Punkte, nach 15 Minuten 0).
+// 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 20 Punkte, nach 15 Minuten 0).
 export const BONUS_S = 15 * 60;
-export const BONUS_PRO_S = 6;
+export const BONUS_PRO_S = 45;
 export const MAX_PERSONEN = 60;
 
-export const PHASEN_AB1 = ['treffen', 'erklaeren1', 'erklaeren2', 'quiz', 'ziel'];
+export const PHASEN_AB1 = ['treffen', 'erklaeren', 'quiz', 'check', 'ziel'];
 export const PHASEN_AB2 = ['venn', 'ziel2'];
 export const PHASEN = PHASEN_AB1.concat(PHASEN_AB2);
 const AB2_PHASE = (d) => PHASEN_AB2.includes(d.phase);
@@ -57,7 +74,16 @@ const IM_ZIEL = (d) => d.phase === 'ziel' || d.phase === 'ziel2';
 // Lösung des Venn-Diagramms (AB 2), Aussage 1–16: m = nur Mia, k = nur Frau Kern, b = beide.
 // Muss zu W6.venn.aussagen in docs/w6/inhalte.js und zum AB 2 passen.
 export const VENN_LOESUNG = 'bmbkbmbkmkbmbkbb';
-export const ETAPPEN = ['quiz', 'venn', 'gitter', 'sprint'];
+
+// Lösung von A1 und B1 (AB 1, Seite 2) für das Ziel-Quiz am Handy – 27 Zeichen:
+//   0–9   A1 Buchstabe je Zeile: D, M, S, C (= Sch) oder - (kein DMS)
+//   10–19 A1 je Zeile: n = normal, a = Alarm
+//   20–23 B1 Frau Kern 20:00, 22:00, 00:00, 01:00 · 24–26 B1 Herr Weber 20:30, 23:00, 02:00 (n/a)
+// Muss zu W6.a1 / W6.b1 in docs/w6/inhalte.js passen.
+export const A1B1_LOESUNG = 'MSD-DDSMC-' + 'naannaaaan' + 'nnan' + 'nnn';
+const A1B1_MUSTER = /^[DMSC-]{10}[na]{17}$/;
+// Teile der Gesamtwertung
+export const PUNKTE_TEILE = ['ziel', 'venn', 'gitter', 'sprint'];
 
 // Erkennungszeichen der Duette (Tier + Farbe, gut unterscheidbar)
 export const ZEICHEN = [
@@ -101,8 +127,8 @@ export function gitterBonus(ms) {
   return Math.max(0, Math.round((BONUS_S * 1000 - ms) / (BONUS_PRO_S * 1000)));
 }
 
-// Kennungen der Quizfragen (Ziel-Quiz) – müssen zu docs/w6/inhalte.js passen
-export const QUIZ_FRAGEN = ['za1', 'za2', 'za3', 'zb1', 'zb2', 'zb3', 'zg1', 'zg2'];
+// Kennungen der Fragen im Handeln-Check (Ziel-Quiz, Teil 2) – müssen zu docs/w6/inhalte.js passen
+export const QUIZ_FRAGEN = ['h1', 'h2', 'h3', 'h4', 'h5'];
 export const SPRINT_MAX = 2000;
 
 export const KLASSEN = ['k1', 'k2', 'probe'];
@@ -216,14 +242,14 @@ function neuesDuett(z, mitglieder, art, jetzt, start) {
     id, nr: z.zaehler, emoji: zeichen.emoji, tier: zeichen.tier, farbe: zeichen.farbe,
     mitglieder: mitglieder.map((p) => p.id), art,
     phase: '', phaseAt: jetzt, angelegt: jetzt, phasenStart: {},
-    zielAt: 0, strafe: 0, seed: 1 + zufallZahl(2147483646),
-    codes: {}, codeOk: {}, venn: {}, etappen: {},
+    zielAt: 0, seed: 1 + zufallZahl(2147483646),
+    codes: {}, codeOk: {}, erklaert: {}, pruef: {}, venn: {}, punkte: {}, etappen: {},
     gitter: { start: 0, funde: {}, punkte: 0 }
   };
   // AB 1 allein (niemand mehr frei): ohne Treffen gleich Etappe 1 (den anderen Fall selbst lesen), dann Quiz.
   // AB 2: start = 'venn'.
   if (start === 'venn') d.ab = 2;
-  setzePhase(d, start || (art === 'solo' ? 'erklaeren1' : 'treffen'), jetzt);
+  setzePhase(d, start || (art === 'solo' ? 'erklaeren' : 'treffen'), jetzt);
   for (const p of mitglieder) codeVergeben(d, p.id);
   z.duette[id] = d;
   for (const p of mitglieder) { p.status = 'duett'; p.duett = id; }
@@ -238,6 +264,7 @@ export function paaren(z, jetzt) {
   const arbeitetNoch = (p) => p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS;
   const arbeitendMitFall = (fall) => personen.some((p) => arbeitetNoch(p) && p.fall === fall);
   const arbeitendIrgendwer = () => personen.some(arbeitetNoch);
+  const wartetSonstNoch = (p) => personen.some((q) => q !== p && q.status === 'wartet' && jetzt - q.gesehen < WARTET_NOCH_MS);
 
   for (let schutz = 0; schutz < 100; schutz++) {
     const w = wartend();
@@ -255,21 +282,12 @@ export function paaren(z, jetzt) {
       neu.push(neuesDuett(z, [p, partner], art, jetzt).id);
       continue;
     }
-    // Allein übrig
-    if (!andere.length && ((!arbeitendIrgendwer() && wartezeit >= TRIO_MS) || wartezeit >= TRIO_SPAET_MS)) {
-      const ziel = Object.values(z.duette)
-        .filter((d) => d.mitglieder.length === 2 && ['treffen', 'erklaeren1', 'erklaeren2'].includes(d.phase))
-        .sort((a, b) => b.angelegt - a.angelegt)[0];
-      if (ziel) {
-        ziel.mitglieder.push(p.id);
-        codeVergeben(ziel, p.id);
-        p.status = 'duett'; p.duett = ziel.id;
-        const faelle = new Set(ziel.mitglieder.map((m) => z.personen[m].fall));
-        ziel.art = faelle.size > 1 ? 'ab' : 'gleich';
-        ziel.trio = true;
-      } else {
-        neu.push(neuesDuett(z, [p], 'solo', jetzt).id);
-      }
+    // Allein übrig: Solange noch jemand am Blatt arbeitet, wartet die Person auf ihren 2er-Partner.
+    // Erst am Ende (niemand arbeitet mehr) kommt sie nach TRIO_MS als Nachzügler/in in ein Team (Trio).
+    if (!andere.length && !arbeitendIrgendwer() && !wartetSonstNoch(p) && wartezeit >= TRIO_MS) {
+      const ziel = nachzueglerTeam(z);
+      if (ziel) nachzueglerAufnehmen(z, ziel, p, jetzt);
+      else neu.push(neuesDuett(z, [p], 'solo', jetzt).id);   // es gibt gar kein Team (z. B. nur eine Person im Raum)
       continue;
     }
     break;   // weiter warten
@@ -277,21 +295,51 @@ export function paaren(z, jetzt) {
   return neu;
 }
 
-// AB 1: erklaeren1 → erklaeren2 → quiz. Gleicher Fall oder allein: nur eine Runde (Lösungen vergleichen bzw.
-// den anderen Fall selbst lesen), dann gleich das Ziel-Quiz.
-function naechstePhase(d) {
-  if (d.phase === 'erklaeren1') return d.art === 'ab' ? 'erklaeren2' : 'quiz';
-  return 'quiz';
+// Team für eine übrige Person am Ende: zuerst ein Solo (wird zum Duett), dann das Team, das am wenigsten weit ist
+// (Code-Tausch vor Erklären vor Ziel-Quiz …), bei Gleichstand das jüngste. Nur Teams mit AB 1 und höchstens 2 Personen.
+function nachzueglerTeam(z) {
+  return Object.values(z.duette)
+    .filter((d) => PHASEN_AB1.includes(d.phase) && d.mitglieder.length < 3)
+    .sort((a, b) => a.mitglieder.length - b.mitglieder.length
+      || PHASEN_AB1.indexOf(a.phase) - PHASEN_AB1.indexOf(b.phase)
+      || b.angelegt - a.angelegt)[0] || null;
+}
+// Nachzügler/in ins Team: Das Team geht zurück zum Code-Tausch (so setzen sich alle zusammen). Wer den Code schon
+// getippt, erklärt, A1/B1 gelöst oder den Handeln-Check gemacht hat, muss das nicht noch einmal tun –
+// die Phasen laufen durch, sobald auch die neue Person so weit ist.
+function nachzueglerAufnehmen(z, d, p, jetzt) {
+  d.mitglieder.push(p.id);
+  for (const m of d.mitglieder) if (!d.codes || !d.codes[m]) codeVergeben(d, m);
+  if (!d.codeOk) d.codeOk = {};
+  p.status = 'duett'; p.duett = d.id;
+  const faelle = new Set(d.mitglieder.map((m) => z.personen[m].fall));
+  d.art = faelle.size > 1 ? 'ab' : 'gleich';
+  d.trio = d.mitglieder.length > 2;
+  d.nachzuegler = p.id;
+  d.vorNachzuegler = d.phase;
+  if (d.phase !== 'treffen') setzePhase(d, 'treffen', jetzt);
 }
 
-// Ein Team-Mitglied tippt „Weiter“. „von“ = Phase, die das Handy gerade zeigt (verhindert Doppelklicks).
-// Aus „treffen“ geht es nur mit dem Code-Tausch weiter, aus „venn“ nur mit einem fehlerfreien Venn-Diagramm.
+// Etappe 1: Die Teams erklären sich gegenseitig ihre Fälle. Jede Person tippt „Wir haben erklärt“ (von = 'erklaeren').
+// Weiter zum Ziel-Quiz, wenn alle getippt haben – wer sich länger als PARTNER_WEG_MS nicht meldet, wird nicht abgewartet.
 export function weiter(z, id, von, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
   if (!d) return { ok: false, grund: 'kein-duett' };
-  if (d.phase === von && ['erklaeren1', 'erklaeren2'].includes(von)) setzePhase(d, naechstePhase(d), jetzt);
+  if (d.phase === 'erklaeren' && von === 'erklaeren') {
+    if (!d.erklaert) d.erklaert = {};
+    d.erklaert[id] = jetzt;
+    erklaertPruefen(z, d, jetzt);
+  }
   return { ok: true };
+}
+
+function erklaertPruefen(z, d, jetzt) {
+  if (d.phase !== 'erklaeren') return;
+  const e = d.erklaert || {};
+  const offen = d.mitglieder.filter((m) => !e[m]);
+  if (offen.length === d.mitglieder.length) return;
+  if (offen.every((m) => jetzt - z.personen[m].gesehen >= PARTNER_WEG_MS)) setzePhase(d, 'quiz', jetzt);
 }
 
 // Code-Tausch beim Zusammensetzen: Jede Person tippt den Code vom Handy ihres Team-Partners ein.
@@ -309,8 +357,46 @@ export function codeEingeben(z, id, eingabe, jetzt) {
   if (richtig) d.codeOk[id] = true;
   else p.codeFalsch = (p.codeFalsch || 0) + 1;
   p.codeLetzter = richtig ? 'richtig' : 'falsch';
-  if (d.mitglieder.every((m) => d.codeOk[m])) setzePhase(d, 'erklaeren1', jetzt);
+  if (d.mitglieder.every((m) => d.codeOk[m])) setzePhase(d, 'erklaeren', jetzt);
   return { ok: true };
+}
+
+// Punkte einer Etappe: 100 − 5 je Fehler, umgerechnet auf ein 2er-Team, mindestens ETAPPE_MIN
+export function etappenPunkte(fehler, mitglieder) {
+  const n = Math.max(1, mitglieder);
+  return Math.max(ETAPPE_MIN, Math.round(100 - FEHLER_PUNKTE * fehler * 2 / n));
+}
+// Fehlversuche beim Prüfen: jeder Versuch außer dem letzten, richtigen
+const fehlversuche = (v) => (v ? v.versuche - (v.fertig ? 1 : 0) : 0);
+
+// Ziel-Quiz, Teil 1: A1 + B1 am Handy. platz = 27 Zeichen (siehe A1B1_LOESUNG). Das Handy erfährt nur die Anzahl der Fehler.
+export function aufgabenPruefen(z, id, platz, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d) return { ok: false, grund: 'kein-duett' };
+  const s = String(platz ?? '');
+  if (!A1B1_MUSTER.test(s)) return { ok: false, grund: 'ungueltig' };
+  if (d.phase !== 'quiz') return { ok: true };
+  if (!d.pruef) d.pruef = {};
+  const v = d.pruef[id] || (d.pruef[id] = { versuche: 0, fehler: 0, fertig: 0 });
+  if (v.fertig) return { ok: true };
+  let fehler = 0;
+  for (let i = 0; i < s.length; i++) if (s[i] !== A1B1_LOESUNG[i]) fehler++;
+  v.versuche += 1;
+  v.fehler = fehler;
+  if (!fehler) v.fertig = jetzt;
+  aufgabenFertig(z, d, jetzt);
+  return { ok: true };
+}
+
+// Alle im Team fehlerfrei (oder die anderen sind schon lange weg) → Teil 2: Handeln-Check
+function aufgabenFertig(z, d, jetzt) {
+  if (d.phase !== 'quiz') return;
+  const v = d.pruef || {};
+  const fertige = d.mitglieder.filter((m) => v[m] && v[m].fertig);
+  const offen = d.mitglieder.filter((m) => !(v[m] && v[m].fertig));
+  const alle = !offen.length || (fertige.length && offen.every((m) => jetzt - z.personen[m].gesehen >= VENN_WEG_MS));
+  if (alle) setzePhase(d, 'check', jetzt);
 }
 
 // AB 2: Venn-Diagramm. platz = 16 Buchstaben (m/b/k) in der Reihenfolge der Aussagen.
@@ -342,8 +428,15 @@ function vennFertig(z, d, jetzt) {
   const offen = d.mitglieder.filter((m) => !(v[m] && v[m].fertig));
   const alle = !offen.length || (fertige.length && offen.every((m) => jetzt - z.personen[m].gesehen >= VENN_WEG_MS));
   if (!alle) return;
-  if (!d.etappen) d.etappen = {};
-  d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
+  if (!d.punkte) d.punkte = {};
+  // Nachzügler/in: War das Team schon fertig, bleiben Zeit und Punkte
+  if (!d.punkte.venn) {
+    if (!d.etappen) d.etappen = {};
+    d.etappen.venn = Math.max(1, Math.max(...fertige.map((m) => v[m].fertig)) - ((d.phasenStart && d.phasenStart.venn) || d.phaseAt));
+    d.vennFehler = fertige.reduce((x, m) => x + fehlversuche(v[m]), 0);
+    d.punkte.venn = etappenPunkte(d.vennFehler, fertige.length);
+  }
+  d.nachzuegler = null;
   setzePhase(d, 'ziel2', jetzt);
 }
 
@@ -366,43 +459,70 @@ export function partnerFehlt(z, id, jetzt) {
     ab2TeamPruefen(z, d, jetzt);
     return { ok: true };
   }
-  if (d.phase === 'treffen' || d.phase === 'erklaeren1') {
+  // Nachzügler/in kam in ein Team, das schon weiter war: Das Team bleibt in jedem Fall zusammen (Ergebnisse bleiben).
+  // Nur die neue Person kann wieder herausgenommen werden – dann macht das Team dort weiter, wo es war.
+  if (d.nachzuegler && ['quiz', 'check', 'ziel'].includes(d.vorNachzuegler) && (d.phase === 'treffen' || d.phase === 'erklaeren')) {
+    if (!weg.includes(d.nachzuegler)) return { ok: false, grund: 'partner-da' };
+    nachzueglerEntfernen(z, d, jetzt);
+    return { ok: true };
+  }
+  if (d.phase === 'treffen' || d.phase === 'erklaeren') {
     for (const m of weg) {
       const q = z.personen[m];
       q.status = 'wartet'; q.duett = null;
       d.mitglieder = d.mitglieder.filter((x) => x !== m);
     }
+    if (d.nachzuegler && !d.mitglieder.includes(d.nachzuegler)) { d.nachzuegler = null; d.vorNachzuegler = null; }
     if (d.mitglieder.length < 2) {
       p.status = 'wartet'; p.duett = null;   // fertigAt bleibt → steht vorne in der Warteschlange
       delete z.duette[d.id];
+    } else {
+      d.trio = d.mitglieder.length > 2;
+      // Alle Übrigen haben den Code schon getippt → nicht im Code-Tausch hängen bleiben
+      if (d.phase === 'treffen' && d.mitglieder.every((m) => d.codeOk && d.codeOk[m])) setzePhase(d, 'erklaeren', jetzt);
     }
   }
   return { ok: true };
 }
 
+function nachzueglerEntfernen(z, d, jetzt) {
+  const q = z.personen[d.nachzuegler];
+  q.status = 'wartet'; q.duett = null;   // fertigAt bleibt → kommt am Ende wieder in ein Team
+  d.mitglieder = d.mitglieder.filter((x) => x !== d.nachzuegler);
+  const faelle = new Set(d.mitglieder.map((m) => z.personen[m].fall));
+  d.art = d.mitglieder.length < 2 ? 'solo' : (faelle.size > 1 ? 'ab' : 'gleich');
+  d.trio = d.mitglieder.length > 2;
+  const vorher = d.vorNachzuegler;
+  d.nachzuegler = null; d.vorNachzuegler = null;
+  setzePhase(d, vorher, jetzt);
+}
+
 function zielPruefen(z, d, jetzt) {
-  if (d.phase !== 'quiz') return;
+  if (d.phase !== 'check') return;
   const mit = d.mitglieder.map((m) => z.personen[m]);
   const fertige = mit.filter((q) => q.quiz.fertig);
   const offen = mit.filter((q) => !q.quiz.fertig);
   const alleFertig = !offen.length || (fertige.length && offen.every((q) => jetzt - q.gesehen >= PARTNER_WEG_MS));
   if (!alleFertig) return;
-  const quizStart = (d.phasenStart && d.phasenStart.quiz) || d.phaseAt;
   setzePhase(d, 'ziel', jetzt);
-  d.zielAt = Math.max(...fertige.map((q) => q.quiz.fertig));
+  d.nachzuegler = null; d.vorNachzuegler = null;   // Hinweis „neu im Team“ nur bis zum Etappenziel
+  if (d.zielAt) return;   // Nachzügler/in: Das Team war schon am Etappenziel – Ankunftszeit und Punkte bleiben
+  d.zielAt = jetzt;
+  const v = d.pruef || {};
+  const pruefFehler = d.mitglieder.reduce((x, m) => x + fehlversuche(v[m]), 0);
   let falsch = 0;
   for (const q of fertige) falsch += Object.values(q.quiz.antworten).filter((r) => !r).length;
-  d.strafe = falsch * STRAFE_S;
-  if (!d.etappen) d.etappen = {};
-  d.etappen.quiz = Math.max(1, d.zielAt - quizStart) + d.strafe * 1000;
+  d.zielFehler = { pruefen: pruefFehler, fragen: falsch };
+  if (!d.punkte) d.punkte = {};
+  d.punkte.ziel = etappenPunkte(pruefFehler + falsch, d.mitglieder.length);
 }
 
-// Antwort im Ziel-Quiz. Nur die erste Antwort je Frage zählt.
+// Antwort im Handeln-Check (Ziel-Quiz, Teil 2). Nur die erste Antwort je Frage zählt.
 export function antwort(z, id, frage, richtig, gesamt, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
   if (!d) return { ok: false, grund: 'kein-duett' };
-  if (d.phase !== 'quiz') return { ok: true };
+  if (d.phase !== 'check') return { ok: true };
   if (!QUIZ_FRAGEN.includes(frage)) return { ok: false, grund: 'ungueltig' };
   const n = Number(gesamt);
   if (!Number.isInteger(n) || n < 1 || n > QUIZ_FRAGEN.length) return { ok: false, grund: 'ungueltig' };
@@ -412,7 +532,7 @@ export function antwort(z, id, frage, richtig, gesamt, jetzt) {
   return { ok: true };
 }
 
-// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter alle 8 Richtungen.
+// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter 4 Tiere (→ und ↓).
 // stufe 'offen' = Training begonnen, 'fertig' = geschafft. Das Spiel startet für alle zugleich,
 // sobald jede Person im Duett das Training geschafft hat (Zeitbonus zählt ab dann).
 export function gitterUebung(z, id, stufe, jetzt) {
@@ -445,9 +565,11 @@ export function gitterWort(z, id, wort, jetzt) {
   const meine = d.gitter.funde[id] || (d.gitter.funde[id] = {});
   if (!meine[w] && !d.gitter.alleAt) {
     meine[w] = jetzt;
+    // Wortgitter gelöst (alle Wörter selbst gefunden) → der Skalen-Sprint ist für diese Person frei
+    if (WOERTER.every((x) => meine[x])) p.gitterFertig = jetzt;
     const vonAllen = (x) => d.mitglieder.every((m) => d.gitter.funde[m] && d.gitter.funde[m][x]);
     let punkte = 0;
-    for (const x of WOERTER) if (vonAllen(x)) punkte += x.length;
+    for (const x of WOERTER) if (vonAllen(x)) punkte += WORT_PUNKTE;
     if (WOERTER.every(vonAllen)) {
       d.gitter.alleAt = jetzt;
       d.gitter.zeit = jetzt - d.gitter.start;
@@ -472,10 +594,12 @@ function gitterFuerHandy(z, d, id) {
   };
 }
 
+// Skalen-Sprint: erst nach gelöstem Wortgitter (p.gitterFertig)
 export function sprint(z, id, punkte) {
   const p = z.personen[id];
   const n = Number(punkte);
   if (!p || !Number.isInteger(n) || n < 0 || n > SPRINT_MAX) return { ok: false, grund: 'ungueltig' };
+  if (!p.gitterFertig) return { ok: false, grund: 'erst-wortgitter' };
   p.sprint = Math.max(p.sprint || 0, n);
   return { ok: true };
 }
@@ -542,22 +666,31 @@ export function ab2Pool(z, id, zurueck, jetzt) {
   return { ok: true };
 }
 
-// Zuteilung für AB 2 ohne Partner: immer zu zweit; wer allein übrig bleibt, kommt nach TRIO_MS
-// in das jüngste AB-2-Team (Trio) – oder arbeitet allein.
+// Zuteilung für AB 2 ohne Partner: immer zu zweit. Wer allein übrig bleibt, wartet, solange noch jemand ein Team sucht
+// (Code-Tausch oder Pool). Erst am Ende kommt die Person nach TRIO_MS als Dritte/r in ein AB-2-Team – zuerst in ein Solo,
+// dann in ein Team beim Venn-Diagramm, sonst in ein Team, das schon fertig ist (es macht das Venn-Diagramm mit ihr fertig,
+// Punkte bleiben). Allein nur, wenn es gar kein AB-2-Team gibt.
 export function paarenAb2(z, jetzt) {
-  const pool = () => Object.values(z.personen).filter((p) => p.status === 'ab2pool' && aktiv(p, jetzt)).sort((a, b) => a.poolAt - b.poolAt);
+  const alle = Object.values(z.personen);
+  const pool = () => alle.filter((p) => p.status === 'ab2pool' && aktiv(p, jetzt)).sort((a, b) => a.poolAt - b.poolAt);
+  const suchtNoch = (p) => alle.some((q) => q !== p && (q.status === 'ab2' || q.status === 'ab2pool') && jetzt - q.gesehen < WARTET_NOCH_MS);
   for (let schutz = 0; schutz < 100; schutz++) {
     const w = pool();
     if (w.length >= 2) { neuesDuett(z, [w[0], w[1]], 'ab2', jetzt, 'venn'); continue; }
-    if (w.length === 1 && jetzt - w[0].poolAt >= TRIO_MS) {
+    if (w.length === 1 && jetzt - w[0].poolAt >= TRIO_MS && !suchtNoch(w[0])) {
       const p = w[0];
       const ziel = Object.values(z.duette)
-        .filter((d) => d.ab === 2 && d.phase === 'venn' && d.mitglieder.length === 2)
-        .sort((a, b) => b.phaseAt - a.phaseAt)[0];
+        .filter((d) => AB2_PHASE(d) && d.mitglieder.length < 3)
+        .sort((a, b) => a.mitglieder.length - b.mitglieder.length
+          || PHASEN_AB2.indexOf(a.phase) - PHASEN_AB2.indexOf(b.phase)
+          || b.phaseAt - a.phaseAt)[0];
       if (ziel) {
         ziel.mitglieder.push(p.id);
         p.status = 'duett'; p.duett = ziel.id;
-        ziel.trio = true;
+        ziel.trio = ziel.mitglieder.length > 2;
+        if (ziel.art === 'solo') ziel.art = 'ab2';
+        ziel.nachzuegler = p.id;
+        if (ziel.phase !== 'venn') setzePhase(ziel, 'venn', jetzt);
       } else {
         neuesDuett(z, [p], 'solo', jetzt, 'venn');
       }
@@ -569,23 +702,31 @@ export function paarenAb2(z, jetzt) {
 
 /* ---------- Ansichten ---------- */
 
-function zielZeit(d) { return d.zielAt + d.strafe * 1000; }
+// Skalen-Sprint: Durchschnitt der Bestwerte im Team, umgerechnet auf höchstens 100 Rallye-Punkte
+function sprintPunkte(z, d) {
+  const n = Math.max(1, d.mitglieder.length);
+  const summe = d.mitglieder.reduce((s2, m) => s2 + ((z.personen[m] && z.personen[m].sprint) || 0), 0);
+  return Math.min(100, Math.round(summe / n / SPRINT_TEILER));
+}
 
-// Gesamtwertung (Zieleinlauf von AB 1) – Teams, die danach AB 2 machen, bleiben darin
+// Punkte eines Teams je Teil und gesamt
+export function punkteVon(z, d) {
+  const pk = d.punkte || {};
+  const aus = { ziel: pk.ziel || 0, venn: pk.venn || 0, gitter: (d.gitter && d.gitter.punkte) || 0, sprint: sprintPunkte(z, d) };
+  aus.gesamt = aus.ziel + aus.venn + aus.gitter + aus.sprint;
+  return aus;
+}
+
+// Etappenziel-Einlauf (AB 1): Reihenfolge, in der die Teams das Etappenziel erreicht haben
 export function rangliste(z) {
-  return Object.values(z.duette).filter((d) => d.zielAt > 0).sort((a, b) => zielZeit(a) - zielZeit(b) || a.nr - b.nr);
+  return Object.values(z.duette).filter((d) => d.zielAt > 0).sort((a, b) => a.zielAt - b.zielAt || a.nr - b.nr);
 }
 
-function sprintSumme(z, d) {
-  return d.mitglieder.reduce((s, m) => s + ((z.personen[m] && z.personen[m].sprint) || 0), 0);
-}
-
-// Etappen-Rangliste: venn/quiz nach Zeit (kürzer = besser), gitter/sprint nach Punkten (mehr = besser)
-export function etappenRang(z, key) {
-  const alle = Object.values(z.duette);
-  if (key === 'gitter') return alle.filter((x) => x.gitter.punkte > 0).map((x) => ({ id: x.id, nr: x.nr, wert: x.gitter.punkte })).sort((a, b) => b.wert - a.wert || a.nr - b.nr);
-  if (key === 'sprint') return alle.map((x) => ({ id: x.id, nr: x.nr, wert: sprintSumme(z, x) })).filter((x) => x.wert > 0).sort((a, b) => b.wert - a.wert || a.nr - b.nr);
-  return alle.filter((x) => x.etappen && x.etappen[key] > 0).map((x) => ({ id: x.id, nr: x.nr, wert: x.etappen[key] })).sort((a, b) => a.wert - b.wert || a.nr - b.nr);
+// Gesamtwertung: alle Teams nach Punkten; bei Gleichstand zählt, wer früher am Etappenziel war
+export function gesamtListe(z) {
+  return Object.values(z.duette).map((d) => ({ d, p: punkteVon(z, d).gesamt }))
+    .sort((a, b) => b.p - a.p || (a.d.zielAt || Infinity) - (b.d.zielAt || Infinity) || a.d.nr - b.d.nr)
+    .map((x) => x.d);
 }
 
 function statistik(z, jetzt) {
@@ -605,7 +746,7 @@ export function handyAnsicht(z, id, jetzt) {
   if (!p) return { ok: false, grund: 'unbekannt' };
   const aus = {
     ok: true, jetzt,
-    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0,
+    ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0, gitterFertig: !!p.gitterFertig,
       codeFalsch: p.codeFalsch || 0, codeLetzter: p.codeLetzter || '', ab2: !!p.ab2 },
     statistik: statistik(z, jetzt)
   };
@@ -620,33 +761,33 @@ export function handyAnsicht(z, id, jetzt) {
   }
   const d = p.duett ? z.duette[p.duett] : null;
   if (d) {
-    const liste = rangliste(z);
-    const platz = liste.findIndex((x) => x.id === d.id);
+    const einlauf = rangliste(z);
+    const gesamt = gesamtListe(z);
+    const zielPlatz = einlauf.findIndex((x) => x.id === d.id);
     aus.duett = {
       id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, ab: d.ab || 1,
       phase: d.phase, phaseSeit: jetzt - d.phaseAt, seed: d.seed,
       mitglieder: d.mitglieder.map((m) => {
         const q = z.personen[m];
         return { name: q.name, fall: q.fall, ich: m === id, aktiv: aktiv(q, jetzt), quizFertig: !!q.quiz.fertig, sprint: q.sprint || 0,
-          codeOk: !!(d.codeOk && d.codeOk[m]), vennFertig: !!(d.venn && d.venn[m] && d.venn[m].fertig), ab2: !!q.ab2 };
+          codeOk: !!(d.codeOk && d.codeOk[m]), erklaert: !!(d.erklaert && d.erklaert[m]),
+          pruefFertig: !!(d.pruef && d.pruef[m] && d.pruef[m].fertig),
+          vennFertig: !!(d.venn && d.venn[m] && d.venn[m].fertig), ab2: !!q.ab2 };
       }),
       meinCode: (d.codes && d.codes[id]) || '',
       codeVon: d.mitglieder.length > 1 ? z.personen[codeZiel(d, id)].name : '',
+      // Wer muss MEINEN Code noch eintippen? (Nur dann zeigt das Handy den eigenen Code groß an.)
+      codeGesucht: d.mitglieder.filter((m) => m !== id && codeZiel(d, m) === id && !(d.codeOk && d.codeOk[m])).map((m) => z.personen[m].name),
+      nachzuegler: d.nachzuegler && d.nachzuegler !== id && z.personen[d.nachzuegler] ? z.personen[d.nachzuegler].name : '',
+      binNachzuegler: d.nachzuegler === id,
+      pruef: (d.pruef && d.pruef[id]) || null,
       venn: (d.venn && d.venn[id]) || null,
-      platz: platz >= 0 ? platz + 1 : 0, imZiel: liste.length,
-      strafe: d.strafe, zielZeit: d.zielAt ? zielZeit(d) : 0,
-      gitter: gitterFuerHandy(z, d, id),
-      sprintSumme: sprintSumme(z, d)
+      zielPlatz: zielPlatz >= 0 ? zielPlatz + 1 : 0, imZiel: einlauf.length,
+      zielFehler: d.zielFehler || null, vennFehler: d.vennFehler || 0,
+      punkte: punkteVon(z, d),
+      gesamtPlatz: gesamt.findIndex((x) => x.id === d.id) + 1, gesamtVon: gesamt.length,
+      gitter: gitterFuerHandy(z, d, id)
     };
-    // Etappen: eigener Wert, Platz und Anzahl der Teams, die die Etappe schon geschafft haben
-    aus.duett.etappen = {};
-    for (const key of ETAPPEN) {
-      const rang = etappenRang(z, key);
-      const i = rang.findIndex((x) => x.id === d.id);
-      if (i >= 0) aus.duett.etappen[key] = { wert: rang[i].wert, platz: i + 1, von: rang.length };
-    }
-    aus.duett.gitterPlatz = aus.duett.etappen.gitter ? aus.duett.etappen.gitter.platz : 0;
-    aus.duett.sprintPlatz = aus.duett.etappen.sprint ? aus.duett.etappen.sprint.platz : 0;
   }
   return aus;
 }
@@ -659,11 +800,11 @@ export function beamerAnsicht(z, jetzt) {
   const duette = Object.values(z.duette).map((d) => ({
     id: d.id, nr: d.nr, emoji: d.emoji, tier: d.tier, farbe: d.farbe, art: d.art, trio: !!d.trio, phase: d.phase, ab: d.ab || 1,
     namen: d.mitglieder.map((m) => z.personen[m].name).concat(d.weg || []),
-    zielAt: d.zielAt, strafe: d.strafe, gitter: d.gitter.punkte, gitterAlle: !!d.gitter.alleAt, sprint: sprintSumme(z, d),
-    venn: (d.etappen && d.etappen.venn) || 0, quiz: (d.etappen && d.etappen.quiz) || 0
+    zielAt: d.zielAt, punkte: punkteVon(z, d), gitterAlle: !!d.gitter.alleAt,
+    zielFehler: d.zielFehler ? d.zielFehler.pruefen + d.zielFehler.fragen : 0
   }));
-  const liste = rangliste(z).map((d) => d.id);
-  return { ok: true, jetzt, angelegt: z.angelegt, personen, duette, rangliste: liste, statistik: statistik(z, jetzt) };
+  return { ok: true, jetzt, angelegt: z.angelegt, personen, duette,
+    rangliste: rangliste(z).map((d) => d.id), gesamt: gesamtListe(z).map((d) => d.id), statistik: statistik(z, jetzt) };
 }
 
 /* ---------- Eine Anfrage vom Handy ausführen (Raum z wird verändert) ---------- */
@@ -693,6 +834,7 @@ export function ausfuehren(z, d, jetzt) {
       case 'ab2Pool': erg = ab2Pool(z, id, false, jetzt); break;
       case 'ab2PoolZurueck': erg = ab2Pool(z, id, true, jetzt); break;
       case 'venn': erg = vennPruefen(z, id, d.platz, jetzt); break;
+      case 'aufgaben': erg = aufgabenPruefen(z, id, d.platz, jetzt); break;
       case 'partnerFehlt': erg = partnerFehlt(z, id, jetzt); break;
       case 'antwort': erg = antwort(z, id, String(d.frage || ''), d.richtig === true, d.gesamt, jetzt); break;
       case 'gitterStart': erg = gitterStart(z, id, jetzt); break;
@@ -707,7 +849,10 @@ export function ausfuehren(z, d, jetzt) {
   paarenAb2(z, jetzt);
   // Venn und Ziel auch prüfen, wenn ein Partner verschwunden ist
   const q = z.personen[id];
-  if (q && q.duett && z.duette[q.duett]) { vennFertig(z, z.duette[q.duett], jetzt); zielPruefen(z, z.duette[q.duett], jetzt); }
+  if (q && q.duett && z.duette[q.duett]) {
+    const dq = z.duette[q.duett];
+    erklaertPruefen(z, dq, jetzt); aufgabenFertig(z, dq, jetzt); vennFertig(z, dq, jetzt); zielPruefen(z, dq, jetzt);
+  }
   return handyAnsicht(z, id, jetzt);
 }
 

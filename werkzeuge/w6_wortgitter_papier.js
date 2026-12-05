@@ -1,7 +1,7 @@
 /* Wortgitter auf Papier für das AB Woche 6 (Notlösung ohne Handy oder Internet).
    Gleiche Wörter und gleiche Regeln wie das Wortgitter am Handy (gitterBauen in docs/w6/duett.js):
-   14 × 14, 16 Wörter in 8 Richtungen, keine zusätzlichen →-Wörter, mehr als die Hälfte rückwärts
-   oder von unten nach oben, jedes Wort steht genau einmal im Gitter.
+   14 × 14, 16 Wörter nur in 2 Richtungen: 8 von links nach rechts (→), 8 von oben nach unten (↓),
+   nichts rückwärts oder schräg; jedes Wort steht genau einmal im Gitter (in keiner der 8 Richtungen ein zweites Mal).
    Fester Startwert → das Papiergitter ist immer gleich (AFG und LSG passen zusammen).
    Wörter und Größe kommen aus docs/w6/inhalte.js (W6.wortgitter). */
 'use strict';
@@ -50,11 +50,11 @@ function papierGitter(seed = STARTWERT) {
   const fuell = woerter.join('');
   for (let runde = 0; runde < 80; runde++) {
     const rnd = zufallVon(seed + runde * 7919);
-    const plan = mischenMit(woerter.map((_, i) => i % 8), rnd);
+    const plan = mischenMit(woerter.map((_, i) => i % 2), rnd);
     const feld = Array.from({ length: n }, () => Array(n).fill(''));
     const lagen = {}, richtung = {};
     const ok = woerter.every((w, wi) => {
-      const reihe = [plan[wi], ...mischenMit([1, 2, 3, 4, 5, 6, 7].filter((x) => x !== plan[wi]), rnd)];
+      const reihe = [plan[wi], 1 - plan[wi]];   // erst die geplante Richtung (→ oder ↓), dann die andere
       for (const ri of reihe) {
         const [dr, dc] = RICHTUNGEN[ri];
         const moeglich = [];
@@ -75,8 +75,8 @@ function papierGitter(seed = STARTWERT) {
       return false;
     });
     if (!ok) continue;
-    const ungewohnt = Object.values(lagen).filter((z) => z[1] - z[0] < 0 || z[1] - z[0] === n - 1).length;
-    if (ungewohnt <= woerter.length / 2) continue;
+    const waagerecht = Object.values(richtung).filter((x) => x === 0).length;
+    if (waagerecht * 2 !== woerter.length) continue;   // genau die Hälfte → und die Hälfte ↓
     for (let versuch = 0; versuch < 25; versuch++) {
       const voll = feld.map((zeile) => zeile.map((x) => x || fuell.charAt(Math.floor(rnd() * fuell.length))));
       if (woerter.every((w) => vorkommen(voll, n, w) === 1)) return { n, feld: voll, lagen, richtung, woerter: W.woerter.slice() };
