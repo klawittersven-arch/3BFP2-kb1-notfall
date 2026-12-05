@@ -173,6 +173,11 @@ export function leererRaum(jetzt) {
 
 const aktiv = (p, jetzt) => jetzt - p.gesehen < AKTIV_MS;
 
+// Siegerehrung: Die Lehrkraft schließt am Beamer die Bearbeitung je AB (z.schluss.ab1 / .ab2 = Zeitpunkt, 0 = offen).
+// Danach gibt es in dieser AB keine Punkte und keine neuen Teams mehr; wieder öffnen ist möglich.
+export const geschlossen = (z, ab) => !!(z.schluss && z.schluss[ab === 2 ? 'ab2' : 'ab1']);
+function schlussStand(z) { return { ab1: (z.schluss && z.schluss.ab1) || 0, ab2: (z.schluss && z.schluss.ab2) || 0 }; }
+
 // Fall A/B im Wechsel. Gezählt werden nur Personen, die noch keinen Partner haben und gerade dabei sind
 // (arbeiten oder warten, in letzter Zeit gemeldet) – nicht alle, die sich heute schon einmal angemeldet haben
 // (frühere Tests, Teams, die schon fertig sind, Handys, die weg sind). Der seltenere Fall gewinnt;
@@ -193,11 +198,16 @@ function fallZuteilen(z, jetzt) {
 
 // wunsch: Fall, den das Handy schon ohne Netz bekommen hatte (nur für neue Personen).
 // ab2: neue Person kommt über AB 2 → kein Fall, sucht gleich ihr Team per Code.
-export function anmelden(z, id, name, jetzt, wunsch, ab2) {
+export function anmelden(z, id, name, jetzt, wunsch, ab2, wieder) {
   let p = z.personen[id];
+  // Von der Lehrkraft entfernt: nicht still wieder anmelden – nur, wenn die Person es am Handy ausdrücklich will
+  if (!p && z.entfernt && z.entfernt[id]) {
+    if (!wieder) return { ok: false, grund: 'entfernt' };
+    delete z.entfernt[id];
+  }
   if (!p) {
     if (Object.keys(z.personen).length >= MAX_PERSONEN) return { ok: false, grund: 'voll' };
-    p = { id, name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z, jetzt)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
+    p = { id, ref: neueRef(z), name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z, jetzt)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
     z.personen[id] = p;
     if (ab2) ab2Markieren(z, id, jetzt);
   } else {
@@ -270,6 +280,7 @@ function neuesDuett(z, mitglieder, art, jetzt, start) {
 // Bildet neue Duette aus den Wartenden. Liefert die Liste der neuen Duett-Kennungen.
 export function paaren(z, jetzt) {
   const neu = [];
+  if (geschlossen(z, 1)) return neu;
   const personen = Object.values(z.personen);
   const wartend = () => personen.filter((p) => p.status === 'wartet' && aktiv(p, jetzt)).sort((a, b) => a.fertigAt - b.fertigAt);
   const arbeitetNoch = (p) => p.status === 'arbeitet' && jetzt - p.gesehen < ARBEITET_MS;
@@ -437,7 +448,7 @@ export function vennPruefen(z, id, platz, jetzt) {
 
 // Alle im Team fehlerfrei (oder die anderen sind schon lange weg) → AB 2 im Ziel (Bonus-Etappen offen)
 function vennFertig(z, d, jetzt) {
-  if (d.phase !== 'venn') return;
+  if (d.phase !== 'venn' || geschlossen(z, 2)) return;
   const v = d.venn || {};
   const fertige = d.mitglieder.filter((m) => v[m] && v[m].fertig);
   const offen = d.mitglieder.filter((m) => !(v[m] && v[m].fertig));
@@ -514,7 +525,7 @@ function nachzueglerEntfernen(z, d, jetzt) {
 }
 
 function zielPruefen(z, d, jetzt) {
-  if (d.phase !== 'check') return;
+  if (d.phase !== 'check' || geschlossen(z, 1)) return;
   const mit = d.mitglieder.map((m) => z.personen[m]);
   const fertige = mit.filter((q) => q.quiz.fertig);
   const offen = mit.filter((q) => !q.quiz.fertig);
@@ -695,6 +706,7 @@ export function ab2Pool(z, id, zurueck, jetzt) {
 // dann in ein Team beim Venn-Diagramm, sonst in ein Team, das schon fertig ist (es macht das Venn-Diagramm mit ihr fertig,
 // Punkte bleiben). Allein nur, wenn es gar kein AB-2-Team gibt.
 export function paarenAb2(z, jetzt) {
+  if (geschlossen(z, 2)) return;
   const alle = Object.values(z.personen);
   const pool = () => alle.filter((p) => p.status === 'ab2pool' && aktiv(p, jetzt)).sort((a, b) => a.poolAt - b.poolAt);
   const suchtNoch = (p) => alle.some((q) => q !== p && (q.status === 'ab2' || q.status === 'ab2pool') && jetzt - q.gesehen < WARTET_NOCH_MS);
@@ -787,7 +799,7 @@ export function handyAnsicht(z, id, jetzt) {
     ok: true, jetzt,
     ich: { name: p.name, fall: p.fall, status: p.status, wartetSeit: p.fertigAt ? jetzt - p.fertigAt : 0, quiz: p.quiz, sprint: p.sprint || 0,
       codeFalsch: p.codeFalsch || 0, codeLetzter: p.codeLetzter || '', ab2: !!p.ab2 },
-    statistik: statistik(z, jetzt)
+    statistik: statistik(z, jetzt), schluss: schlussStand(z)
   };
   // AB 2: Team per Code suchen bzw. auf Zuteilung warten
   if (p.status === 'ab2' || p.status === 'ab2pool') {
@@ -835,7 +847,7 @@ export function handyAnsicht(z, id, jetzt) {
 
 export function beamerAnsicht(z, jetzt) {
   const personen = Object.values(z.personen).map((p) => ({
-    name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett, ab2: !!p.ab2,
+    ref: p.ref || (p.ref = neueRef(z)), name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett, ab2: !!p.ab2,
     wartetSeit: p.status === 'wartet' ? jetzt - p.fertigAt : 0
   }));
   const duette = Object.values(z.duette).map((d) => ({
@@ -846,7 +858,60 @@ export function beamerAnsicht(z, jetzt) {
   }));
   return { ok: true, jetzt, angelegt: z.angelegt, personen, duette,
     rangliste: rangliste(z).map((d) => d.id), gesamt: gesamtListe(z).map((d) => d.id),
-    rangliste2: rangliste2(z).map((d) => d.id), gesamt2: gesamtListe2(z).map((d) => d.id), statistik: statistik(z, jetzt) };
+    rangliste2: rangliste2(z).map((d) => d.id), gesamt2: gesamtListe2(z).map((d) => d.id), statistik: statistik(z, jetzt),
+    schluss: schlussStand(z) };
+}
+
+/* ---------- Beamer: Bearbeitung schließen (Siegerehrung) bzw. wieder öffnen ----------
+   d = { ab: 1 | 2, an: true (schließen) | false (wieder öffnen) }. Ohne PIN wie „Einträge entfernen“. */
+export function beamerSchluss(z, d, jetzt) {
+  const ab = Number(d.ab) === 2 ? 'ab2' : 'ab1';
+  if (!z.schluss) z.schluss = { ab1: 0, ab2: 0 };
+  z.schluss[ab] = d.an ? (z.schluss[ab] || jetzt) : 0;
+  return { ok: true };
+}
+
+/* ---------- Beamer: alte Einträge entfernen ----------
+   Ohne PIN (die Lehrkraft vertraut der Klasse; den Beamer-Link bekommen die SuS nicht). Vorher fragt der Beamer nach. */
+// Kurze Zufallskennung je Person für den Beamer (statt der Geräte-ID)
+function neueRef(z) {
+  const vergeben = new Set(Object.values(z.personen).map((p) => p.ref));
+  let r;
+  do { r = 'p' + zufallZahl(36 ** 6).toString(36); } while (vergeben.has(r));
+  return r;
+}
+
+function personLoeschen(z, id, jetzt) {
+  const p = z.personen[id];
+  if (!p) return;
+  const d = p.duett ? z.duette[p.duett] : null;
+  if (d) {
+    d.mitglieder = d.mitglieder.filter((m) => m !== id);
+    if (d.nachzuegler === id) { d.nachzuegler = null; d.vorNachzuegler = null; }
+    if (!d.mitglieder.length) delete z.duette[d.id];
+    else d.trio = d.mitglieder.length > 2;
+  }
+  delete z.personen[id];
+  if (!z.entfernt) z.entfernt = {};
+  z.entfernt[id] = jetzt;   // das Handy meldet sich nicht still wieder an
+}
+
+// d = { art: 'person' | 'team', ref, team }
+export function beamerEntfernen(z, d, jetzt) {
+  if (d.art === 'person') {
+    const p = Object.values(z.personen).find((x) => x.ref && x.ref === d.ref);
+    if (!p) return { ok: false, grund: 'nicht-gefunden' };
+    personLoeschen(z, p.id, jetzt);
+    return { ok: true };
+  }
+  if (d.art === 'team') {
+    const team = z.duette[String(d.team || '')];
+    if (!team) return { ok: false, grund: 'nicht-gefunden' };
+    for (const m of team.mitglieder.slice()) personLoeschen(z, m, jetzt);
+    delete z.duette[team.id];
+    return { ok: true };
+  }
+  return { ok: false, grund: 'ungueltig' };
 }
 
 /* ---------- Eine Anfrage vom Handy ausführen (Raum z wird verändert) ---------- */
@@ -859,13 +924,15 @@ export function ausfuehren(z, d, jetzt) {
   if (d.aktion === 'anmelden') {
     const name = namePruefen(d.name);
     if (!name) return { ok: false, grund: 'ungueltig' };
-    erg = anmelden(z, id, name, jetzt, d.fall, ab2);
-    if (erg.ok && ab2) ab2Markieren(z, id, jetzt);
+    erg = anmelden(z, id, name, jetzt, d.fall, ab2, d.wieder === true);
+    if (erg.ok && ab2 && !geschlossen(z, 2)) ab2Markieren(z, id, jetzt);
   } else if (!p) {
     return { ok: false, grund: 'unbekannt' };
   } else {
     p.gesehen = jetzt;
-    if (ab2) ab2Markieren(z, id, jetzt);
+    // Bearbeitung dieser AB geschlossen (Siegerehrung): nur noch den Stand abfragen. ok, damit das Handy nichts wiederholt.
+    if (geschlossen(z, ab2 ? 2 : 1) && d.aktion !== 'stand') return { ...handyAnsicht(z, id, jetzt), beendet: true };
+    if (ab2 && !geschlossen(z, 2)) ab2Markieren(z, id, jetzt);
     switch (d.aktion) {
       case 'stand': break;
       case 'fertig': erg = fertig(z, id, jetzt); break;
@@ -893,7 +960,9 @@ export function ausfuehren(z, d, jetzt) {
   const q = z.personen[id];
   if (q && q.duett && z.duette[q.duett]) {
     const dq = z.duette[q.duett];
-    erklaertPruefen(z, dq, jetzt); aufgabenFertig(z, dq, jetzt); vennFertig(z, dq, jetzt); zielPruefen(z, dq, jetzt);
+    if (!geschlossen(z, AB2_PHASE(dq) ? 2 : 1)) {
+      erklaertPruefen(z, dq, jetzt); aufgabenFertig(z, dq, jetzt); vennFertig(z, dq, jetzt); zielPruefen(z, dq, jetzt);
+    }
   }
   return handyAnsicht(z, id, jetzt);
 }
@@ -901,10 +970,31 @@ export function ausfuehren(z, d, jetzt) {
 /* ---------- HTTP-Weg (Worker und Test-Server benutzen dieselbe Funktion) ----------
  *   POST /api/duett          { klasse, geraeteId, aktion, … }   → Handy-Ansicht
  *   GET  /api/duett/beamer?klasse=k2                         → Beamer-Ansicht (ohne Kennwort, nur lesen)
+ *   POST /api/duett/beamer/entfernen { klasse, art, ref|team }  → alten Eintrag entfernen
+ *   POST /api/duett/beamer/schluss   { klasse, ab, an }         → Bearbeitung schließen (Siegerehrung) / wieder öffnen
  * holeRaum(schluessel) liefert ein Objekt mit aktion(d) und beamer() (Durable Object bzw. Test-Speicher). */
 export async function duettWeg(request, url, holeRaum, json) {
   const weg = url.pathname.replace(/\/+$/, '');
   const jetzt = Date.now();
+  if (weg === '/api/duett/beamer/entfernen' && request.method === 'POST') {
+    let d = null;
+    try {
+      const text = await request.text();
+      if (text.length <= 500) d = JSON.parse(text);
+    } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
+    const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).entfernen({ art: d.art, ref: String(d.ref || ''), team: String(d.team || '') });
+    return json(erg, erg.ok ? 200 : 400);
+  }
+  if (weg === '/api/duett/beamer/schluss' && request.method === 'POST') {
+    let d = null;
+    try {
+      const text = await request.text();
+      if (text.length <= 200) d = JSON.parse(text);
+    } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
+    return json(await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).schluss({ ab: Number(d.ab) === 2 ? 2 : 1, an: d.an === true }));
+  }
   if (weg === '/api/duett/beamer' && request.method === 'GET') {
     const klasse = url.searchParams.get('klasse') || '';
     if (!KLASSEN.includes(klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
@@ -918,7 +1008,7 @@ export async function duettWeg(request, url, holeRaum, json) {
     } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
     const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).aktion(d);
-    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : 400));
+    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : (erg.grund === 'entfernt' ? 410 : 400)));
   }
   return json({ ok: false, grund: 'nicht-gefunden' }, 404);
 }

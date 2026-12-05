@@ -427,6 +427,70 @@ pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer über
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
+console.log('\n== Beamer: alte Einträge entfernen');
+{
+  const ze = L.leererRaum(t);
+  const te = (i, aktion, x = {}) => L.ausfuehren(ze, { geraeteId: id(80 + i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) te(i, 'anmelden', { name: 'Weg ' + 'ABCD'[i] + '.' });
+  const fe = (i) => ze.personen[id(80 + i)].fall;
+  const a0 = [0, 1, 2, 3].find((i) => fe(i) === 'A'), b0 = [0, 1, 2, 3].find((i) => fe(i) === 'B');
+  te(a0, 'fertig'); te(b0, 'fertig');
+  const team = Object.values(ze.duette)[0];
+  let be = L.beamerAnsicht(ze, t);
+  const einzeln = be.personen.find((p) => p.status === 'arbeitet');
+  pruefe(be.personen.every((p) => /^p[0-9a-z]+$/.test(p.ref)) && !JSON.stringify(be).includes('geraet'), 'Beamer: jede Person hat eine Kurz-Kennung (keine Geräte-ID)');
+  const idEinzeln = Object.values(ze.personen).find((p) => p.ref === einzeln.ref).id;
+  pruefe(L.beamerEntfernen(ze, { art: 'person', ref: 'pgibtsnicht' }, t).grund === 'nicht-gefunden', 'unbekannte Kennung → nichts entfernt');
+  pruefe(L.beamerEntfernen(ze, { art: 'person', ref: einzeln.ref }, t).ok && !ze.personen[idEinzeln], 'Nutzer per Kennung entfernt (ohne PIN)');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'stand' }, t);
+  pruefe(v.grund === 'unbekannt', 'Handy des entfernten Nutzers ist unbekannt');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'anmelden', name: 'Weg X.' }, t);
+  pruefe(v.ok === false && v.grund === 'entfernt', 'meldet sich nicht still wieder an (grund „entfernt“)');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'anmelden', name: 'Weg X.', wieder: true }, t);
+  pruefe(v.ok && ze.personen[idEinzeln], 'mit „Wieder anmelden“ ausdrücklich zurück');
+  pruefe(L.beamerEntfernen(ze, { art: 'team', team: team.id }, t).ok && !ze.duette[team.id] && !ze.personen[id(80 + a0)] && !ze.personen[id(80 + b0)],
+    'Team entfernt – mit allen Mitgliedern');
+}
+
+console.log('\n== Siegerehrung: Bearbeitung schließen und wieder öffnen');
+{
+  const zs = L.leererRaum(t);
+  const ts = (i, aktion, x = {}) => L.ausfuehren(zs, { geraeteId: id(90 + i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) ts(i, 'anmelden', { name: 'Sieg ' + 'ABCD'[i] + '.' });
+  const fs4 = (i) => zs.personen[id(90 + i)].fall;
+  const [a0, a1] = [0, 1, 2, 3].filter((i) => fs4(i) === 'A');
+  const [b0, b1] = [0, 1, 2, 3].filter((i) => fs4(i) === 'B');
+  ts(a0, 'fertig'); ts(b0, 'fertig');
+  const team = Object.values(zs.duette)[0];
+  team.phase = 'check';   // direkt zum Handeln-Check (Etappe 2)
+  const frage = (i) => ts(i, 'antwort', { frage: L.QUIZ_FRAGEN[0], richtig: true, gesamt: 1 });
+  pruefe(L.beamerSchluss(zs, { ab: 1, an: true }, t).ok && L.beamerAnsicht(zs, t).schluss.ab1 === t && L.geschlossen(zs, 1),
+    'Beamer: Bearbeitung AB 1 geschlossen (ohne PIN)');
+  L.beamerSchluss(zs, { ab: 1, an: true }, t + 5000);
+  pruefe(zs.schluss.ab1 === t, 'noch einmal schließen ändert die Schlusszeit nicht');
+  let w = frage(a0); frage(b0);
+  pruefe(w.ok && w.beendet && w.schluss.ab1 && !Object.keys(zs.personen[id(90 + a0)].quiz.antworten).length && team.phase === 'check' && !team.zielAt,
+    'geschlossen: Antworten zählen nicht, kein Etappenziel (Handy bekommt ok + „beendet“ und wiederholt nichts)');
+  ts(a1, 'fertig'); ts(b1, 'fertig');
+  pruefe(Object.keys(zs.duette).length === 1 && zs.personen[id(90 + a1)].status === 'arbeitet', 'geschlossen: keine neuen Teams');
+  w = ts(a0, 'stand');
+  pruefe(w.ok && !w.beendet && w.schluss.ab1 > 0 && w.schluss.ab2 === 0, '„stand“ geht weiter – das Handy sieht, dass AB 1 geschlossen ist');
+  L.beamerSchluss(zs, { ab: 1, an: false }, t);
+  pruefe(!L.beamerAnsicht(zs, t).schluss.ab1 && !L.geschlossen(zs, 1), 'Beamer: Bearbeitung wieder geöffnet');
+  frage(a0); frage(b0);
+  pruefe(team.phase === 'ziel' && team.zielAt > 0 && team.punkte.ziel > 0, 'wieder offen: Ziel-Quiz zählt, Team am Etappenziel', team.phase);
+  ts(a1, 'fertig'); ts(b1, 'fertig');
+  pruefe(Object.keys(zs.duette).length === 2, 'wieder offen: neue Teams werden gebildet');
+  // AB 2 getrennt schließen
+  L.beamerSchluss(zs, { ab: 2, an: true }, t);
+  w = L.ausfuehren(zs, { geraeteId: id(90 + a0), aktion: 'stand', ab: 2 }, t);
+  pruefe(w.ok && w.schluss.ab2 > 0 && !zs.personen[id(90 + a0)].ab2, 'AB 2 geschlossen: Handy von AB 2 sieht den Schluss, wird nicht mehr für AB 2 eingetragen');
+  w = L.ausfuehren(zs, { geraeteId: id(90 + a0), aktion: 'ab2Pool', ab: 2 }, t);
+  pruefe(w.ok && w.beendet, 'AB 2 geschlossen: Aktionen von AB 2 zählen nicht');
+  w = ts(a0, 'gitterStart');
+  pruefe(w.ok && !w.beendet && !L.geschlossen(zs, 1), 'AB 1 bleibt offen, wenn nur AB 2 geschlossen ist (Wortgitter startet)');
+}
+
 // Papier-Wortgitter auf AB 2 (für die Schnellen): eigene Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');

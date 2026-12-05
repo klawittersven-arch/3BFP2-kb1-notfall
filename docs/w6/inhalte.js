@@ -179,7 +179,7 @@ var W6 = {
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
-    anleitung: '**Sie suchen zusammen** – jede Person auf dem eigenen Handy. Was Ihr Team-Partner findet, wird auch bei Ihnen markiert (orange). Sprechen Sie sich ab, wer wo sucht! **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
+    anleitung: '**Sie suchen zusammen** – jede Person auf dem eigenen Handy. Was Ihr Team-Partner findet, wird auch bei Ihnen markiert (orange). Sprechen Sie sich ab, wer wo sucht! **So markieren Sie ein Wort:** über das Wort wischen – oder alle Buchstaben nacheinander antippen – oder nur den ersten und den letzten Buchstaben antippen.',
     // Training vor dem Spiel: kleines Gitter mit 4 Tieren, 2 waagerecht (→) und 2 senkrecht (↓) (Reihenfolge = Reihenfolge im Training).
     // richtung = Index in RICHTUNGEN (duett.js): 0 →, 1 ↓. Jedes Wort steht genau einmal im Gitter.
     uebung: {
