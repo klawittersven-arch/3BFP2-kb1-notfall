@@ -125,6 +125,19 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 .gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
 .gitter button.wackeln { animation: wackeln .3s; background: var(--rot-hell); }
 @keyframes wackeln { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+/* Training vor dem Wortgitter (7 × 7, große Felder) */
+.gitter.gross { max-width: 330px; margin: 8px auto 10px; gap: 3px; }
+.gitter.gross button { font-size: clamp(18px, 6vw, 28px); border-radius: 6px; }
+.gitter button.tipp { animation: tipp .7s infinite alternate; }
+@keyframes tipp { from { background: #fff; } to { background: #FFD24D; border-color: #D98B00; } }
+.ukasten { display: flex; gap: 12px; align-items: flex-start; background: var(--hellblau); border: 2px solid var(--rand); border-radius: 12px; padding: 10px 12px; min-height: 120px; }
+.ukasten p { margin: 0 0 6px; font-size: 17px; }
+.upfeil { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--fallB); color: #fff; font-size: 34px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.wortbild { display: inline-grid; gap: 2px; grid-auto-rows: 26px; }
+.wortbild span { display: flex; align-items: center; justify-content: center; border: 1px solid #C9D6D9; border-radius: 4px; background: #fff; font-weight: 800; font-size: 15px; }
+.wortbild span.leer { background: none; border-color: transparent; }
+.wortbild span.anfang { background: #FFE08A; border-color: #D98B00; }
+.wortliste span.jetzt { background: #FFE08A; border-color: #D98B00; }
 /* Richtungs-Kompass: ungewohnte Richtungen (rückwärts, von unten nach oben) farbig */
 .richtungen { display: flex; gap: 12px; align-items: center; background: var(--bernstein-hell); border: 2px solid #E8B860; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
 .richtungen p { margin: 0 0 6px; font-size: 16px; }

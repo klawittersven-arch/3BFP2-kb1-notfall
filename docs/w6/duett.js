@@ -230,6 +230,11 @@
         du.strafe = Object.keys(ich.quiz.antworten).filter(function (k) { return !ich.quiz.antworten[k]; }).length * T.strafeSekunden;
       }
     } else if (d.aktion === 'gitterStart' && du && !du.gitter.start) du.gitter.start = jetzt;
+    else if (d.aktion === 'gitterUebung' && du) {
+      if (!du.gitter.stand) du.gitter.stand = [{ name: ich.name, ich: true, anzahl: 0 }];
+      if (du.gitter.stand[0].uebung !== 'fertig') du.gitter.stand[0].uebung = d.stufe;
+      if (d.stufe === 'fertig' && !du.gitter.start) du.gitter.start = jetzt;
+    }
     else if (d.aktion === 'wort' && du && du.gitter.start) {
       if (!du.gitter.meine) du.gitter.meine = [];   // ältere Offline-Stände
       if (du.gitter.meine.indexOf(d.wort) < 0 && !du.gitter.fertig) {
@@ -570,7 +575,7 @@
       (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
       '</div>' +
       '<h3>Bonus für die Schnellen (freiwillig)</h3>' +
-      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">Jede Person findet alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
+      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">Erst ein kurzes Training, dann findet jede Person alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
         (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
       '<button class="bonuskarte" id="b2"><b>⚡ Level 2: ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Duett · ' +
         (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
@@ -694,10 +699,147 @@
       return (x.anzahl >= n ? '✔ ' : '') + esc(x.ich ? 'Sie' : x.name) + ': ' + x.anzahl + ' von ' + n;
     }).join(' · ');
   }
+  /* ---------- Training vor dem Wortgitter: alle 8 Richtungen einmal selbst markieren ---------- */
+  var uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: '' };
+  function meinGitterStand(d) { return ((d.gitter && d.gitter.stand) || []).filter(function (x) { return x.ich; })[0] || {}; }
+  function uebungGeschafft(d) { return (uebung.fertigLokal && uebung.fuerDuett === d.id) || meinGitterStand(d).uebung === 'fertig'; }
+  function uebungStandText(x) {
+    return x.uebung === 'fertig' ? '✔ Training geschafft' : (x.uebung === 'offen' ? 'Training läuft …' : 'hat noch nicht angefangen');
+  }
+  // Lage der Übungswörter im kleinen Gitter (jedes steht genau einmal in seiner Richtung)
+  var uebungCache = null;
+  function uebungGitter() {
+    if (uebungCache) return uebungCache;
+    var U = T.wortgitter.uebung, n = U.gitter.length, lagen = {};
+    U.woerter.forEach(function (w) {
+      var dr = RICHTUNGEN[w.richtung][0], dc = RICHTUNGEN[w.richtung][1], L = w.wort.length;
+      for (var r0 = 0; r0 < n; r0++) for (var c0 = 0; c0 < n; c0++) {
+        var r1 = r0 + dr * (L - 1), c1 = c0 + dc * (L - 1);
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        for (var k = 0; k < L; k++) if (U.gitter[r0 + dr * k].charAt(c0 + dc * k) !== w.wort.charAt(k)) break;
+        if (k === L) { lagen[w.wort] = []; for (k = 0; k < L; k++) lagen[w.wort].push((r0 + dr * k) * n + c0 + dc * k); }
+      }
+    });
+    uebungCache = { n: n, lagen: lagen };
+    return uebungCache;
+  }
+  // So steht ein Wort im Gitter: kleines Bild mit den Buchstaben in seiner Richtung, Anfangsbuchstabe gelb
+  function miniBild(w) {
+    var dr = RICHTUNGEN[w.richtung][0], dc = RICHTUNGEN[w.richtung][1], L = w.wort.length;
+    var zeilen = Math.abs(dr) * (L - 1) + 1, spalten = Math.abs(dc) * (L - 1) + 1;
+    var feld = []; for (var i = 0; i < zeilen * spalten; i++) feld.push('');
+    var r0 = dr < 0 ? L - 1 : 0, c0 = dc < 0 ? L - 1 : 0;
+    for (var k = 0; k < L; k++) feld[(r0 + dr * k) * spalten + c0 + dc * k] = w.wort.charAt(k);
+    return '<div class="wortbild" style="grid-template-columns:repeat(' + spalten + ',26px)">' + feld.map(function (x, j) {
+      return '<span class="' + (!x ? 'leer' : (j === r0 * spalten + c0 ? 'anfang' : '')) + '">' + x + '</span>';
+    }).join('') + '</div>';
+  }
+  // Einleitung (Regeln + Training starten) oder Warten, bis alle im Duett das Training geschafft haben
+  function gitterVorSpiel(d, erzwingen) {
+    var W = T.wortgitter;
+    var geschafft = uebungGeschafft(d);
+    var andere = (d.gitter.stand || []).filter(function (x) { return !x.ich; });
+    var sig = 'gitter-vor-' + geschafft + '-' + JSON.stringify(andere);
+    if (!erzwingen && signatur === sig) return;
+    signatur = sig;
+    var standHtml = andere.length ? '<div class="karte">' + andere.map(function (x) { return esc(x.name) + ': ' + uebungStandText(x); }).join('<br>') + '</div>' : '';
+    var html;
+    if (!geschafft) {
+      html = '<p>' + fmt(W.anleitung) + '</p>' + richtungsKasten(true) + '<div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
+        '<p>' + fmt(W.uebung.einleitung) + '</p>' +
+        '<button class="knopf knopf-gross" id="training">Training starten (8 Tiere)</button>' + standHtml;
+    } else {
+      html = '<div class="ziel"><div class="flagge">🎉</div><h2>Training geschafft!</h2>' +
+        '<p>Sie kennen jetzt alle 8 Richtungen. Das Spiel startet automatisch, sobald jede Person in Ihrem Duett das Training geschafft hat.</p></div>' +
+        standHtml + '<p class="klein">Lassen Sie diese Seite offen.</p>';
+    }
+    zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
+      '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>', 'gitter-vor-' + geschafft);
+    if (el('training')) el('training').onclick = uebungStarten;
+    el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+  }
+  function uebungStarten() {
+    var d = srv.duett;
+    var U = T.wortgitter.uebung;
+    var ug = uebungGitter();
+    uebung.laeuft = true; uebung.gefunden = {}; uebung.start = null; uebung.tipp = false;
+    if (meinGitterStand(d).uebung !== 'offen') aktion({ aktion: 'gitterUebung', stufe: 'offen' });
+    var zellen = '';
+    for (var i = 0; i < ug.n * ug.n; i++) zellen += '<button data-z="' + i + '">' + U.gitter[Math.floor(i / ug.n)].charAt(i % ug.n) + '</button>';
+    zeigen(
+      duettKopf(d) + '<h2>🐾 Training: 8 Richtungen</h2>' +
+      '<div class="ukasten" id="ukasten"></div>' +
+      '<div class="gitter gross" id="ugitter" style="grid-template-columns:repeat(' + ug.n + ',1fr)">' + zellen + '</div>' +
+      '<div class="punkte-zeile"><span id="ustand"></span><button class="link-knopf" id="tipp">💡 Tipp</button></div>' +
+      '<div class="wortliste" id="uliste"></div>' +
+      '<p class="klein">Tippen Sie den ersten und den letzten Buchstaben eines Tieres an. Die Reihenfolge der Tiere ist egal.</p>' +
+      '<button class="link-knopf" id="zurueck">← zurück</button>',
+      'gitter-uebung'
+    );
+    Array.prototype.forEach.call(el('ugitter').querySelectorAll('button'), function (b) { b.onclick = function () { uebungTippen(Number(b.getAttribute('data-z'))); }; });
+    el('tipp').onclick = function () { uebung.tipp = true; uebungAktualisieren(); };
+    el('zurueck').onclick = function () { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
+    uebungAktualisieren();
+  }
+  function uebungNaechstes() {
+    var U = T.wortgitter.uebung;
+    for (var i = 0; i < U.woerter.length; i++) if (!uebung.gefunden[U.woerter[i].wort]) return U.woerter[i];
+    return null;
+  }
+  function uebungAktualisieren() {
+    var U = T.wortgitter.uebung, ug = uebungGitter();
+    var w = uebungNaechstes();
+    var marke = {};
+    Object.keys(uebung.gefunden).forEach(function (x) { ug.lagen[x].forEach(function (z) { marke[z] = true; }); });
+    var tippZelle = uebung.tipp && w ? ug.lagen[w.wort][0] : -1;
+    Array.prototype.forEach.call(el('ugitter').querySelectorAll('button'), function (b, i) {
+      b.classList.toggle('ich', !!marke[i]);
+      b.classList.toggle('start', uebung.start === i);
+      b.classList.toggle('tipp', i === tippZelle);
+    });
+    if (w) {
+      el('ukasten').innerHTML = '<div class="upfeil">' + w.pfeil + '</div><div class="utext">' +
+        '<p>Finden Sie <b>' + w.wort + '</b> – ' + fmt(w.text) + '.</p>' +
+        '<p class="klein">So steht ' + w.wort + ' im Gitter (Anfang gelb):</p>' + miniBild(w) + '</div>';
+    }
+    el('ustand').textContent = Object.keys(uebung.gefunden).length + ' von ' + U.woerter.length + ' Tieren';
+    el('uliste').innerHTML = U.woerter.map(function (x) {
+      return '<span class="' + (uebung.gefunden[x.wort] ? 'weg' : (w && x.wort === w.wort ? 'jetzt' : '')) + '">' + x.pfeil + ' ' + x.wort + '</span>';
+    }).join('');
+  }
+  function uebungTippen(z) {
+    var ug = uebungGitter();
+    if (uebung.start === null) { uebung.start = z; uebungAktualisieren(); return; }
+    var a = uebung.start; uebung.start = null;
+    var treffer = null;
+    Object.keys(ug.lagen).forEach(function (w) {
+      var l = ug.lagen[w];
+      if ((l[0] === a && l[l.length - 1] === z) || (l[0] === z && l[l.length - 1] === a)) treffer = w;
+    });
+    if (treffer && !uebung.gefunden[treffer]) {
+      uebung.gefunden[treffer] = true; uebung.tipp = false;
+      vibrieren(60);
+    } else if (!treffer) {
+      var b = el('ugitter').querySelector('[data-z="' + z + '"]');
+      if (b) { b.classList.add('wackeln'); setTimeout(function () { b.classList.remove('wackeln'); }, 350); }
+    }
+    uebungAktualisieren();
+    if (!uebungNaechstes()) {
+      // alle 8 Richtungen geschafft
+      uebung.laeuft = false; uebung.fertigLokal = true;
+      vibrieren(120);
+      aktion({ aktion: 'gitterUebung', stufe: 'fertig' });
+      gitterAktualisieren(true);
+    }
+  }
+
   function gitterAktualisieren(erzwingen) {
     var d = srv.duett;
-    if (!d || d.phase !== 'ziel') { ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
+    if (!d || d.phase !== 'ziel') { uebung.laeuft = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
     var W = T.wortgitter;
+    if (uebung.fuerDuett !== d.id) uebung = { laeuft: false, gefunden: {}, start: null, tipp: false, fertigLokal: false, fuerDuett: d.id };
+    if (uebung.laeuft) return;   // Das Training hat einen eigenen Bildschirm, Abfragen stören dort nicht
+    if (!uebungGeschafft(d) || !d.gitter.start) { gitterVorSpiel(d, erzwingen); return; }
     var g = gitterBauen(d.seed);
     // Startzeit des Servers nur als Kennung des Spiels – sie ändert sich nicht, also wird das Gitter nicht neu gebaut
     var start = d.gitter.start || 0;
@@ -706,21 +848,17 @@
     var ichFertig = Object.keys(meine).length === W.woerter.length;
     var alleFertig = !!d.gitter.fertig;
 
-    if (!start || ichFertig || alleFertig) {
+    if (ichFertig || alleFertig) {
       gitterUi.gebaut = false;
       gitterUi.fuerStart = start;
-      var zustand = !start ? 'start' : (alleFertig ? 'ende' : 'warten');
+      var zustand = alleFertig ? 'ende' : 'warten';
       var sig = 'gitter-' + start + '-' + zustand + '-' + d.gitter.punkte + '-' + (d.gitterPlatz || 0) + '-' + JSON.stringify(d.gitter.stand || []);
       if (!erzwingen && signatur === sig) return;
       signatur = sig;
       var basis = 0; W.woerter.forEach(function (w) { basis += w.length; });
       var mehrere = (d.gitter.stand || []).length > 1;
       var html;
-      if (zustand === 'start') {
-        html = '<p>' + fmt(W.anleitung) + '</p>' + richtungsKasten(true) + '<div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
-          '<button class="knopf knopf-gross" id="start">Start</button>' +
-          '<p class="klein">Wenn eine Person auf Start tippt, beginnt das Spiel auf allen Handys Ihres Duetts.</p>';
-      } else if (zustand === 'warten') {
+      if (zustand === 'warten') {
         html = '<div class="ziel"><div class="flagge">⏳</div><h2>Sie haben alle Wörter gefunden!</h2>' +
           '<p>Ihr Duett ist fertig, wenn jede Person alle Wörter gefunden hat.</p></div>' +
           '<div class="karte">' + gitterStandText(d, false).split(' · ').join('<br>') + '</div>' +
@@ -735,7 +873,6 @@
       }
       zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
         '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>', 'gitter-' + zustand);
-      if (el('start')) el('start').onclick = function () { aktion({ aktion: 'gitterStart' }); };
       el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       return;
     }

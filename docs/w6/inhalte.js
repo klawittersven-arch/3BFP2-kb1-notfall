@@ -127,6 +127,22 @@ var W6 = {
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
     anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Duett findet, sehen Sie nicht; Sie sehen nur, wie viele Wörter es schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
+    // Training vor dem Spiel: kleines Gitter mit 8 Tieren, eins in jeder Richtung (Reihenfolge = Reihenfolge im Training).
+    // richtung = Index in RICHTUNGEN (duett.js): 0 →, 1 ↓, 2 ↘, 3 ↗, 4 ←, 5 ↑, 6 ↖, 7 ↙. Jedes Wort steht genau einmal im Gitter.
+    uebung: {
+      einleitung: 'Zuerst ein kurzes **Training**: Finden Sie 8 Tiere – jedes steht in einer anderen Richtung. So lernen Sie alle 8 Richtungen kennen. **Das Spiel startet, sobald jede Person in Ihrem Duett das Training geschafft hat.**',
+      gitter: ['SUAMKUH', 'ZHDZEJB', 'HBATKLV', 'UENSWEP', 'NEFOESK', 'DJLFDEZ', 'ZFGZAXZ'],
+      woerter: [
+        { wort: 'KUH', richtung: 0, pfeil: '→', text: 'ganz normal: von links nach rechts' },
+        { wort: 'HUND', richtung: 1, pfeil: '↓', text: 'von oben nach unten' },
+        { wort: 'MAUS', richtung: 4, pfeil: '←', text: '**rückwärts:** von rechts nach links' },
+        { wort: 'ESEL', richtung: 5, pfeil: '↑', text: '**von unten nach oben**' },
+        { wort: 'HASE', richtung: 2, pfeil: '↘', text: 'schräg nach rechts unten' },
+        { wort: 'ENTE', richtung: 3, pfeil: '↗', text: 'schräg nach rechts oben' },
+        { wort: 'WOLF', richtung: 7, pfeil: '↙', text: '**schräg rückwärts:** nach links unten' },
+        { wort: 'AFFE', richtung: 6, pfeil: '↖', text: '**schräg rückwärts:** nach links oben' }
+      ]
+    },
     // Die 8 Richtungen. duett.js baut das Gitter so, dass höchstens 2 Wörter → stehen und mehr als die Hälfte ← ↑ ↖ ↗ ↙
     richtungen: '**Achtung: Die Wörter stehen in 8 Richtungen.** Nur wenige stehen ganz normal von links nach rechts (→). **Mehr als die Hälfte steht rückwärts** (von rechts nach links ←) **oder von unten nach oben** (↑) – oder schräg in alle vier Richtungen (↗ ↘ ↙ ↖).',
     rueckwaertsBeispiel: 'Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.',

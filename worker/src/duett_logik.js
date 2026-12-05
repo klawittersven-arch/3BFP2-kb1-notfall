@@ -293,6 +293,21 @@ export function antwort(z, id, frage, richtig, gesamt, jetzt) {
   return { ok: true };
 }
 
+// Training vor dem Wortgitter: Jede Person markiert in einem kleinen Übungsgitter alle 8 Richtungen.
+// stufe 'offen' = Training begonnen, 'fertig' = geschafft. Das Spiel startet für alle zugleich,
+// sobald jede Person im Duett das Training geschafft hat (Zeitbonus zählt ab dann).
+export function gitterUebung(z, id, stufe, jetzt) {
+  const p = z.personen[id];
+  const d = p && p.duett ? z.duette[p.duett] : null;
+  if (!d || d.phase !== 'ziel') return { ok: false, grund: 'kein-duett' };
+  if (stufe !== 'offen' && stufe !== 'fertig') return { ok: false, grund: 'ungueltig' };
+  if (!d.gitter.uebung) d.gitter.uebung = {};
+  if (d.gitter.uebung[id] !== 'fertig') d.gitter.uebung[id] = stufe;
+  if (!d.gitter.start && d.mitglieder.every((m) => d.gitter.uebung[m] === 'fertig')) d.gitter.start = jetzt;
+  return { ok: true };
+}
+
+// Älterer Weg (Start-Knopf ohne Training) – bleibt für Handys, die noch die alte Seite geladen haben
 export function gitterStart(z, id, jetzt) {
   const p = z.personen[id];
   const d = p && p.duett ? z.duette[p.duett] : null;
@@ -331,7 +346,10 @@ function gitterFuerHandy(z, d, id) {
   return {
     start: d.gitter.start, meine: Object.keys(funde[id] || {}), punkte: d.gitter.punkte,
     zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0, fertig: !!d.gitter.alleAt,
-    stand: d.mitglieder.map((m) => ({ name: z.personen[m].name, ich: m === id, anzahl: Object.keys(funde[m] || {}).length }))
+    stand: d.mitglieder.map((m) => ({
+      name: z.personen[m].name, ich: m === id, anzahl: Object.keys(funde[m] || {}).length,
+      uebung: (d.gitter.uebung && d.gitter.uebung[m]) || ''
+    }))
   };
 }
 
@@ -436,6 +454,7 @@ export function ausfuehren(z, d, jetzt) {
       case 'partnerFehlt': erg = partnerFehlt(z, id, jetzt); break;
       case 'antwort': erg = antwort(z, id, String(d.frage || ''), d.richtig === true, d.gesamt, jetzt); break;
       case 'gitterStart': erg = gitterStart(z, id, jetzt); break;
+      case 'gitterUebung': erg = gitterUebung(z, id, d.stufe, jetzt); break;
       case 'wort': erg = gitterWort(z, id, d.wort, jetzt); break;
       case 'sprint': erg = sprint(z, id, d.punkte); break;
       default: return { ok: false, grund: 'ungueltig' };

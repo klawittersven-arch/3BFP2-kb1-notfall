@@ -178,10 +178,53 @@ try {
   pruefe(/Mehr als die Hälfte steht rückwärts/.test(startText) && (await d1[0].s.$$('.richtungen .kompass span')).length === 9,
     'Startseite: 8 Richtungen als Kompass, deutlicher Hinweis auf rückwärts');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6s_gitter_start.png') });
-  await d1[0].s.click('#start');
-  await d1[1].s.waitForSelector('#gitter', { timeout: 5000 });
+  pruefe(!!(await d1[0].s.$('#training')) && !(await d1[0].s.$('#start')), 'kein Start-Knopf – erst das Training');
+
+  // Training: 8 Tiere im kleinen Gitter, eins pro Richtung
+  const uebungLagen = (h) => h.s.evaluate(() => {
+    const U = W6.wortgitter.uebung; const n = U.gitter.length;
+    const R = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+    const aus = {};
+    for (const { wort } of U.woerter) {
+      aus[wort] = [];
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) R.forEach(([dr, dc], ri) => {
+        for (let k = 0; k < wort.length; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || cc < 0 || rr >= n || cc >= n || U.gitter[rr][cc] !== wort[k]) return; }
+        aus[wort].push({ ri, a: r * n + c, b: (r + dr * (wort.length - 1)) * n + c + dc * (wort.length - 1) });
+      });
+    }
+    return aus;
+  });
+  const tippe = async (h, a, b, sel = '#ugitter') => { await h.s.click(`${sel} button[data-z="${a}"]`); await h.s.click(`${sel} button[data-z="${b}"]`); };
+  const ul = await uebungLagen(d1[0]);
+  const ri = Object.values(ul).map((x) => x[0].ri);
+  pruefe(Object.values(ul).every((x) => x.length === 1) && new Set(ri).size === 8, 'Übungsgitter: 8 Tiere, jedes genau einmal, alle 8 Richtungen');
+  await d1[0].s.click('#training');
+  await d1[0].s.waitForSelector('#ugitter');
+  const k1 = await d1[0].s.textContent('#ukasten');
+  pruefe(/KUH/.test(k1) && (await d1[0].s.$$('#ukasten .wortbild span')).length === 3, 'Training: erst KUH (→) mit Bild, wie das Wort im Gitter steht');
+  await tippe(d1[0], 0, 8);   // falsch
+  pruefe(/0 von 8/.test(await d1[0].s.textContent('#ustand')), 'falsch getippt → kein Fortschritt');
+  await d1[0].s.click('#tipp');
+  pruefe(await d1[0].s.evaluate((z) => document.querySelector(`#ugitter button[data-z="${z}"]`).classList.contains('tipp'), ul.KUH[0].a), 'Tipp: Anfangsbuchstabe von KUH blinkt');
+  await d1[1].s.waitForFunction(() => /Training läuft/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  pruefe(true, 'B sieht: „Ayşe K.: Training läuft …“');
+  for (const [i, w] of ['KUH', 'HUND', 'MAUS', 'ESEL', 'HASE', 'ENTE', 'WOLF'].entries()) {
+    await tippe(d1[0], ul[w][0].a, ul[w][0].b);   // rückwärts-Wörter vom Anfangsbuchstaben aus
+    if (w === 'MAUS') await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6t_training.png') });
+    if (i === 6) pruefe(/AFFE/.test(await d1[0].s.textContent('#ukasten')) && /schräg rückwärts/.test(await d1[0].s.textContent('#ukasten')), 'zuletzt: AFFE schräg rückwärts (↖)');
+  }
+  await tippe(d1[0], ul.AFFE[0].b, ul.AFFE[0].a);   // andersherum getippt geht auch
+  await d1[0].s.waitForSelector('text=Training geschafft', { timeout: 5000 });
+  await warte(2000);
+  pruefe(!(await d1[0].s.$('#gitter')) && /startet automatisch/.test(await d1[0].s.textContent('main')), 'A fertig mit Training: Spiel wartet auf B');
+  await d1[1].s.waitForFunction(() => /Training geschafft/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
+  await d1[1].s.click('#training');
+  await d1[1].s.waitForSelector('#ugitter');
+  for (const w of Object.keys(ul)) await tippe(d1[1], ul[w][0].a, ul[w][0].b);
+  await d1[0].s.waitForSelector('#gitter', { timeout: 6000 });
+  await d1[1].s.waitForSelector('#gitter', { timeout: 6000 });
+  pruefe(true, 'B schafft das Training → Spiel startet auf beiden Handys');
   pruefe(/Denken Sie an rückwärts/.test(await d1[1].s.textContent('main')), 'im Spiel: Erinnerung „rückwärts“ unter dem Gitter');
-  pruefe(true, 'Start auf einem Handy startet das Gitter auf beiden');
   pruefe(!(await d1[0].s.$('.uhr, #guhr')), 'im laufenden Spiel keine Uhr');
   const feld0 = await d1[0].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
   const feld1 = await d1[1].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));

@@ -75,7 +75,19 @@ pruefe(v.duett.phase === 'ziel' && v.duett.platz === 1 && v.duett.strafe === 30,
 
 console.log('\n== Bonus: Wortgitter und Skalen-Sprint');
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
-tun(m1, 'gitterStart');
+pruefe(tun(m1, 'gitterUebung', { stufe: 'quatsch' }).ok === false, 'Training: unbekannte Stufe abgelehnt');
+tun(m1, 'gitterUebung', { stufe: 'offen' });
+v = tun(m2, 'stand');
+pruefe(v.duett.gitter.stand.find((x) => !x.ich).uebung === 'offen' && !v.duett.gitter.start, 'B sieht: A ist im Training; Spiel noch nicht gestartet');
+tun(m1, 'gitterUebung', { stufe: 'fertig' });
+tun(m1, 'gitterUebung', { stufe: 'offen' });   // zurück auf „offen“ geht nicht
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.stand.find((x) => x.ich).uebung === 'fertig' && !v.duett.gitter.start && tun(m1, 'wort', { wort: 'GIPS' }).ok === false,
+  'A hat das Training geschafft, B noch nicht → Spiel startet noch nicht');
+t += 30 * 1000;
+tun(m2, 'gitterUebung', { stufe: 'fertig' });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.start === t, 'B schafft das Training → Spiel startet für beide gleichzeitig (Zeit ab jetzt)');
 tun(m1, 'wort', { wort: 'gips' }); tun(m1, 'wort', { wort: 'NAGELBETT' });
 pruefe(tun(m2, 'wort', { wort: 'HALLO' }).ok === false, 'fremdes Wort abgelehnt');
 v = tun(m2, 'stand');
