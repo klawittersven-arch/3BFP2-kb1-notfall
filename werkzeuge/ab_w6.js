@@ -240,7 +240,7 @@ function bauen(lsg) {
   // Infobox: 2 × 2 Felder
   const halb = Math.floor((BREITE - 200) / 2);
   const infoFeld = (x) => zelle([
-    p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
+    p(runs(x.kopf, { bold: true, size: 22, color: ORANGE_D }), { spacing: { after: 30 } }),
     ...x.text.split('\n').map((t) => p(runs(t, { size: 18 }), { spacing: { after: 30, line: 240 } }))
   ], halb, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 80, right: 80 } });
   // Zwei Bildfelder im Querformat (gedreht und zugeschnitten, siehe w6_bruchbilder.js) mit Erklärung darunter –
@@ -269,14 +269,14 @@ function bauen(lsg) {
     bruchSpalte(BRUECHE[1])
   ] })], { borders: ohneRaender });
   const breitFeld = (x) => zelle([
-    p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
+    p(runs(x.kopf, { bold: true, size: 22, color: ORANGE_D }), { spacing: { after: 30 } }),
     ...x.text.split('\n').map((t) => p(runs(t, { size: 18 }), { spacing: { after: 30, line: 240 } }))
   ], BREITE - 200, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 80, right: 80 }, columnSpan: 2 });
-  kinder.push(kasten([emo('💡 '), new TextRun({ text: 'Warum ist das wichtig? – Gips und DMS im Pflegealltag', bold: true, font: SCHRIFT, size: 20 })], [
+  kinder.push(kasten([emo('💡 ', { size: 22 }), new TextRun({ text: 'Warum ist das wichtig? – Gips und DMS im Pflegealltag', bold: true, font: SCHRIFT, size: 22 })], [
     tab([halb, BREITE - 200 - halb], [
       new TableRow({ children: [infoFeld(INFO[0]), infoFeld(INFO[1])] }),
       new TableRow({ children: [zelle([
-        p(runs('🩻 Zwei typische Brüche am Arm – im Vergleich', { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 40 } }),
+        p(runs('🩻 Zwei typische Brüche am Arm – im Vergleich', { bold: true, size: 22, color: ORANGE_D }), { spacing: { after: 40 } }),
         brueche
       ], BREITE - 200, { borders: ohneRaender, margins: { top: 40, bottom: 60, left: 80, right: 80 }, columnSpan: 2 })] }),
       new TableRow({ children: [breitFeld(INFO[2])] })
@@ -413,7 +413,8 @@ function bauen(lsg) {
   kinder.push(kasten(null, [
     p([emo('📱 '), ...runs('Das Ziel-Quiz startet am Handy, sobald Ihr Venn-Diagramm bei Ihnen **beiden** richtig ist. Jede Person beantwortet Fragen zum **Fall ihres Team-Partners** und eine Frage zum Gips. Die Zeit läuft, jede falsche Antwort = **30 Strafsekunden**.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
     p([emo('🏅 '), ...runs('**Wertung:** die Zeit für das Quiz plus Strafsekunden – Top 10 am Beamer. Danach: **Zieleinlauf** – die Gesamtwertung.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
-    p([emo('🏆 '), ...runs('**Für die Schnellen – Bonus-Etappen am Handy:** **Wortgitter** (mit kurzem Training) und **Skalen-Sprint**. Auch hier gibt es eine Top 10. Kein Handy oder kein Internet? Das **Wortgitter unten** geht auch auf Papier.', { size: 18 })], { spacing: { after: 0, line: 240 } })
+    p([emo('🏆 '), ...runs('**Für die Schnellen – Bonus-Etappen am Handy:** **Wortgitter** (mit kurzem Training) und **Skalen-Sprint**.', { size: 18 })], { spacing: { after: 0, line: 240 } }),
+    p(runs('Auch hier gibt es eine Top 10. Kein Handy oder kein Internet? Das **Wortgitter unten** geht auch auf Papier.', { size: 18 }), { spacing: { after: 0, line: 240 } })
   ], { fill: F.BLAU_HELL, rand: BLAU }));
   kinder.push(abstand(100));
 
