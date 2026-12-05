@@ -192,7 +192,7 @@ var W6 = {
       ]
     },
     // Nur 2 Richtungen: duett.js baut das Gitter mit 8 Wörtern → und 8 Wörtern ↓ (nichts rückwärts, nichts schräg)
-    richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht. **Nichts steht rückwärts oder schräg.**',
+    richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht.',
     punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt **5 Punkte**, sobald jede Person im Team es gefunden hat (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
   },
 

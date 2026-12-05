@@ -242,8 +242,8 @@ try {
   const startText = await d1[0].s.textContent('main');
   pruefe(/so viel Zeit/.test(startText) && /Zeitbonus/.test(startText) && !/Minuten –|3 Minuten/.test(startText) && !(await d1[0].s.$('.uhr')),
     'Startseite: kein Zeitlimit, keine Uhr, Zeitbonus erklärt');
-  pruefe(/nur in 2 Richtungen/.test(startText) && /Nichts steht rückwärts oder schräg/.test(startText) && (await d1[0].s.$$('.richtungen .kompass.zwei span')).length === 4,
-    'Startseite: nur 2 Richtungen (→ ↓), nichts rückwärts oder schräg');
+  pruefe(/nur in 2 Richtungen/.test(startText) && !/rückwärts|schräg/.test(startText) && (await d1[0].s.$$('.richtungen .kompass.zwei span')).length === 4,
+    'Startseite: nur 2 Richtungen (→ ↓), ohne Satz zu rückwärts/schräg');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6s_gitter_start.png') });
   pruefe(!!(await d1[0].s.$('#training')) && !(await d1[0].s.$('#start')), 'kein Start-Knopf – erst das Training');
 
