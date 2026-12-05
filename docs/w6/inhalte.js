@@ -1,10 +1,11 @@
 /* ==========================================================================
    TEXTE Woche 6 – Team-Rallye „Zwei Brüche, ein Gips“
    AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (2 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
-   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter auf Papier.
+   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter für die Schnellen (eigene Begriffe, W6.wortgitterPapier).
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
    AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (A1 + B1 am Handy, dann Handeln-Check)
-   → Etappenziel, danach Bonus-Etappen. Rallye-Punkte: jede Etappe bis zu 100, Gesamtwertung = Summe.
+   → Etappenziel, danach Bonus Wortgitter. AB 2: Venn-Diagramm = Etappenziel, danach Bonus Skalen-Sprint.
+   Rallye-Punkte: jede Etappe bis zu 100; Gesamtwertung je AB = Etappenziel + Bonus.
    AB 2 (QR-Code mit ?ab=2): gleiches Team (am selben Tag automatisch, sonst Code-Tausch) → Venn-Diagramm → Ziel.
    Top 10 je Etappe (außer Erklären).
    **fett** wird fett gedruckt. Kennungen (id) nicht ändern – der Server kennt sie.
@@ -178,7 +179,7 @@ var W6 = {
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
-    anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Team-Partner findet, sehen Sie nicht – nur, wie viele Wörter er oder sie schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
+    anleitung: '**Sie suchen zusammen** – jede Person auf dem eigenen Handy. Was Ihr Team-Partner findet, wird auch bei Ihnen markiert (orange). Sprechen Sie sich ab, wer wo sucht! **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
     // Training vor dem Spiel: kleines Gitter mit 4 Tieren, 2 waagerecht (→) und 2 senkrecht (↓) (Reihenfolge = Reihenfolge im Training).
     // richtung = Index in RICHTUNGEN (duett.js): 0 →, 1 ↓. Jedes Wort steht genau einmal im Gitter.
     uebung: {
@@ -192,8 +193,17 @@ var W6 = {
       ]
     },
     // Nur 2 Richtungen: duett.js baut das Gitter mit 8 Wörtern → und 8 Wörtern ↓ (nichts rückwärts, nichts schräg)
-    richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht. **Nichts steht rückwärts oder schräg.**',
-    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt **5 Punkte**, sobald jede Person im Team es gefunden hat (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
+    richtungen: '**Die Wörter stehen nur in 2 Richtungen:** von links nach rechts (→) oder von oben nach unten (↓). Die Hälfte steht waagerecht, die Hälfte senkrecht.',
+    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Jedes Wort, das jemand im Team findet, bringt **5 Punkte** (16 Wörter = 80 Punkte). Ihr Team ist fertig, wenn alle 16 Wörter gefunden sind. **Zeitbonus:** Ist Ihr Team in weniger als 15 Minuten fertig, gibt es bis zu 20 Extrapunkte – je schneller, desto mehr.'
+  },
+
+  /* ---------- Wortgitter auf AB 2 (Papier, für die Schnellen) ----------
+     Eigene Begriffe aus AB 2 – nicht dieselben wie im Wortgitter am Handy. Nur → und ↓ (je die Hälfte).
+     Großbuchstaben ohne Umlaute. Das Gitter baut werkzeuge/w6_wortgitter_papier.js (fester Startwert). */
+  wortgitterPapier: {
+    groesse: 14,
+    woerter: ['KNOCHENHAUT', 'STURZRISIKO', 'HALTEGRIFF', 'SCHMERZEN', 'KUNSTSTOFF', 'HANDGELENK', 'TRAMPOLIN', 'TROCKNEN',
+      'ZUDECKEN', 'DIAGNOSE', 'UNTERARM', 'WASCHEN', 'KRATZEN', 'BEWEGEN', 'AMEISEN', 'ELTERN']
   },
 
   /* ---------- Bonus-Etappe Skalen-Sprint ---------- */

@@ -16,6 +16,17 @@ for (let i = 0; i < 9; i++) tun(i, 'anmelden', { name: 'Person ' + String.fromCh
 const faelle = Object.values(z.personen).map((p) => p.fall);
 const a = faelle.filter((f) => f === 'A').length;
 pruefe(Math.abs(a - (9 - a)) <= 1, 'Fälle gleichmäßig verteilt (A: ' + a + ', B: ' + (9 - a) + ')');
+pruefe(faelle.join('') === 'ABABABABA', 'Fälle bei der Anmeldung im Wechsel: A, B, A, B …', faelle.join(''));
+{
+  // Frühere Anmeldungen am selben Tag (z. B. ein Test vorher, Handys längst weg) zählen nicht mit
+  const zf = L.leererRaum(t);
+  for (let i = 0; i < 3; i++) L.ausfuehren(zf, { geraeteId: id(50 + i), aktion: 'anmelden', name: 'Alt ' + 'ABC'[i] + '.', fall: 'A' }, t);
+  const spaeter = t + L.ARBEITET_MS + 60000;
+  L.ausfuehren(zf, { geraeteId: id(60), aktion: 'anmelden', name: 'Neu A.' }, spaeter);
+  L.ausfuehren(zf, { geraeteId: id(61), aktion: 'anmelden', name: 'Neu B.' }, spaeter);
+  const neu = [zf.personen[id(60)].fall, zf.personen[id(61)].fall];
+  pruefe(neu[0] !== neu[1], 'zwei neue Handys nach einem alten Test (3 × A, längst weg) bekommen trotzdem A und B', neu);
+}
 pruefe(tun(0, 'anmelden', { name: '<b>' }).ok === false, 'ungültiger Name abgelehnt');
 pruefe(L.ausfuehren(z, { geraeteId: 'X', aktion: 'stand' }, t).ok === false, 'ungültige Geräte-ID abgelehnt');
 const fallVon = (i) => z.personen[id(i)].fall;
@@ -32,29 +43,38 @@ v = tun(As[0], 'stand');
 pruefe(v.duett && v.duett.art === 'ab' && v.duett.mitglieder.some((m) => m.name === z.personen[id(Bs[0])].name), 'erste A-Person bekommt die erste fertige B-Person', v.duett);
 pruefe(z.personen[id(As[1])].status === 'wartet', 'zweite A-Person wartet weiter');
 
-console.log('\n== Gleicher Fall nach langer Wartezeit');
-t += L.GLEICH_MS - 9000; tun(As[2], 'fertig');
+console.log('\n== Gleicher Fall nur im Notfall');
+tun(As[2], 'fertig');
+for (let k = 0; k < 6; k++) { t += 60000; for (let i = 0; i < 9; i++) tun(i, 'stand'); }   // 6 Minuten, B arbeiten noch
 v = tun(As[1], 'stand');
-pruefe(!v.duett, 'kurz vor GLEICH_MS noch kein gleiches Duett');
-t += 10000;
-// Alle aktiv halten
-for (let i = 0; i < 9; i++) tun(i, 'stand');
+pruefe(!v.duett && z.personen[id(As[2])].status === 'wartet', 'zwei A warten auch nach 6 Minuten weiter – solange noch B arbeiten, gibt es kein A + A');
+tun(Bs[1], 'fertig');
 v = tun(As[1], 'stand');
-pruefe(v.duett && v.duett.art === 'gleich', 'nach GLEICH_MS: A + A als Duett', v.duett && v.duett.art);
+pruefe(v.duett && v.duett.art === 'ab' && z.personen[id(As[2])].status === 'wartet', 'nächste B-Person fertig → A + B mit der Person, die am längsten wartet');
+{
+  // Notfall: zwei B warten, kein A arbeitet oder wartet mehr → erst nach GLEICH_MS ein B + B-Team
+  const zg = L.leererRaum(t);
+  const tg = (i, aktion, x = {}) => L.ausfuehren(zg, { geraeteId: id(70 + i), aktion, ...x }, t);
+  tg(0, 'anmelden', { name: 'Gleich A.', fall: 'B' }); tg(1, 'anmelden', { name: 'Gleich B.', fall: 'B' });
+  tg(0, 'fertig'); tg(1, 'fertig');
+  pruefe(!zg.personen[id(70)].duett, 'zwei B fertig, sonst niemand: noch kein B + B-Team');
+  t += L.GLEICH_MS + 1000; tg(0, 'stand'); tg(1, 'stand');
+  const dg = zg.duette[zg.personen[id(70)].duett];
+  pruefe(dg && dg.art === 'gleich' && dg.mitglieder.length === 2, 'nach GLEICH_MS ohne jede A-Person: B + B (Notfall)');
+}
 
 console.log('\n== Gesperrte Handys beim Arbeiten');
 pruefe(true, '(siehe oben: B-Personen hatten 60 s keine Meldung und zählten trotzdem als „arbeitet noch“)');
 
 console.log('\n== Inaktive Handys werden übersprungen');
-t += 1000; tun(Bs[1], 'fertig');
-t += L.AKTIV_MS + 1000;      // Bs[1] meldet sich nicht mehr
-tun(As[3] ?? Bs[2], 'stand');
-for (const i of [...As, ...Bs]) if (i !== Bs[1]) tun(i, 'stand');
+const inaktiv = As[2];   // wartet und meldet sich nicht mehr
+t += L.AKTIV_MS + 1000;
+for (const i of [...As, ...Bs]) if (i !== inaktiv) tun(i, 'stand');
 const rest = [...As, ...Bs].filter((i) => z.personen[id(i)].status === 'arbeitet');
 for (const i of rest) { tun(i, 'fertig'); t += 1000; }
-for (const i of [...As, ...Bs]) if (i !== Bs[1]) tun(i, 'stand');
-pruefe(z.personen[id(Bs[1])].status === 'wartet', 'inaktive Person wird nicht zugeteilt');
-const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(Bs[1]));
+for (const i of [...As, ...Bs]) if (i !== inaktiv) tun(i, 'stand');
+pruefe(z.personen[id(inaktiv)].status === 'wartet', 'inaktive Person wird nicht zugeteilt');
+const offen = Object.values(z.personen).filter((p) => p.status === 'wartet' && p.id !== id(inaktiv));
 pruefe(offen.length <= 1, 'aktive Wartende sind verteilt (übrig: ' + offen.length + ')');
 
 console.log('\n== AB 1: Code-Tausch → Etappe 1 erklären → Etappe 2 Ziel-Quiz (A1 + B1, Handeln-Check) → Etappenziel');
@@ -113,11 +133,55 @@ tun(m2, 'antwort', { frage: 'h1', richtig: false, gesamt: 5 });  // zweite Antwo
 v = tun(m1, 'stand');
 pruefe(v.duett.phase === 'ziel' && v.duett.zielPlatz === 1 && v.duett.zielFehler.pruefen === 1 && v.duett.zielFehler.fragen === 1,
   'Etappenziel: Platz 1 im Einlauf, 1 Fehlversuch + 1 falsche Antwort', v.duett.zielFehler);
-pruefe(v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 90 && v.duett.gesamtPlatz === 1, 'Etappenziel: 100 − 2 × 5 = 90 Punkte, Platz 1 der Gesamtwertung', v.duett.punkte);
+pruefe(v.duett.punkte.ziel === 90 && v.duett.punkte.ab1 === 90 && v.duett.gesamtPlatz === 1, 'Etappenziel: 100 − 2 × 5 = 90 Punkte, Platz 1 der Gesamtwertung AB 1', v.duett.punkte);
 pruefe(L.etappenPunkte(0, 2) === 100 && L.etappenPunkte(3, 2) === 85 && L.etappenPunkte(3, 1) === 70 && L.etappenPunkte(3, 3) === 90 && L.etappenPunkte(50, 2) === 40,
   'Punkte: 5 je Fehler, auf 2er-Team umgerechnet (allein × 2, Trio × 2/3), mindestens 40');
 pruefe(v.duett.ab === 1 && !v.ich.ab2, 'noch AB 1');
 
+console.log('\n== Bonus AB 1: Wortgitter (Team sucht zusammen)');
+pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
+pruefe(tun(m1, 'gitterUebung', { stufe: 'quatsch' }).ok === false, 'Training: unbekannte Stufe abgelehnt');
+tun(m1, 'gitterUebung', { stufe: 'offen' });
+v = tun(m2, 'stand');
+pruefe(v.duett.gitter.stand.find((x) => !x.ich).uebung === 'offen' && !v.duett.gitter.start, 'B sieht: A ist im Training; Spiel noch nicht gestartet');
+tun(m1, 'gitterUebung', { stufe: 'fertig' });
+tun(m1, 'gitterUebung', { stufe: 'offen' });   // zurück auf „offen“ geht nicht
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.stand.find((x) => x.ich).uebung === 'fertig' && !v.duett.gitter.start && tun(m1, 'wort', { wort: 'GIPS' }).ok === false,
+  'A hat das Training geschafft, B noch nicht → Spiel startet noch nicht');
+t += 30 * 1000;
+tun(m2, 'gitterUebung', { stufe: 'fertig' });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.start === t, 'B schafft das Training → Spiel startet für beide gleichzeitig (Zeit ab jetzt)');
+tun(m1, 'wort', { wort: 'gips' }); tun(m1, 'wort', { wort: 'NAGELBETT' });
+pruefe(tun(m2, 'wort', { wort: 'HALLO' }).ok === false, 'fremdes Wort abgelehnt');
+v = tun(m2, 'stand');
+pruefe(v.duett.gitter.meine.length === 0 && v.duett.gitter.partner.length === 2 && v.duett.gitter.partner.includes('NAGELBETT') && v.duett.gitter.punkte === 10,
+  'Funde von A sind bei B markiert (als Funde des Partners), 5 Punkte je Wort', v.duett.gitter);
+tun(m2, 'wort', { wort: 'GIPS' });   // schon gefunden → zählt nicht noch einmal
+tun(m2, 'wort', { wort: 'RADIUS' });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.punkte === 15 && v.duett.gitter.meine.length === 2 && v.duett.gitter.partner.join() === 'RADIUS' &&
+  v.duett.gitter.stand.find((x) => !x.ich).anzahl === 1, 'B findet RADIUS (GIPS hatte A schon) → 3 Wörter, 15 Punkte; A sieht RADIUS als Fund von B', v.duett.gitter);
+pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w.length <= 14), '16 Wörter, nur A–Z, passen ins 14er-Gitter');
+pruefe(L.gitterBonus(0) === 20 && L.gitterBonus(5 * 60000) === 13 && L.gitterBonus(10 * 60000) === 7 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
+  'Zeitbonus: 20 → 13 (5 min) → 7 (10 min) → 0 ab 15 min');
+const summe = L.WOERTER.length * L.WORT_PUNKTE;
+pruefe(tun(m1, 'sprint', { punkte: 100 }).ok === false, 'Skalen-Sprint gibt es bei AB 1 nicht (Bonus von AB 2)');
+const letztes = L.WOERTER[L.WOERTER.length - 1];
+t += 6 * 60 * 1000;   // kein Zeitlimit: nach 6 Minuten hat A alle bis auf eins
+for (const w of L.WOERTER) if (w !== letztes) tun(m1, 'wort', { wort: w });
+v = tun(m1, 'stand');
+pruefe(!v.duett.gitter.fertig && v.duett.gitter.punkte === 15 * 5, 'ein Wort fehlt dem Team noch → nicht fertig, kein Bonus', v.duett.gitter);
+t += 4 * 60 * 1000;   // insgesamt 10 Minuten
+tun(m2, 'wort', { wort: letztes });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 7 && v.duett.gitter.punkte === summe + 7,
+  'B findet das letzte Wort nach 10 min → Team fertig: 16 × 5 + 7 Bonuspunkte = 87', v.duett.gitter);
+pruefe(v.duett.punkte.ab1 === 90 + 87 && v.duett.punkte.ab2 === 0, 'Gesamtwertung AB 1 = Etappenziel + Wortgitter = 177', v.duett.punkte);
+pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) in der Antwort');
+t += 20 * 60 * 1000;
+pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 7, 'späte Anfrage ok, Punkte bleiben gleich');
 console.log('\n== AB 2 am selben Tag: Team aus AB 1 geht weiter');
 t += 60000;
 v = tun(m1, 'stand', { ab: 2 });
@@ -143,60 +207,18 @@ tun(m2, 'venn', { platz: L.VENN_LOESUNG, ab: 2 });
 v = tun(m1, 'stand', { ab: 2 });
 pruefe(v.duett.phase === 'ziel2' && v.duett.punkte.venn === 95 && v.duett.vennFehler === 1,
   'beide fehlerfrei → AB 2 geschafft: 1 Fehlversuch → 95 Punkte', v.duett.punkte);
-pruefe(v.duett.zielPlatz === 1 && v.duett.punkte.ziel === 90 && v.duett.punkte.gesamt === 185, 'Etappenziel-Punkte aus AB 1 bleiben, Gesamt 90 + 95', v.duett.punkte);
+pruefe(v.duett.punkte.ab2 === 95 && v.duett.punkte.ab1 === 177 && v.duett.gesamtPlatz2 === 1 && v.duett.gesamtVon2 === 1,
+  'Etappenziel AB 2: eigene Wertung beginnt bei 0 (95); AB 1 bleibt 177', v.duett.punkte);
+pruefe(tun(m1, 'gitterUebung', { stufe: 'offen' }).ok === false && tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wortgitter gehört zu AB 1 – bei AB 2 nicht mehr');
 // Inhalte und Server passen zusammen
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../docs/w6/inhalte.js', import.meta.url), 'utf8') + ';this.W = W6;', ctx);
 pruefe(ctx.W.venn.aussagen.map((x) => x.wo).join('') === L.VENN_LOESUNG && ctx.W.venn.aussagen.every((x, i) => x.nr === i + 1), 'Venn-Lösung im Worker = Aussagen in inhalte.js');
 
-console.log('\n== Bonus: Wortgitter und Skalen-Sprint (hier nach AB 2)');
-pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
-pruefe(tun(m1, 'gitterUebung', { stufe: 'quatsch' }).ok === false, 'Training: unbekannte Stufe abgelehnt');
-tun(m1, 'gitterUebung', { stufe: 'offen' });
-v = tun(m2, 'stand');
-pruefe(v.duett.gitter.stand.find((x) => !x.ich).uebung === 'offen' && !v.duett.gitter.start, 'B sieht: A ist im Training; Spiel noch nicht gestartet');
-tun(m1, 'gitterUebung', { stufe: 'fertig' });
-tun(m1, 'gitterUebung', { stufe: 'offen' });   // zurück auf „offen“ geht nicht
-v = tun(m1, 'stand');
-pruefe(v.duett.gitter.stand.find((x) => x.ich).uebung === 'fertig' && !v.duett.gitter.start && tun(m1, 'wort', { wort: 'GIPS' }).ok === false,
-  'A hat das Training geschafft, B noch nicht → Spiel startet noch nicht');
-t += 30 * 1000;
-tun(m2, 'gitterUebung', { stufe: 'fertig' });
-v = tun(m1, 'stand');
-pruefe(v.duett.gitter.start === t, 'B schafft das Training → Spiel startet für beide gleichzeitig (Zeit ab jetzt)');
-tun(m1, 'wort', { wort: 'gips' }); tun(m1, 'wort', { wort: 'NAGELBETT' });
-pruefe(tun(m2, 'wort', { wort: 'HALLO' }).ok === false, 'fremdes Wort abgelehnt');
-v = tun(m2, 'stand');
-pruefe(v.duett.gitter.meine.length === 0 && v.duett.gitter.stand.find((x) => !x.ich).anzahl === 2 && v.duett.gitter.punkte === 0,
-  'Funde von A sind bei B nicht markiert (B sieht nur: Partner hat 2), noch keine Punkte', v.duett.gitter);
-pruefe(!JSON.stringify(v.duett.gitter).includes('NAGELBETT'), 'B bekommt die Wörter von A gar nicht übertragen');
-tun(m2, 'wort', { wort: 'GIPS' });
-v = tun(m1, 'stand');
-pruefe(v.duett.gitter.punkte === 5 && v.duett.gitter.meine.length === 2, 'Wort zählt erst, wenn beide es haben (5 Punkte je Wort)', v.duett.gitter);
-pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w.length <= 14), '16 Wörter, nur A–Z, passen ins 14er-Gitter');
-pruefe(L.gitterBonus(0) === 20 && L.gitterBonus(5 * 60000) === 13 && L.gitterBonus(10 * 60000) === 7 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
-  'Zeitbonus: 20 → 13 (5 min) → 7 (10 min) → 0 ab 15 min');
-const summe = L.WOERTER.length * L.WORT_PUNKTE;
-pruefe(tun(m1, 'sprint', { punkte: 100 }).ok === false && !tun(m1, 'stand').ich.gitterFertig, 'Skalen-Sprint vor dem gelösten Wortgitter abgelehnt');
-t += 6 * 60 * 1000;   // kein Zeitlimit: nach 6 Minuten hat A alle Wörter
-for (const w of L.WOERTER) tun(m1, 'wort', { wort: w });
-v = tun(m1, 'stand');
-pruefe(v.ich.gitterFertig === true && tun(m2, 'stand').ich.gitterFertig === false, 'A hat alle Wörter → Skalen-Sprint für A frei, für B noch nicht');
-pruefe(v.duett.gitter.meine.length === 16 && !v.duett.gitter.fertig && !v.duett.gitter.zeit && v.duett.gitter.punkte === 5,
-  'A hat alle 16, B noch nicht → Duett noch nicht fertig, kein Bonus', v.duett.gitter);
-const letztes = L.WOERTER[L.WOERTER.length - 1];
-for (const w of L.WOERTER) if (w !== letztes) tun(m2, 'wort', { wort: w });
-t += 4 * 60 * 1000;   // insgesamt 10 Minuten
-tun(m2, 'wort', { wort: letztes });
-v = tun(m1, 'stand');
-pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 7 && v.duett.gitter.punkte === summe + 7,
-  'B fertig nach 10 min → Team fertig: 16 × 5 + 7 Bonuspunkte = 87', v.duett.gitter);
-pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) in der Antwort');
-t += 20 * 60 * 1000;
-pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 7, 'späte Anfrage ok, Punkte bleiben gleich');
+console.log('\n== Bonus AB 2: Skalen-Sprint');
 tun(m1, 'sprint', { punkte: 640 }); tun(m2, 'sprint', { punkte: 500 }); tun(m2, 'sprint', { punkte: 300 });
 v = tun(m2, 'stand');
-pruefe(v.duett.punkte.sprint === 38 && v.duett.punkte.gesamt === 90 + 95 + 87 + 38, 'Sprint: Durchschnitt der Bestwerte (640, 500) ÷ 15 = 38; Gesamt = Summe aller Teile', v.duett.punkte);
+pruefe(v.duett.punkte.sprint === 38 && v.duett.punkte.ab2 === 95 + 38 && v.duett.punkte.ab1 === 177, 'Sprint: Durchschnitt der Bestwerte (640, 500) ÷ 15 = 38; Gesamtwertung AB 2 = 95 + 38', v.duett.punkte);
 pruefe(tun(m2, 'sprint', { punkte: 99999 }).ok === false, 'unmögliche Sprint-Punkte abgelehnt');
 
 console.log('\n== Partner kommt nicht');
@@ -360,7 +382,8 @@ v = L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
 pruefe(v.duett && v.duett.art === 'solo' && v.duett.phase === 'venn', 'ganz allein bei AB 2: Solo beim Venn-Diagramm');
 L.ausfuehren(z6, { geraeteId: id(9), aktion: 'venn', platz: L.VENN_LOESUNG, ab: 2 }, t);
 pruefe(Object.values(z6.duette)[0].phase === 'ziel2' && Object.values(z6.duette)[0].punkte.venn === 100, 'Solo: Venn fehlerfrei → AB 2 geschafft, 100 Punkte');
-pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok && Object.values(z6.duette)[0].gitter.start === t, 'Bonus-Etappen auch nach AB 2 offen');
+pruefe(L.ausfuehren(z6, { geraeteId: id(9), aktion: 'sprint', punkte: 300, ab: 2 }, t).ok && L.ausfuehren(z6, { geraeteId: id(9), aktion: 'gitterUebung', stufe: 'fertig', ab: 2 }, t).ok === false,
+  'nach AB 2: Bonus Skalen-Sprint offen, Wortgitter nicht');
 L.ausfuehren(z6, { geraeteId: id(8), aktion: 'anmelden', name: 'Spät B.', ab: 2 }, t);
 L.ausfuehren(z6, { geraeteId: id(8), aktion: 'ab2Pool', ab: 2 }, t);
 t += L.TRIO_MS + 1000; L.ausfuehren(z6, { geraeteId: id(9), aktion: 'stand', ab: 2 }, t);
@@ -395,20 +418,23 @@ pruefe(v.duett && v.duett.phase === 'venn' && v.duett.mitglieder.length === 1, '
 console.log('\n== Beamer-Ansicht');
 const b = L.beamerAnsicht(z, t);
 pruefe(b.ok && b.personen.length === 9 && b.rangliste.length === 1 && b.duette.length >= 3 && b.statistik.imZiel === 1 && b.statistik.ab2Ziel === 1, 'Beamer: Personen, Teams, Etappenziel-Einlauf', b.statistik);
-pruefe(b.gesamt.length === b.duette.length && b.gesamt[0] === d1.id, 'Beamer: Gesamtwertung mit allen Teams, Team mit den meisten Punkten vorne');
+pruefe(b.gesamt.length === b.duette.length && b.gesamt[0] === d1.id, 'Beamer AB 1: Gesamtwertung mit allen Teams aus AB 1, Team mit den meisten Punkten vorne');
+pruefe(b.rangliste2.length === 1 && b.rangliste2[0] === d1.id && b.gesamt2.length === 1 && b.gesamt2[0] === d1.id, 'Beamer AB 2: eigener Einlauf (Venn-Diagramm) und eigene Gesamtwertung');
 const bd = b.duette.find((x) => x.id === d1.id);
-pruefe(bd.punkte.ziel === 90 && bd.punkte.venn === 95 && bd.punkte.gitter === 87 && bd.punkte.sprint === 38 && bd.ab === 2, 'Beamer: Punkte je Teil', bd.punkte);
+pruefe(bd.punkte.ziel === 90 && bd.punkte.venn === 95 && bd.punkte.gitter === 87 && bd.punkte.sprint === 38 && bd.punkte.ab1 === 177 && bd.punkte.ab2 === 133 && bd.ab === 2 && bd.vennAt > 0,
+  'Beamer: Punkte je Teil, AB 1 = 90 + 87, AB 2 = 95 + 38', bd.punkte);
 pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer überträgt keine Team-Codes');
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
-// Papier-Wortgitter fürs AB (Notlösung ohne Handy): gleiche Wörter, jedes genau einmal, nur → und ↓ (je 8)
+// Papier-Wortgitter auf AB 2 (für die Schnellen): eigene Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url);
   const { papierGitter, vorkommen } = req('../werkzeuge/w6_wortgitter_papier.js');
   const g = papierGitter();
-  pruefe(g.woerter.join() === L.WOERTER.join(), 'Papier-Wortgitter: gleiche Wörter wie im Worker');
+  pruefe(g.woerter.length === 16 && g.woerter.every((w) => /^[A-Z]+$/.test(w) && w.length <= g.n && !L.WOERTER.includes(w)),
+    'Papier-Wortgitter (AB 2): 16 eigene Wörter, keines wie im Wortgitter am Handy', g.woerter);
   pruefe(g.woerter.every((w) => vorkommen(g.feld, g.n, w) === 1), 'Papier-Wortgitter: jedes Wort genau einmal');
   const waag = g.woerter.filter((w) => g.richtung[w] === 0).length, senk = g.woerter.filter((w) => g.richtung[w] === 1).length;
   pruefe(waag === 8 && senk === 8, 'Papier-Wortgitter: nur → und ↓, je 8 Wörter (nichts rückwärts oder schräg)', { waag, senk });

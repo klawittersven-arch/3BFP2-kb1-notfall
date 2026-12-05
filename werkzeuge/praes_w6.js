@@ -77,7 +77,7 @@ async function bauen(ab) {
       ['FaQrcode', 'QR-Code scannen', 'Anmelden. Ihr Handy sagt Ihnen: Fall A oder Fall B.'],
       ['FaPencilAlt', 'Start: allein', 'Infobox und DMS-Karte lesen, dann nur Ihren Fall auf Seite 2.'],
       ['FaUserFriends', 'Ihr 2er-Team', '„Ich bin fertig“ → Fertig-Check → Team. Zusammensetzen und Team-Code tauschen.'],
-      ['FaFlagCheckered', 'Zwei Etappen', 'Fälle erklären · Ziel-Quiz am Handy. Dann Bonus. Alles bringt Punkte für die Gesamtwertung.']
+      ['FaFlagCheckered', 'Zwei Etappen', 'Fälle erklären · Ziel-Quiz am Handy. Dann Bonus Wortgitter. Alles bringt Punkte für die Gesamtwertung.']
     ];
     for (let i = 0; i < 4; i++) {
       const x = 0.6 + i * 2.55, y = 2.0;
@@ -141,17 +141,17 @@ async function bauen(ab) {
     s.addShape(pres.shapes.LINE, { x: 8.45, y: 3.35, w: 4.0, h: 0, line: { color: C.grau, width: 1.5 }, objectName: 'Schreiblinie' });
     karte(s, 8.2, 3.95, 4.5, 2.6, C.gelb, 'BF9000', 'Wertung');
     t(s, '🏆 Rallye-Punkte', { x: 8.4, y: 4.05, w: 4.1, h: 0.45, fontSize: 19, bold: true });
-    t(s, 'Jede Etappe bringt bis zu 100 Punkte. Am Etappenziel zählt Genauigkeit, nicht Tempo. Gesamtwertung = alle Punkte zusammen.', { x: 8.4, y: 4.55, w: 4.1, h: 1.9, fontSize: 15 });
+    t(s, 'Etappenziel und Bonus Wortgitter: je bis zu 100 Punkte. Am Etappenziel zählt Genauigkeit, nicht Tempo. Gesamtwertung = beides zusammen.', { x: 8.4, y: 4.55, w: 4.1, h: 1.9, fontSize: 15 });
     s.addNotes('Etappe 1: Die Teams erklären sich die Fälle, jede Person tippt danach „erklärt“ (keine Abhak-Liste). Etappe 2: Jede Person trägt A1 und B1 für BEIDE Fälle am Handy ein – das Handy sagt zuerst nur, wie viele Angaben falsch sind, ab dem 2. Fehlversuch markiert es die Zeilen, die noch nicht stimmen (ohne Lösung); weiter erst, wenn bei beiden alles stimmt. Dann 5 Fragen zum Handeln (Inhalt von A2/B2). Das Ziel-Quiz steht kurz unten auf Seite 2. Das Handy zeigt den Namen des Team-Partners – bitte oben auf AB 1 ins Feld „Team-Partner“ eintragen lassen: Wird AB 2 erst in einer späteren Stunde gemacht, finden sich die Teams so wieder. Sicherung im Plenum: A1/A2, B1/B2 (Lösung in der LSG). AB 2 (Venn-Diagramm) ist Maximalplanung.');
   }
 
   /* 5 Ziel und Bonus-Etappen */
   {
-    const s = neu('Etappenziel – dann Punkte sammeln', 'Am Etappenziel geht es mit den Bonus-Etappen weiter (freiwillig)');
+    const s = neu('Etappenziel – dann Punkte sammeln', 'Am Etappenziel geht es mit der Bonus-Etappe weiter (freiwillig)');
     const ks = [
       ['FaFlagCheckered', 'Etappenziel · bis 100', '100 Punkte, je Fehler bei A1/B1 oder im Handeln-Check 5 weniger. Am Beamer: Einlauf und Gesamtwertung.', C.petrol],
-      ['FaFont', 'Wortgitter · bis 100', 'Erst ein kurzes Training. Dann findet jede Person alle 16 Wörter selbst – nur → und ↓. 5 Punkte je Wort + Tempo-Bonus.', C.A],
-      ['FaLock', 'Geheime Etappe · bis 100', 'Öffnet sich erst, wenn Sie im Wortgitter alle 16 Wörter gefunden haben.', C.B]
+      ['FaFont', 'Bonus: Wortgitter · bis 100', 'Erst ein kurzes Training. Dann sucht Ihr Team zusammen alle 16 Wörter – nur → und ↓. 5 Punkte je Wort + Tempo-Bonus.', C.A],
+      ['FaTrophy', 'Gesamtwertung · bis 200', 'Etappenziel + Bonus Wortgitter. Am Beamer sehen Sie alle Teams.', C.B]
     ];
     for (let i = 0; i < 3; i++) {
       const x = 0.6 + i * 4.1;
@@ -160,8 +160,8 @@ async function bauen(ab) {
       t(s, ks[i][1], { x: x + 0.2, y: 3.5, w: 3.45, h: 0.55, fontSize: 18, bold: true, align: 'center' });
       t(s, ks[i][2], { x: x + 0.3, y: 4.1, w: 3.25, h: 1.7, fontSize: 15, color: C.grau, align: 'center' });
     }
-    t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass beide Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
-    s.addNotes('Rallye-Punkte: Etappenziel 100 − 5 je Fehler (mind. 40, ohne Tempo-Bonus), Wortgitter 5 je Wort + bis 20 Zeitbonus, Skalen-Sprint Durchschnitt der Bestwerte ÷ 15 (bis 100). Die „geheime Etappe“ ist der Skalen-Sprint: Er erscheint am Handy erst, wenn die Person alle 16 Wörter im Wortgitter gefunden hat (am Beamer erscheint die Spalte ⚡ erst mit den ersten Sprint-Punkten). Das Wortgitter hat nur noch 2 Richtungen: 8 Wörter →, 8 Wörter ↓. Beamer: drei feste Spalten – Unterwegs, Etappenziel-Einlauf, Gesamtwertung aller Teams mit Punkten je Etappe. Der Skalen-Sprint greift das Schmerzassessment spielerisch auf (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft; bei leichter Demenz Selbsteinschätzung).');
+    t(s, 'Die Bonus-Etappe ist freiwillig. Wichtig ist, dass beide Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
+    s.addNotes('Rallye-Punkte AB 1: Etappenziel 100 − 5 je Fehler (mind. 40, ohne Tempo-Bonus) + Bonus Wortgitter (5 je Wort + bis 20 Zeitbonus) = Gesamtwertung AB 1 (Beamer: „Gesamtwertung (mit Bonus: Wortgitter)“). Das Team sucht im Wortgitter zusammen, Funde des Partners sind auf beiden Handys markiert; nur 2 Richtungen (8 Wörter →, 8 Wörter ↓). Beamer: drei feste Spalten – Unterwegs, Etappenziel-Einlauf, Gesamtwertung aller Teams. Der Skalen-Sprint ist jetzt der Bonus von AB 2 (nach dem Venn-Diagramm).');
   }
 
   } else {
@@ -203,8 +203,11 @@ async function bauen(ab) {
     }
     s.addImage({ path: QR2, x: 10.95, y: 2.0, w: 1.75, h: 1.75, objectName: 'QR-Code AB 2' });
     t(s, 'Scannen Sie jetzt!', { x: 10.75, y: 3.85, w: 2.15, h: 0.4, fontSize: 15, bold: true, align: 'center', color: C.petrol });
-    karte(s, 0.6, 5.9, 12.1, 0.85, 'F2F2F2', 'BFBFBF', 'Ohne Handy');
-    t(s, 'Kein Handy oder kein Netz?  Venn-Diagramm nur auf Papier – für die Schnellen gibt es das Wortgitter auf Seite 2.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
+    karte(s, 0.6, 5.85, 12.1, 0.95, 'F2F2F2', 'BFBFBF', 'Etappenziel und Bonus');
+    t(s, [
+      { text: '🏁 Venn-Diagramm richtig = Etappenziel', options: { bold: true } }, { text: '  →  Bonus am Handy: ⚡ Skalen-Sprint.   Für die Schnellen: Wortgitter auf Seite 2.', options: { breakLine: true } },
+      { text: 'Kein Handy oder kein Netz? Venn-Diagramm nur auf Papier.', options: { color: C.grau } }
+    ], { x: 0.85, y: 5.9, w: 11.6, h: 0.85, fontSize: 15, valign: 'middle' });
     s.addNotes('Gleicher Tag wie AB 1: Das Handy kennt das Team – sobald beide den QR-Code von AB 2 gescannt haben, startet das Venn-Diagramm. Spätere Stunde: Der Raum vom letzten Mal ist gelöscht. Beide tippen gegenseitig den Code vom Handy des anderen ein. Fehlt der Partner: „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy bildet neue Teams aus allen, deren Partner fehlt (wer übrig bleibt, wartet, solange noch jemand ein Team sucht, und kommt erst am Ende als Dritte/r in ein Team). Beamer (freiwillig): …/w6/beamer.html?klasse=k2&ab=2.');
   }
 
@@ -219,7 +222,7 @@ async function bauen(ab) {
       { text: 'Merkmal aus einem Fall', options: { bold: true } }, { text: ' (wer hat, sagt, macht was?) → nur Mia oder nur Frau Kern', options: { breakLine: true } },
       { text: 'Regel für alle mit Gips', options: { bold: true } }, { text: ' → beide – auch wenn sie im Fall nicht vorkommt' }
     ], { x: 0.9, y: 5.1, w: 11.5, h: 1.45, fontSize: 21, valign: 'middle', paraSpaceAfter: 6 });
-    s.addNotes('Erst allein oder zu zweit auf dem Blatt (16 Aussagen), dann jede Person am eigenen Handy. Das Handy sagt nur, WIE VIELE Nummern falsch sind; nach einem Fehlversuch gibt es 5 Sekunden Pause. Das Team ist fertig, wenn beide alles richtig haben: bis zu 100 Punkte, 5 weniger je Fehlversuch (am selben Tag zur Gesamtwertung von AB 1 dazu). Sicherung mit der Lösung in der LSG. Neu im Venn-Diagramm: Schmerzskala nach Alter (14: NRS → Frau Kern) und Lagerung bei Alarm (16: Herzhöhe → beide).');
+    s.addNotes('Erst allein oder zu zweit auf dem Blatt (16 Aussagen), dann jede Person am eigenen Handy. Das Handy sagt nur, WIE VIELE Nummern falsch sind; nach einem Fehlversuch gibt es 5 Sekunden Pause. Das Team ist fertig, wenn beide alles richtig haben: bis zu 100 Punkte, 5 weniger je Fehlversuch = Etappenziel AB 2 (eigene Gesamtwertung, beginnt bei 0). Danach Bonus am Handy: Skalen-Sprint (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft). Beamer: …/w6/beamer.html?klasse=k2&ab=2 – „Gesamtwertung AB 2 (mit Bonus: Skalen-Sprint)“. Sicherung mit der Lösung in der LSG. Neu im Venn-Diagramm: Schmerzskala nach Alter (14: NRS → Frau Kern) und Lagerung bei Alarm (16: Herzhöhe → beide).');
   }
   }
 
