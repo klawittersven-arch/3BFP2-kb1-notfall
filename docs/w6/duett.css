@@ -232,3 +232,9 @@ details.aussagen ol { padding-left: 26px; }
 .karte.frei { background: var(--gruen-hell); border: 2px solid var(--gruen); }
 /* A1: „–“ zählt automatisch, wenn nur „normal“ gewählt ist */
 .abtn.auto { border-style: dashed; border-color: #3F6C72; color: #3F6C72; background: #E8F0F1; }
+/* Ziel-Quiz: Fehler-Hinweise ab dem 2. Fehlversuch */
+.azeile.falsch { border-color: var(--rot); box-shadow: 0 0 0 2px var(--rot-hell); }
+.awahl.falsch { outline: 2px dashed var(--rot); outline-offset: 3px; border-radius: 8px; }
+.fehlerorte { margin-top: 8px; padding-top: 6px; border-top: 1px solid #E6B3A9; }
+.fehlerorte ul { margin: 4px 0 4px 18px; padding: 0; }
+.fehlerorte li { margin: 2px 0; }
