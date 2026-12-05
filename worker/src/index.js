@@ -173,7 +173,7 @@ export default {
 
       // Woche 6: Team-Rallye (eigener Raum je Klasse und Tag, ohne Raumcode) – siehe duett_logik.js
       if (weg === '/api/duett' || weg.startsWith('/api/duett/')) {
-        return await duettWeg(request, url, duettRaum(env), antwort);
+        return await duettWeg(request, url, duettRaum(env), antwort, env.W6_LEHRER_PIN);
       }
 
       if (weg === '/api/ws') {

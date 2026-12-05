@@ -44,6 +44,13 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 **Bilder auf Seite 1:** Die Originale (`werkzeuge/bilder/w6_radius_original.png`, `w6_gruenholz_original.png`, quadratisch, Hand nach oben) dreht `node werkzeuge/w6_bruchbilder.js` um 90° im Uhrzeigersinn und schneidet sie gleich groß zu (Querformat ≈ 2,1 : 1, Kinderhand bleibt sichtbar kleiner) → `w6_radius.png`, `w6_gruenholz.png`. `node werkzeuge/ab_w6.js` setzt sie nebeneinander ein (je 6,0 cm breit, Erklärung darunter); fehlt eine Datei, erscheint ein gestrichelter Platzhalter. Seite 1 ist damit voll – Bilder nicht größer machen, sonst rutscht die DMS-Karte auf Seite 2.
 
+## Beamer: alte Einträge entfernen (Lehrer-PIN)
+
+Unten rechts am Beamer: **„🗑️ Einträge entfernen“** → Lehrer-PIN eingeben (wird nur in diesem Browser gespeichert) → bei jedem Eintrag erscheint ein **✕** (Personen in „Unterwegs“, Teams in allen drei Spalten). Nach dem Antippen kommt immer die Rückfrage **„Wollen Sie wirklich … entfernen?“**. Ein Team wird mit allen Mitgliedern und Punkten entfernt. Während des Bearbeitens bleibt die Ansicht stehen; „Fertig“ (oder nach 5 Minuten von selbst) beendet den Modus.
+- Ist das Handy einer entfernten Person noch offen, meldet es sich **nicht still wieder an**, sondern fragt: „Aus der Team-Rallye entfernt – Wieder anmelden?“
+- **Einmal einrichten:** Die PIN ist ein Geheimnis im Cloudflare-Worker: Workers & Pages → `kb1-notfall` → Settings (Einstellungen) → Variables and Secrets → Add → Typ **Secret**, Name **`W6_LEHRER_PIN`**, Wert = eigene PIN (z. B. 6 Ziffern). Ohne PIN zeigt der Beamer diese Anleitung. Nach 5 falschen PINs ist das Entfernen 10 Minuten gesperrt.
+- Der Beamer überträgt keine Geräte-IDs, nur eine zufällige Kurz-Kennung je Person.
+
 ## Ablauf am Handy – AB 1
 
 1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** **im Wechsel** (A, B, A, B …). Gezählt werden nur Personen, die gerade dabei sind und noch keinen Partner haben – frühere Anmeldungen am selben Tag (Tests, Handys, die weg sind, fertige Teams) zählen nicht mit. Ausnahme: Ein Handy, das am Anfang kein Netz hatte, behält den Fall, den es ohne Netz bekommen hat (nach Vorname, A–L → A).

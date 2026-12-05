@@ -51,14 +51,17 @@
     new QRCode(el('qr'), { text: ziel, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
   } catch (e) { el('qr').hidden = true; }
 
+  // ✕-Knöpfe zum Entfernen (nur sichtbar im Bearbeiten-Modus, siehe unten)
+  function xPerson(p) { return p.ref ? '<button class="x" data-weg="person" data-ref="' + esc(p.ref) + '" data-name="' + esc(p.name) + '" title="Entfernen">✕</button>' : ''; }
+  function xTeam(d) { return '<button class="x" data-weg="team" data-team="' + esc(d.id) + '" data-name="' + esc('Team ' + (d.tier || '') + ' (' + d.namen.join(' & ') + ')') + '" title="Team entfernen">✕</button>'; }
   function namenChips(liste, mitFall) {
     return '<div class="namen">' + liste.map(function (p) {
-      return '<span class="name ' + (mitFall ? p.fall : '') + (p.aktiv ? '' : ' blass') + '">' + (mitFall && p.fall ? p.fall + ' · ' : '') + esc(p.name) + '</span>';
+      return '<span class="name ' + (mitFall ? p.fall : '') + (p.aktiv ? '' : ' blass') + '">' + (mitFall && p.fall ? p.fall + ' · ' : '') + esc(p.name) + xPerson(p) + '</span>';
     }).join('') + '</div>';
   }
   function teamZeile(d) {
-    return '<div class="team" style="background:' + d.farbe + '"><span class="tier">' + d.emoji + '</span><span>' + d.namen.map(esc).join(' & ') +
-      (d.art === 'solo' ? ' · allein' : '') + '</span></div>';
+    return '<div class="team" style="background:' + d.farbe + '"><span class="tier">' + d.emoji + '</span><span style="flex:1">' + d.namen.map(esc).join(' & ') +
+      (d.art === 'solo' ? ' · allein' : '') + '</span>' + xTeam(d) + '</div>';
   }
   // Kurzname für die schmale Spalte „Etappenziel“: nur die ersten 4 Buchstaben des Vornamens,
   // damit alle im Team in eine Zeile passen („Natasha K.“ → „Nata“, „Lest B smartphone S.“ → „Lest“)
@@ -75,6 +78,7 @@
   function gruppe(titel, inhalt) { return inhalt ? '<div class="gruppe"><h3>' + titel + '</h3>' + inhalt + '</div>' : ''; }
 
   function zeichnen(b) {
+    letzte = b;
     var s = b.statistik;
     var nachId = {}; b.duette.forEach(function (d) { nachId[d.id] = d; });
     var nachName = function (a, c) { return a.name < c.name ? -1 : 1; };
@@ -117,7 +121,7 @@
       bekannteZiele[id] = true;
       var an = AB === 2 ? d.vennAt : d.zielAt, pkt = AB === 2 ? d.punkte.venn : d.punkte.ziel;
       return '<li class="' + (neu ? 'neu' : '') + '"><span class="pl">' + (k + 1) + '.</span><span class="tier">' + d.emoji + '</span><span class="wer" title="' + esc(d.namen.join(' & ')) + '">' + kurzNamen(d.namen) + '</span>' +
-        '<span class="zeit">' + mmss(an - b.angelegt) + (pkt ? '<br><small>+' + pkt + ' P.</small>' : '') + '</span></li>';
+        '<span class="zeit">' + mmss(an - b.angelegt) + (pkt ? '<br><small>+' + pkt + ' P.</small>' : '') + '</span>' + xTeam(d) + '</li>';
     }).join('') : '<li><span class="leer">Noch kein Team am Etappenziel.</span></li>';
 
     // Spalte 3: Gesamtwertung – alle Teams dieser AB (Etappenziel + Bonus)
@@ -139,7 +143,7 @@
       var unterwegs = !gesamt;
       return '<tr class="' + (unterwegs ? 'unterwegs' : '') + (vorher && gesamt > (vorher.punkte[summe] || 0) ? ' neu' : '') + '">' +
         '<td>' + (unterwegs ? '' : (k + 1) + '.') + '</td>' +
-        '<td class="team2"><span class="tier">' + d.emoji + '</span> ' + d.namen.map(esc).join(' & ') + hoch + '</td>' +
+        '<td class="team2"><span class="tier">' + d.emoji + '</span> ' + d.namen.map(esc).join(' & ') + hoch + xTeam(d) + '</td>' +
         spalten.map(zelle).join('') + '<td>' + (gesamt || '–') + '</td></tr>';
     }).join('');
     el('gesamt').innerHTML = '<tr><th></th><th class="links">Team</th>' + spalten.map(function (k) { return '<th title="' + esc(T.punkteTeile[k].name) + '">' + T.punkteTeile[k].kurz + '</th>'; }).join('') + '<th>Punkte</th></tr>' +
@@ -191,13 +195,108 @@
         ab2Venn: duette.filter(function (d) { return d.phase === 'venn'; }).length, ab2Ziel: einlauf.length } };
   }
 
+  /* ---------- Alte Einträge entfernen (Lehrkraft, mit PIN) ----------
+     Die PIN ist das Geheimnis W6_LEHRER_PIN in Cloudflare. Sie wird nur in diesem Browser gespeichert
+     (localStorage), damit die Lehrkraft sie nicht jedes Mal eintippen muss. Vor jedem Entfernen kommt eine Rückfrage. */
+  var letzte = null;
+  var bearbeiten = false, bearbeitenBis = 0;
+  var PIN_KEY = 'w6-lehrer-pin';
+  function pinLesen() { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }
+  function pinSchreiben(v) { try { if (v) localStorage.setItem(PIN_KEY, v); else localStorage.removeItem(PIN_KEY); } catch (e) { /* egal */ } }
+  function bearbeitenSetzen(an) {
+    bearbeiten = an;
+    bearbeitenBis = an ? Date.now() + 5 * 60 * 1000 : 0;   // nach 5 Minuten schließt sich der Modus von selbst
+    document.body.classList.toggle('bearbeiten', an);
+    el('bearbeiten-knopf').textContent = an ? '✔ Fertig' : '🗑️ Einträge entfernen';
+    if (!an && !demo) { clearTimeout(holTimer); holen(); }
+  }
+  function dialog(html) { el('dialog').innerHTML = html; el('dialog-hg').classList.add('offen'); }
+  function dialogZu() { el('dialog-hg').classList.remove('offen'); el('dialog').innerHTML = ''; }
+  function senden(daten) {
+    daten.klasse = klasse;
+    daten.pin = pinLesen();
+    return fetch(SERVER + '/api/duett/beamer/entfernen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) })
+      .then(function (r) { return r.json(); });
+  }
+  function fehlerText(j) {
+    if (!j) return 'Keine Verbindung zum Server.';
+    if (j.grund === 'keine-pin') return 'Auf dem Server ist noch keine Lehrer-PIN eingerichtet. Einrichten in Cloudflare: Workers & Pages → kb1-notfall → Einstellungen → Variablen und Geheimnisse → Hinzufügen (Typ „Geheimnis“, Name <b>W6_LEHRER_PIN</b>, Wert = Ihre PIN).';
+    if (j.grund === 'pin') return 'Die PIN stimmt nicht.';
+    if (j.grund === 'gesperrt') return 'Zu viele falsche PINs – bitte in ' + (j.minuten || 10) + ' Minuten noch einmal versuchen.';
+    if (j.grund === 'nicht-gefunden') return 'Den Eintrag gibt es nicht mehr.';
+    return 'Das hat nicht geklappt.';
+  }
+  function pinFragen(meldung) {
+    dialog('<h3>🔒 Lehrer-PIN</h3>' + (meldung ? '<p class="fehler">' + meldung + '</p>' : '<p>Zum Entfernen alter Einträge geben Sie bitte die Lehrer-PIN ein.</p>') +
+      '<input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="Lehrer-PIN">' +
+      '<div class="knoepfe"><button class="zweit" id="d-ab">Abbrechen</button><button id="d-ok">Weiter</button></div>');
+    var feld = el('pin');
+    feld.focus();
+    var weiter = function () {
+      var v = feld.value.trim();
+      if (!v) return;
+      pinSchreiben(v);
+      senden({ art: 'pruefen' }).then(function (j) {
+        if (j && j.ok) { dialogZu(); bearbeitenSetzen(true); return; }
+        if (!j || j.grund !== 'keine-pin') pinSchreiben('');
+        if (j && j.grund === 'keine-pin') { dialog('<h3>Lehrer-PIN fehlt</h3><p>' + fehlerText(j) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>'); el('d-ab').onclick = dialogZu; return; }
+        pinFragen(fehlerText(j));
+      }).catch(function () { pinFragen(fehlerText(null)); });
+    };
+    el('d-ok').onclick = weiter;
+    feld.onkeydown = function (e) { if (e.key === 'Enter') weiter(); if (e.key === 'Escape') dialogZu(); };
+    el('d-ab').onclick = dialogZu;
+  }
+  function frageEntfernen(knopf) {
+    var art = knopf.getAttribute('data-weg');
+    var wer = knopf.getAttribute('data-name');
+    var text = art === 'team'
+      ? '<p><b>' + esc(wer) + '</b> wird mit allen Punkten entfernt. Alle im Team verschwinden aus der Rallye.</p>'
+      : '<p><b>' + esc(wer) + '</b> verschwindet aus der Rallye.</p>';
+    dialog('<h3>Wollen Sie wirklich ' + (art === 'team' ? 'dieses Team' : 'diesen Nutzer') + ' entfernen?</h3>' + text +
+      '<p style="font-size:.9vw;color:#4A5A5E">Ist das Handy noch offen, fragt es, ob die Person wieder mitmachen möchte.</p>' +
+      '<div class="knoepfe"><button class="zweit" id="d-ab">Abbrechen</button><button class="rot" id="d-ok">Ja, entfernen</button></div>');
+    el('d-ab').onclick = dialogZu;
+    el('d-ok').onclick = function () {
+      el('d-ok').disabled = true;
+      senden(art === 'team' ? { art: 'team', team: knopf.getAttribute('data-team') } : { art: 'person', ref: knopf.getAttribute('data-ref') }).then(function (j) {
+        if (j && j.ok) { dialogZu(); bearbeitenBis = Date.now() + 5 * 60 * 1000; zeichnen(j); return; }
+        if (j && (j.grund === 'pin' || j.grund === 'keine-pin')) { pinSchreiben(''); bearbeitenSetzen(false); pinFragen(fehlerText(j)); return; }
+        dialog('<h3>Nicht entfernt</h3><p>' + fehlerText(j) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>');
+        el('d-ab').onclick = dialogZu;
+      }).catch(function () {
+        dialog('<h3>Nicht entfernt</h3><p>' + fehlerText(null) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>');
+        el('d-ab').onclick = dialogZu;
+      });
+    };
+  }
+  if (demo) el('bearbeiten-knopf').hidden = true;
+  el('bearbeiten-knopf').onclick = function () {
+    if (bearbeiten) { bearbeitenSetzen(false); return; }
+    if (pinLesen()) {
+      senden({ art: 'pruefen' }).then(function (j) {
+        if (j && j.ok) bearbeitenSetzen(true);
+        else { if (!j || j.grund !== 'keine-pin') pinSchreiben(''); pinFragen(fehlerText(j)); }
+      }).catch(function () { pinFragen(fehlerText(null)); });
+    } else pinFragen('');
+  };
+  el('bearbeiten-fertig').onclick = function () { bearbeitenSetzen(false); };
+  // Nach dem Bearbeiten gleich den neuen Stand holen
+  document.addEventListener('click', function (e) {
+    var k = e.target.closest ? e.target.closest('[data-weg]') : null;
+    if (k && bearbeiten) frageEntfernen(k);
+  });
+  setInterval(function () { if (bearbeiten && Date.now() > bearbeitenBis && !el('dialog-hg').classList.contains('offen')) bearbeitenSetzen(false); }, 10000);
+
+  var holTimer = null;
   function holen() {
     if (demo) { zeichnen(demoDaten()); setTimeout(holen, 2000); return; }
     fetch(SERVER + '/api/duett/beamer?klasse=' + encodeURIComponent(klasse)).then(function (r) { return r.json(); }).then(function (b) {
-      if (b && b.ok) { zeichnen(b); el('fuss').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE') + ' · Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.'; }
+      // Während des Bearbeitens bleibt die Ansicht stehen (sonst verschwinden die ✕-Knöpfe beim Antippen unter dem Finger)
+      if (b && b.ok && !bearbeiten) { zeichnen(b); el('fuss').textContent = 'Stand ' + new Date().toLocaleTimeString('de-DE') + ' · Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.'; }
     }).catch(function () {
       el('fuss').textContent = 'Keine Verbindung zum Server – neuer Versuch gleich. (Die Handys arbeiten trotzdem weiter.)';
-    }).then(function () { setTimeout(holen, 1000 * (C.BEAMER_SEKUNDEN || 4)); });
+    }).then(function () { clearTimeout(holTimer); holTimer = setTimeout(holen, 1000 * (C.BEAMER_SEKUNDEN || 4)); });
   }
   holen();
 })();

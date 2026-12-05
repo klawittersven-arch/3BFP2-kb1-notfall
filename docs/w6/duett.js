@@ -130,9 +130,32 @@
     $netz.innerHTML = text;
   }
 
-  function anmeldenServer() {
+  function anmeldenServer(wieder) {
     var wunsch = sitzLesen('fallOhneNetz', null);
-    return senden({ aktion: 'anmelden', name: name, fall: wunsch || undefined });
+    return senden({ aktion: 'anmelden', name: name, fall: wunsch || undefined, wieder: wieder === true ? true : undefined });
+  }
+  // Die Lehrkraft hat diesen Eintrag am Beamer entfernt (z. B. alter Test): nicht still neu anmelden, sondern fragen
+  var entfernt = false;
+  function entferntZeigen() {
+    entfernt = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    zeigen('<div class="haltestelle">🧹</div><h2 class="mitte">Aus der Team-Rallye entfernt</h2>' +
+      '<p>Die Lehrkraft hat Ihren Eintrag am Beamer entfernt – zum Beispiel, weil es ein alter Test war.</p>' +
+      '<p>Möchten Sie wieder mitmachen?</p>' +
+      '<button class="knopf knopf-gross" id="wieder">Wieder anmelden</button>', 'entfernt');
+    el('wieder').onclick = function () {
+      anmeldenServer(true).then(function (j) {
+        if (!uebernehmen(j)) throw new Error('Antwort');
+        entfernt = false;
+        zeichnen(true);
+        planen();
+      }).catch(function () { netzAnzeige('📶 Gerade keine Verbindung – bitte noch einmal tippen.'); });
+    };
+  }
+  // Antwort auf eine (Neu-)Anmeldung: 410 = von der Lehrkraft entfernt
+  function nachAnmeldung(j) {
+    if (j && j.__status === 410) { entferntZeigen(); return false; }
+    return uebernehmen(j);
   }
 
   function verbinden() {
@@ -142,6 +165,7 @@
     (function los() {
       anmeldenServer().then(function (j) {
         if (j.__status === 400) { zeigeAnmeldung('Bitte prüfen Sie Ihren Namen (nur Buchstaben).'); return; }
+        if (j.__status === 410) { entferntZeigen(); return; }
         if (!uebernehmen(j)) throw new Error('Antwort');
         ohneNetz = false;
         sitzSchreiben('fallOhneNetz', null);
@@ -157,17 +181,17 @@
 
   function abfragen() {
     timer = null;
-    if (ohneNetz || !srv) return;
+    if (ohneNetz || !srv || entfernt) return;
     var kette = Promise.resolve();
     var liste = ausstehend.slice();
     liste.forEach(function (a) {
       kette = kette.then(function () { return senden(a).then(function (j) { if (j.ok || j.__status === 400) ausstehend.shift(); uebernehmen(j); }); });
     });
     kette.then(function () { return senden({ aktion: 'stand' }); }).then(function (j) {
-      if (j.__status === 404) return anmeldenServer().then(uebernehmen);   // neuer Tag / Raum gelöscht → neu anmelden
+      if (j.__status === 404) return anmeldenServer().then(nachAnmeldung);   // neuer Tag / Raum gelöscht → neu anmelden
       uebernehmen(j);
     }).then(function () {
-      zeichnen(false);
+      if (!entfernt) zeichnen(false);
     }).catch(function () {
       fehlversuche++;
       if (fehlversuche >= 2) netzAnzeige('📶 Die Verbindung ist schwach. Ihr Handy versucht es weiter – bitte diese Seite offen lassen.');
@@ -184,7 +208,7 @@
   }
 
   function planen() {
-    if (ohneNetz) return;
+    if (ohneNetz || entfernt) return;
     if (timer) clearTimeout(timer);
     timer = setTimeout(abfragen, schnellNoetig() ? SCHNELL : LANGSAM);
   }
@@ -192,12 +216,12 @@
   function aktion(d) {
     if (ohneNetz) { lokalAktion(d); zeichnen(true); return; }
     senden(d).then(function (j) {
-      if (j.__status === 404) { ausstehend.push(d); return anmeldenServer().then(uebernehmen); }
+      if (j.__status === 404) { ausstehend.push(d); return anmeldenServer().then(nachAnmeldung); }
       uebernehmen(j);
     }).catch(function () {
       ausstehend.push(d);
       netzAnzeige('📶 Gerade keine Verbindung – Ihre Eingabe wird gleich gesendet.');
-    }).then(function () { zeichnen(true); planen(); });
+    }).then(function () { if (entfernt) return; zeichnen(true); planen(); });
   }
 
   document.addEventListener('visibilitychange', function () {

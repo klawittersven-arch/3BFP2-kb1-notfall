@@ -427,6 +427,36 @@ pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer über
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
+console.log('\n== Beamer: alte Einträge entfernen');
+{
+  const ze = L.leererRaum(t);
+  const te = (i, aktion, x = {}) => L.ausfuehren(ze, { geraeteId: id(80 + i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) te(i, 'anmelden', { name: 'Weg ' + 'ABCD'[i] + '.' });
+  const fe = (i) => ze.personen[id(80 + i)].fall;
+  const a0 = [0, 1, 2, 3].find((i) => fe(i) === 'A'), b0 = [0, 1, 2, 3].find((i) => fe(i) === 'B');
+  te(a0, 'fertig'); te(b0, 'fertig');
+  const team = Object.values(ze.duette)[0];
+  let be = L.beamerAnsicht(ze, t);
+  const einzeln = be.personen.find((p) => p.status === 'arbeitet');
+  pruefe(be.personen.every((p) => /^p[0-9a-z]+$/.test(p.ref)) && !JSON.stringify(be).includes('geraet'), 'Beamer: jede Person hat eine Kurz-Kennung (keine Geräte-ID)');
+  pruefe(L.beamerEntfernen(ze, { art: 'person', ref: einzeln.ref }, false, t).grund === 'pin' && ze.personen[id(80 + [0, 1, 2, 3].find((i) => ze.personen[id(80 + i)].ref === einzeln.ref))],
+    'falsche PIN → nichts entfernt');
+  pruefe(L.beamerEntfernen(ze, { art: 'pruefen' }, true, t).ok, 'richtige PIN → Prüfen ok');
+  const idEinzeln = Object.values(ze.personen).find((p) => p.ref === einzeln.ref).id;
+  pruefe(L.beamerEntfernen(ze, { art: 'person', ref: einzeln.ref }, true, t).ok && !ze.personen[idEinzeln], 'Nutzer per Kennung entfernt');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'stand' }, t);
+  pruefe(v.grund === 'unbekannt', 'Handy des entfernten Nutzers ist unbekannt');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'anmelden', name: 'Weg X.' }, t);
+  pruefe(v.ok === false && v.grund === 'entfernt', 'meldet sich nicht still wieder an (grund „entfernt“)');
+  v = L.ausfuehren(ze, { geraeteId: idEinzeln, aktion: 'anmelden', name: 'Weg X.', wieder: true }, t);
+  pruefe(v.ok && ze.personen[idEinzeln], 'mit „Wieder anmelden“ ausdrücklich zurück');
+  pruefe(L.beamerEntfernen(ze, { art: 'team', team: team.id }, true, t).ok && !ze.duette[team.id] && !ze.personen[id(80 + a0)] && !ze.personen[id(80 + b0)],
+    'Team entfernt – mit allen Mitgliedern');
+  for (let k = 0; k < L.PIN_VERSUCHE; k++) L.beamerEntfernen(ze, { art: 'pruefen' }, false, t);
+  pruefe(L.beamerEntfernen(ze, { art: 'pruefen' }, true, t).grund === 'gesperrt' && L.beamerEntfernen(ze, { art: 'pruefen' }, true, t + L.PIN_SPERRE_MS + 1).ok,
+    `nach ${L.PIN_VERSUCHE} falschen PINs 10 Minuten gesperrt, danach wieder frei`);
+}
+
 // Papier-Wortgitter auf AB 2 (für die Schnellen): eigene Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');

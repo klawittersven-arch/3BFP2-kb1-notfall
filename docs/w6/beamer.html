@@ -55,7 +55,27 @@
   li.neu { animation: neu 2.5s ease-out; }
   @keyframes neu { 0% { background: #FFE08A; } 100% { background: var(--hell); } }
   .leer { color: #8A9A9E; font-style: italic; }
-  footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; }
+  footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; display: flex; gap: 1vw; align-items: center; }
+  footer #fuss { flex: 1; }
+  /* Alte Einträge entfernen (nur mit Lehrer-PIN) */
+  #bearbeiten-knopf { border: 1px solid #B8C9CE; background: #fff; color: #4A5A5E; border-radius: .5vw; padding: .2vw .7vw; font: inherit; font-size: .85vw; cursor: pointer; }
+  #bearbeiten-leiste { display: none; background: #FFF4D6; border-bottom: 2px solid var(--gold); padding: .45vw 1.4vw; font-size: 1vw; align-items: center; gap: 1vw; }
+  body.bearbeiten #bearbeiten-leiste { display: flex; }
+  #bearbeiten-leiste span { flex: 1; }
+  #bearbeiten-leiste button, .dialog button { border: 0; border-radius: .5vw; padding: .45vw 1.1vw; font: inherit; font-weight: 700; cursor: pointer; background: var(--petrol); color: #fff; }
+  .x { display: none; border: 0; background: #A61B1B; color: #fff; border-radius: 50%; width: 1.5vw; height: 1.5vw; font-size: .9vw; line-height: 1.5vw; padding: 0; margin-left: .4vw; cursor: pointer; flex: none; font-weight: 700; vertical-align: middle; }
+  body.bearbeiten .x { display: inline-block; }
+  .name .x { width: 1.2vw; height: 1.2vw; line-height: 1.2vw; font-size: .75vw; margin-left: .35vw; }
+  #dialog-hg { display: none; position: fixed; inset: 0; background: rgba(22,38,42,.55); align-items: center; justify-content: center; z-index: 10; }
+  #dialog-hg.offen { display: flex; }
+  .dialog { background: #fff; border-radius: 1vw; padding: 1.6vw 2vw; width: 34vw; box-shadow: 0 1vw 3vw rgba(0,0,0,.3); }
+  .dialog h3 { margin: 0 0 .7vw; font-size: 1.45vw; }
+  .dialog p { margin: 0 0 .8vw; font-size: 1.05vw; line-height: 1.4; }
+  .dialog input { width: 100%; font: inherit; font-size: 1.4vw; padding: .5vw .7vw; border: 2px solid var(--rand); border-radius: .5vw; margin-bottom: .8vw; letter-spacing: .2em; }
+  .dialog .knoepfe { display: flex; gap: .8vw; justify-content: flex-end; }
+  .dialog .zweit { background: #E3EAEC; color: #25434B; }
+  .dialog .rot { background: #A61B1B; }
+  .dialog .fehler { color: #A61B1B; font-weight: 700; }
   .wahl { margin: auto; text-align: center; font-size: 1.6vw; }
   .wahl a { display: inline-block; margin: 1vw; padding: 1.2vw 2.4vw; background: var(--petrol); color: #fff; border-radius: 1vw; text-decoration: none; font-weight: 700; }
 </style>
@@ -71,12 +91,14 @@
   </div>
   <div id="qr" title="QR-Code zur Handy-Seite"></div>
 </header>
+<div id="bearbeiten-leiste"><span>✏️ <b>Einträge entfernen:</b> Tippen Sie bei einem alten Eintrag auf ✕. Vorher kommt immer eine Rückfrage. Die Ansicht ist so lange angehalten.</span><button id="bearbeiten-fertig">Fertig</button></div>
 <main id="haupt">
   <section><h2>🧭 Unterwegs</h2><div id="unterwegs"></div></section>
   <section><h2>🏁 Etappenziel</h2><div class="info" id="ziel-info">Einlauf nach dem Ziel-Quiz</div><ol class="liste" id="ziel"></ol></section>
   <section><h2 id="gesamt-titel">🏆 Gesamtwertung (mit Bonus: Wortgitter)</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
 </main>
-<footer id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</footer>
+<footer><span id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</span><button id="bearbeiten-knopf" title="Alte Einträge entfernen (Lehrer-PIN)">🗑️ Einträge entfernen</button></footer>
+<div id="dialog-hg"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <script src="config.js"></script>
 <script src="inhalte.js"></script>
 <script src="../vendor/qrcode.min.js"></script>

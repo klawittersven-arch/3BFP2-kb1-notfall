@@ -149,6 +149,13 @@ export function idPruefen(id) {
 }
 
 // Datum in Deutschland (Raum = Klasse + Tag)
+// PIN-Vergleich ohne frühes Abbrechen (gleich lange Laufzeit bei richtigen und falschen Ziffern)
+function gleich(a, b) {
+  let u = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) u |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return u === 0 && a.length > 0;
+}
+
 export function tagBerlin(ms) {
   try {
     return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
@@ -193,11 +200,16 @@ function fallZuteilen(z, jetzt) {
 
 // wunsch: Fall, den das Handy schon ohne Netz bekommen hatte (nur für neue Personen).
 // ab2: neue Person kommt über AB 2 → kein Fall, sucht gleich ihr Team per Code.
-export function anmelden(z, id, name, jetzt, wunsch, ab2) {
+export function anmelden(z, id, name, jetzt, wunsch, ab2, wieder) {
   let p = z.personen[id];
+  // Von der Lehrkraft entfernt: nicht still wieder anmelden – nur, wenn die Person es am Handy ausdrücklich will
+  if (!p && z.entfernt && z.entfernt[id]) {
+    if (!wieder) return { ok: false, grund: 'entfernt' };
+    delete z.entfernt[id];
+  }
   if (!p) {
     if (Object.keys(z.personen).length >= MAX_PERSONEN) return { ok: false, grund: 'voll' };
-    p = { id, name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z, jetzt)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
+    p = { id, ref: neueRef(z), name, fall: ab2 ? '' : (wunsch === 'A' || wunsch === 'B' ? wunsch : fallZuteilen(z, jetzt)), status: 'arbeitet', angemeldet: jetzt, fertigAt: 0, gesehen: jetzt, duett: null, quiz: { antworten: {}, fertig: 0 }, sprint: 0 };
     z.personen[id] = p;
     if (ab2) ab2Markieren(z, id, jetzt);
   } else {
@@ -835,7 +847,7 @@ export function handyAnsicht(z, id, jetzt) {
 
 export function beamerAnsicht(z, jetzt) {
   const personen = Object.values(z.personen).map((p) => ({
-    name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett, ab2: !!p.ab2,
+    ref: p.ref || (p.ref = neueRef(z)), name: p.name, fall: p.fall, status: p.status, aktiv: aktiv(p, jetzt), duett: p.duett, ab2: !!p.ab2,
     wartetSeit: p.status === 'wartet' ? jetzt - p.fertigAt : 0
   }));
   const duette = Object.values(z.duette).map((d) => ({
@@ -849,6 +861,61 @@ export function beamerAnsicht(z, jetzt) {
     rangliste2: rangliste2(z).map((d) => d.id), gesamt2: gesamtListe2(z).map((d) => d.id), statistik: statistik(z, jetzt) };
 }
 
+/* ---------- Beamer: alte Einträge entfernen (nur mit Lehrer-PIN) ----------
+   Die PIN steht als Geheimnis W6_LEHRER_PIN in Cloudflare; der Worker vergleicht sie und gibt nur pinOk weiter.
+   Nach PIN_VERSUCHE falschen Versuchen ist das Entfernen in diesem Raum PIN_SPERRE_MS gesperrt. */
+export const PIN_VERSUCHE = 5;
+export const PIN_SPERRE_MS = 10 * 60 * 1000;
+
+// Kurze Zufallskennung je Person für den Beamer (statt der Geräte-ID)
+function neueRef(z) {
+  const vergeben = new Set(Object.values(z.personen).map((p) => p.ref));
+  let r;
+  do { r = 'p' + zufallZahl(36 ** 6).toString(36); } while (vergeben.has(r));
+  return r;
+}
+
+function personLoeschen(z, id, jetzt) {
+  const p = z.personen[id];
+  if (!p) return;
+  const d = p.duett ? z.duette[p.duett] : null;
+  if (d) {
+    d.mitglieder = d.mitglieder.filter((m) => m !== id);
+    if (d.nachzuegler === id) { d.nachzuegler = null; d.vorNachzuegler = null; }
+    if (!d.mitglieder.length) delete z.duette[d.id];
+    else d.trio = d.mitglieder.length > 2;
+  }
+  delete z.personen[id];
+  if (!z.entfernt) z.entfernt = {};
+  z.entfernt[id] = jetzt;   // das Handy meldet sich nicht still wieder an
+}
+
+// d = { art: 'pruefen' | 'person' | 'team', ref, team }
+export function beamerEntfernen(z, d, pinOk, jetzt) {
+  if (z.pinSperre && jetzt < z.pinSperre) return { ok: false, grund: 'gesperrt', minuten: Math.ceil((z.pinSperre - jetzt) / 60000) };
+  if (!pinOk) {
+    z.pinFehler = (z.pinFehler || 0) + 1;
+    if (z.pinFehler >= PIN_VERSUCHE) { z.pinSperre = jetzt + PIN_SPERRE_MS; z.pinFehler = 0; }
+    return { ok: false, grund: 'pin' };
+  }
+  z.pinFehler = 0;
+  if (d.art === 'pruefen') return { ok: true };
+  if (d.art === 'person') {
+    const p = Object.values(z.personen).find((x) => x.ref && x.ref === d.ref);
+    if (!p) return { ok: false, grund: 'nicht-gefunden' };
+    personLoeschen(z, p.id, jetzt);
+    return { ok: true };
+  }
+  if (d.art === 'team') {
+    const team = z.duette[String(d.team || '')];
+    if (!team) return { ok: false, grund: 'nicht-gefunden' };
+    for (const m of team.mitglieder.slice()) personLoeschen(z, m, jetzt);
+    delete z.duette[team.id];
+    return { ok: true };
+  }
+  return { ok: false, grund: 'ungueltig' };
+}
+
 /* ---------- Eine Anfrage vom Handy ausführen (Raum z wird verändert) ---------- */
 export function ausfuehren(z, d, jetzt) {
   const id = idPruefen(d.geraeteId);
@@ -859,7 +926,7 @@ export function ausfuehren(z, d, jetzt) {
   if (d.aktion === 'anmelden') {
     const name = namePruefen(d.name);
     if (!name) return { ok: false, grund: 'ungueltig' };
-    erg = anmelden(z, id, name, jetzt, d.fall, ab2);
+    erg = anmelden(z, id, name, jetzt, d.fall, ab2, d.wieder === true);
     if (erg.ok && ab2) ab2Markieren(z, id, jetzt);
   } else if (!p) {
     return { ok: false, grund: 'unbekannt' };
@@ -902,9 +969,22 @@ export function ausfuehren(z, d, jetzt) {
  *   POST /api/duett          { klasse, geraeteId, aktion, … }   → Handy-Ansicht
  *   GET  /api/duett/beamer?klasse=k2                         → Beamer-Ansicht (ohne Kennwort, nur lesen)
  * holeRaum(schluessel) liefert ein Objekt mit aktion(d) und beamer() (Durable Object bzw. Test-Speicher). */
-export async function duettWeg(request, url, holeRaum, json) {
+// lehrerPin: Geheimnis W6_LEHRER_PIN aus Cloudflare (leer = Entfernen am Beamer nicht eingerichtet)
+export async function duettWeg(request, url, holeRaum, json, lehrerPin) {
   const weg = url.pathname.replace(/\/+$/, '');
   const jetzt = Date.now();
+  if (weg === '/api/duett/beamer/entfernen' && request.method === 'POST') {
+    let d = null;
+    try {
+      const text = await request.text();
+      if (text.length <= 500) d = JSON.parse(text);
+    } catch (e) { d = null; }
+    if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
+    if (!lehrerPin) return json({ ok: false, grund: 'keine-pin' }, 403);
+    const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).entfernen(
+      { art: d.art, ref: String(d.ref || ''), team: String(d.team || '') }, gleich(String(d.pin || ''), String(lehrerPin)));
+    return json(erg, erg.ok ? 200 : (erg.grund === 'pin' || erg.grund === 'gesperrt' ? 403 : 400));
+  }
   if (weg === '/api/duett/beamer' && request.method === 'GET') {
     const klasse = url.searchParams.get('klasse') || '';
     if (!KLASSEN.includes(klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
@@ -918,7 +998,7 @@ export async function duettWeg(request, url, holeRaum, json) {
     } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
     const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).aktion(d);
-    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : 400));
+    return json(erg, erg.ok ? 200 : (erg.grund === 'unbekannt' ? 404 : (erg.grund === 'entfernt' ? 410 : 400)));
   }
   return json({ ok: false, grund: 'nicht-gefunden' }, 404);
 }
