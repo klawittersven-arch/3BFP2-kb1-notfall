@@ -165,9 +165,10 @@ try {
 
   console.log('\n== Ziel-Quiz, Teil 1: A1 und B1 am Handy');
   const loes = await d1[0].s.evaluate(() => ({ b: W6.a1.map((r) => r.dms), a: W6.a1.concat(W6.b1.kern, W6.b1.weber).map((r) => (r.alarm ? 'a' : 'n')) }));
-  async function a1b1(h, falsche) {
+  async function a1b1(h, falsche, ohneStrich = false) {
     for (let i = 0; i < loes.b.length; i++) {
       const b = i < falsche ? (loes.b[i] === 'D' ? 'M' : 'D') : loes.b[i];
+      if (ohneStrich && b === '–') continue;   // nur „normal“ antippen – zählt automatisch als „–“
       await h.s.click(`.abtn[data-b="${i}"][data-w="${b}"]`);
     }
     for (let k = 0; k < loes.a.length; k++) await h.s.click(`.abtn[data-a="${k}"][data-w="${loes.a[k]}"]`);
@@ -184,7 +185,11 @@ try {
   await d1[0].s.click('#apruefen');
   await d1[0].s.waitForFunction(() => /A1 und B1 sind bei Ihnen richtig/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
   pruefe(/Warten auf/.test(await d1[0].s.textContent('main')), 'A fehlerfrei → wartet auf B');
-  await a1b1(d1[1], 0);
+  await a1b1(d1[1], 0, true);
+  const strichZeilen = loes.b.map((b, i) => (b === '–' ? i : -1)).filter((i) => i >= 0);
+  const auto = await d1[1].s.evaluate((z) => z.every((i) => document.querySelector(`.abtn[data-b="${i}"][data-w="–"]`).classList.contains('auto')), strichZeilen);
+  pruefe(strichZeilen.length === 2 && auto && !(await d1[1].s.isDisabled('#apruefen')),
+    'B tippt bei „–“-Zeilen nur „normal“ an → „–“ zählt automatisch (gestrichelt markiert), Prüfen frei');
   await d1[1].s.click('#apruefen');
   for (const h of d1) await h.s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Handeln-Check'), null, { timeout: 6000 });
   pruefe(true, 'beide fehlerfrei → Teil 2: Handeln-Check');

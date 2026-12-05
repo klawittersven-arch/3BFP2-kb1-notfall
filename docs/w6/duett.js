@@ -735,7 +735,8 @@
   function aufgStand(d) { return sitzLesen('aufg-' + d.id, { b: {}, a: {} }); }
   function aufgText(st) {
     var t = '', i;
-    for (i = 0; i < T.a1.length; i++) t += st.b[i] ? A1CODE[st.b[i]] : '?';
+    // A1 ohne Buchstabe, aber „normal“ angetippt → zählt als „–“ (kein DMS); bei „Alarm“ braucht es einen Buchstaben
+    for (i = 0; i < T.a1.length; i++) t += st.b[i] ? A1CODE[st.b[i]] : (st.a[i] === 'n' ? A1CODE['–'] : '?');
     for (i = 0; i < T.a1.length + T.b1.kern.length + T.b1.weber.length; i++) t += st.a[i] || '?';
     return t;
   }
@@ -746,6 +747,13 @@
     var warten = Math.ceil((aufgUi.sperreBis - Date.now()) / 1000);
     b.disabled = offen > 0 || warten > 0;
     b.textContent = offen ? 'Prüfen (noch ' + offen + ' offen)' : (warten > 0 ? 'Prüfen (in ' + warten + ' s)' : 'Prüfen');
+  }
+  // „–“ gestrichelt markieren, wenn es automatisch zählt (kein Buchstabe gewählt, aber „normal“)
+  function aufgAutoMarken(st) {
+    for (var i = 0; i < T.a1.length; i++) {
+      var x = $inhalt.querySelector('.abtn[data-b="' + i + '"][data-w="–"]');
+      if (x) x.classList.toggle('auto', !st.b[i] && st.a[i] === 'n');
+    }
   }
   function aufgabenZeigen(d) {
     var pr = d.pruef || null;
@@ -782,13 +790,14 @@
       '<h2>Etappe 2: Ziel-Quiz – A1 und B1</h2>' +
       '<p>Tragen Sie <b>A1 und B1 für beide Fälle</b> ein – jede Person auf dem eigenen Handy. Den eigenen Fall haben Sie auf dem AB gelöst, den anderen hat Ihr Team-Partner erklärt.</p>' +
       '<p class="klein">Das Handy sagt nur, <b>wie viele</b> Angaben falsch sind. Weiter geht es, wenn bei Ihnen <b>beiden</b> alles richtig ist.</p>' +
-      '<h3>A1 · Mia: Was ist betroffen? Normal oder Alarm?</h3><p class="klein">D, M, S, Sch (Schmerz, Druck) oder – (kein DMS)</p>' + a1 +
+      '<h3>A1 · Mia: Was ist betroffen? Normal oder Alarm?</h3><p class="klein">D, M, S, Sch (Schmerz, Druck) oder – (kein DMS). Tippen Sie nur „normal“ an, zählt das automatisch als –.</p>' + a1 +
       '<h3>B1 · Frau Kern</h3>' + b1(T.b1.kern, n1) +
       '<h3>B1 · Herr Weber</h3>' + b1(T.b1.weber, n1 + T.b1.kern.length) +
       '<button class="knopf knopf-gross" id="apruefen">Prüfen</button><div id="arueck">' + rueck + '</div>' +
       (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.pruefFertig ? '✔ alles richtig' : 'trägt noch ein'); }).join(' · ') + '</p>' : ''),
       'aufg-' + d.id);
     aufgKnopf(d);
+    aufgAutoMarken(st);
     Array.prototype.forEach.call($inhalt.querySelectorAll('.abtn'), function (b) {
       b.onclick = function () {
         var s2 = aufgStand(d);
@@ -796,6 +805,7 @@
         if (b.hasAttribute('data-b')) s2.b[b.getAttribute('data-b')] = w; else s2.a[b.getAttribute('data-a')] = w;
         sitzSchreiben('aufg-' + d.id, s2);
         Array.prototype.forEach.call(b.parentNode.querySelectorAll('.abtn'), function (x) { x.classList.toggle('an', x === b); });
+        aufgAutoMarken(s2);
         aufgKnopf(d);
       };
     });
