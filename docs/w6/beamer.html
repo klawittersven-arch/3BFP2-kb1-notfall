@@ -57,7 +57,7 @@
   .leer { color: #8A9A9E; font-style: italic; }
   footer { font-size: .85vw; color: #6A7A7E; padding: 0 1.4vw .5vw; display: flex; gap: 1vw; align-items: center; }
   footer #fuss { flex: 1; }
-  /* Alte Einträge entfernen (nur mit Lehrer-PIN) */
+  /* Alte Einträge entfernen (mit Rückfrage) */
   #bearbeiten-knopf { border: 1px solid #B8C9CE; background: #fff; color: #4A5A5E; border-radius: .5vw; padding: .2vw .7vw; font: inherit; font-size: .85vw; cursor: pointer; }
   #bearbeiten-leiste { display: none; background: #FFF4D6; border-bottom: 2px solid var(--gold); padding: .45vw 1.4vw; font-size: 1vw; align-items: center; gap: 1vw; }
   body.bearbeiten #bearbeiten-leiste { display: flex; }
@@ -97,7 +97,7 @@
   <section><h2>🏁 Etappenziel</h2><div class="info" id="ziel-info">Einlauf nach dem Ziel-Quiz</div><ol class="liste" id="ziel"></ol></section>
   <section><h2 id="gesamt-titel">🏆 Gesamtwertung (mit Bonus: Wortgitter)</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
 </main>
-<footer><span id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</span><button id="bearbeiten-knopf" title="Alte Einträge entfernen (Lehrer-PIN)">🗑️ Einträge entfernen</button></footer>
+<footer><span id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</span><button id="bearbeiten-knopf" title="Alte Einträge entfernen">🗑️ Einträge entfernen</button></footer>
 <div id="dialog-hg"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <script src="config.js"></script>
 <script src="inhalte.js"></script>

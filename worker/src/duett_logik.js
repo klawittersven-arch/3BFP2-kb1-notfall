@@ -149,13 +149,6 @@ export function idPruefen(id) {
 }
 
 // Datum in Deutschland (Raum = Klasse + Tag)
-// PIN-Vergleich ohne frühes Abbrechen (gleich lange Laufzeit bei richtigen und falschen Ziffern)
-function gleich(a, b) {
-  let u = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) u |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return u === 0 && a.length > 0;
-}
-
 export function tagBerlin(ms) {
   try {
     return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
@@ -861,12 +854,8 @@ export function beamerAnsicht(z, jetzt) {
     rangliste2: rangliste2(z).map((d) => d.id), gesamt2: gesamtListe2(z).map((d) => d.id), statistik: statistik(z, jetzt) };
 }
 
-/* ---------- Beamer: alte Einträge entfernen (nur mit Lehrer-PIN) ----------
-   Die PIN steht als Geheimnis W6_LEHRER_PIN in Cloudflare; der Worker vergleicht sie und gibt nur pinOk weiter.
-   Nach PIN_VERSUCHE falschen Versuchen ist das Entfernen in diesem Raum PIN_SPERRE_MS gesperrt. */
-export const PIN_VERSUCHE = 5;
-export const PIN_SPERRE_MS = 10 * 60 * 1000;
-
+/* ---------- Beamer: alte Einträge entfernen ----------
+   Ohne PIN (die Lehrkraft vertraut der Klasse; den Beamer-Link bekommen die SuS nicht). Vorher fragt der Beamer nach. */
 // Kurze Zufallskennung je Person für den Beamer (statt der Geräte-ID)
 function neueRef(z) {
   const vergeben = new Set(Object.values(z.personen).map((p) => p.ref));
@@ -890,16 +879,8 @@ function personLoeschen(z, id, jetzt) {
   z.entfernt[id] = jetzt;   // das Handy meldet sich nicht still wieder an
 }
 
-// d = { art: 'pruefen' | 'person' | 'team', ref, team }
-export function beamerEntfernen(z, d, pinOk, jetzt) {
-  if (z.pinSperre && jetzt < z.pinSperre) return { ok: false, grund: 'gesperrt', minuten: Math.ceil((z.pinSperre - jetzt) / 60000) };
-  if (!pinOk) {
-    z.pinFehler = (z.pinFehler || 0) + 1;
-    if (z.pinFehler >= PIN_VERSUCHE) { z.pinSperre = jetzt + PIN_SPERRE_MS; z.pinFehler = 0; }
-    return { ok: false, grund: 'pin' };
-  }
-  z.pinFehler = 0;
-  if (d.art === 'pruefen') return { ok: true };
+// d = { art: 'person' | 'team', ref, team }
+export function beamerEntfernen(z, d, jetzt) {
   if (d.art === 'person') {
     const p = Object.values(z.personen).find((x) => x.ref && x.ref === d.ref);
     if (!p) return { ok: false, grund: 'nicht-gefunden' };
@@ -969,8 +950,7 @@ export function ausfuehren(z, d, jetzt) {
  *   POST /api/duett          { klasse, geraeteId, aktion, … }   → Handy-Ansicht
  *   GET  /api/duett/beamer?klasse=k2                         → Beamer-Ansicht (ohne Kennwort, nur lesen)
  * holeRaum(schluessel) liefert ein Objekt mit aktion(d) und beamer() (Durable Object bzw. Test-Speicher). */
-// lehrerPin: Geheimnis W6_LEHRER_PIN aus Cloudflare (leer = Entfernen am Beamer nicht eingerichtet)
-export async function duettWeg(request, url, holeRaum, json, lehrerPin) {
+export async function duettWeg(request, url, holeRaum, json) {
   const weg = url.pathname.replace(/\/+$/, '');
   const jetzt = Date.now();
   if (weg === '/api/duett/beamer/entfernen' && request.method === 'POST') {
@@ -980,10 +960,8 @@ export async function duettWeg(request, url, holeRaum, json, lehrerPin) {
       if (text.length <= 500) d = JSON.parse(text);
     } catch (e) { d = null; }
     if (!d || typeof d !== 'object' || !KLASSEN.includes(d.klasse)) return json({ ok: false, grund: 'ungueltig' }, 400);
-    if (!lehrerPin) return json({ ok: false, grund: 'keine-pin' }, 403);
-    const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).entfernen(
-      { art: d.art, ref: String(d.ref || ''), team: String(d.team || '') }, gleich(String(d.pin || ''), String(lehrerPin)));
-    return json(erg, erg.ok ? 200 : (erg.grund === 'pin' || erg.grund === 'gesperrt' ? 403 : 400));
+    const erg = await holeRaum(d.klasse + '-' + tagBerlin(jetzt)).entfernen({ art: d.art, ref: String(d.ref || ''), team: String(d.team || '') });
+    return json(erg, erg.ok ? 200 : 400);
   }
   if (weg === '/api/duett/beamer' && request.method === 'GET') {
     const klasse = url.searchParams.get('klasse') || '';

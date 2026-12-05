@@ -22,7 +22,6 @@ const pruefe = (b, t, x) => { zahl++; if (b) console.log('  ✓ ' + t); else { f
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- Test-Server ---------- */
-const TEST_PIN = '4711';   // im echten Worker: Geheimnis W6_LEHRER_PIN
 const raeume = new Map();
 const raum = (k) => {
   if (!raeume.has(k)) raeume.set(k, L.leererRaum(Date.now()));
@@ -30,7 +29,7 @@ const raum = (k) => {
   return {
     aktion: async (d) => L.ausfuehren(z, d, Date.now()),
     beamer: async () => { L.paaren(z, Date.now()); return L.beamerAnsicht(z, Date.now()); },
-    entfernen: async (d, pinOk) => { const erg = L.beamerEntfernen(z, d, pinOk, Date.now()); return erg.ok ? { ...L.beamerAnsicht(z, Date.now()), ok: true } : erg; }
+    entfernen: async (d) => { const erg = L.beamerEntfernen(z, d, Date.now()); return erg.ok ? { ...L.beamerAnsicht(z, Date.now()), ok: true } : erg; }
   };
 };
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
@@ -39,7 +38,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/duett')) {
     const anfrage = { method: req.method, text: () => new Promise((ok) => { let s = ''; req.on('data', (c) => { s += c; }); req.on('end', () => ok(s)); }) };
     const json = (d, status = 200) => ({ d, status });
-    const r = await L.duettWeg(anfrage, url, raum, json, TEST_PIN);
+    const r = await L.duettWeg(anfrage, url, raum, json);
     res.writeHead(r.status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     res.end(JSON.stringify(r.d));
     return;
@@ -513,7 +512,7 @@ try {
   await beamer2.screenshot({ path: path.join(ERG, 'w6_beamer_3.png') });
   pruefe(!/🔵|⚡/.test(await beamer.textContent('#gesamt tr:first-child')), 'Beamer AB 1 bleibt bei Etappenziel + Wortgitter');
 
-  console.log('\n== Beamer: alte Einträge entfernen (Lehrer-PIN, Rückfrage)');
+  console.log('\n== Beamer: alte Einträge entfernen (Rückfrage, ohne PIN)');
   const altCtx = await browser.newContext(MOBIL);
   const alt = await altCtx.newPage();
   await alt.goto(BASIS + 'duett.html');
@@ -522,13 +521,8 @@ try {
   await beamer.waitForFunction(() => /Handy T\./.test(document.getElementById('unterwegs').textContent), null, { timeout: 8000 });
   pruefe(!(await beamer.isVisible('#unterwegs .x')), 'ohne Bearbeiten-Modus keine ✕-Knöpfe');
   await beamer.click('#bearbeiten-knopf');
-  await beamer.waitForSelector('#pin');
-  await beamer.fill('#pin', '1234'); await beamer.click('#d-ok');
-  await beamer.waitForFunction(() => /PIN stimmt nicht/.test(document.getElementById('dialog').textContent), null, { timeout: 5000 });
-  pruefe(!(await beamer.evaluate(() => document.body.classList.contains('bearbeiten'))), 'falsche PIN → „Die PIN stimmt nicht“, kein Bearbeiten');
-  await beamer.fill('#pin', TEST_PIN); await beamer.click('#d-ok');
   await beamer.waitForFunction(() => document.body.classList.contains('bearbeiten'), null, { timeout: 5000 });
-  pruefe(await beamer.isVisible('#unterwegs .x'), 'richtige PIN → Bearbeiten-Modus mit ✕ bei jedem Eintrag');
+  pruefe(await beamer.isVisible('#unterwegs .x') && !(await beamer.$('#pin')), '„Einträge entfernen“ → gleich ✕ bei jedem Eintrag (ohne PIN)');
   const xHandy = '#unterwegs .name:has-text("Handy T.") .x';
   await beamer.click(xHandy);
   await beamer.waitForSelector('#dialog-hg.offen');

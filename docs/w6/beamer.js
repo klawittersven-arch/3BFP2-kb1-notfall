@@ -195,14 +195,10 @@
         ab2Venn: duette.filter(function (d) { return d.phase === 'venn'; }).length, ab2Ziel: einlauf.length } };
   }
 
-  /* ---------- Alte Einträge entfernen (Lehrkraft, mit PIN) ----------
-     Die PIN ist das Geheimnis W6_LEHRER_PIN in Cloudflare. Sie wird nur in diesem Browser gespeichert
-     (localStorage), damit die Lehrkraft sie nicht jedes Mal eintippen muss. Vor jedem Entfernen kommt eine Rückfrage. */
+  /* ---------- Alte Einträge entfernen (ohne PIN) ----------
+     „Einträge entfernen“ → bei jedem Eintrag ein ✕ → vor dem Entfernen immer eine Rückfrage. */
   var letzte = null;
   var bearbeiten = false, bearbeitenBis = 0;
-  var PIN_KEY = 'w6-lehrer-pin';
-  function pinLesen() { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }
-  function pinSchreiben(v) { try { if (v) localStorage.setItem(PIN_KEY, v); else localStorage.removeItem(PIN_KEY); } catch (e) { /* egal */ } }
   function bearbeitenSetzen(an) {
     bearbeiten = an;
     bearbeitenBis = an ? Date.now() + 5 * 60 * 1000 : 0;   // nach 5 Minuten schließt sich der Modus von selbst
@@ -214,37 +210,11 @@
   function dialogZu() { el('dialog-hg').classList.remove('offen'); el('dialog').innerHTML = ''; }
   function senden(daten) {
     daten.klasse = klasse;
-    daten.pin = pinLesen();
     return fetch(SERVER + '/api/duett/beamer/entfernen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) })
       .then(function (r) { return r.json(); });
   }
-  function fehlerText(j) {
-    if (!j) return 'Keine Verbindung zum Server.';
-    if (j.grund === 'keine-pin') return 'Auf dem Server ist noch keine Lehrer-PIN eingerichtet. Einrichten in Cloudflare: Workers & Pages → kb1-notfall → Einstellungen → Variablen und Geheimnisse → Hinzufügen (Typ „Geheimnis“, Name <b>W6_LEHRER_PIN</b>, Wert = Ihre PIN).';
-    if (j.grund === 'pin') return 'Die PIN stimmt nicht.';
-    if (j.grund === 'gesperrt') return 'Zu viele falsche PINs – bitte in ' + (j.minuten || 10) + ' Minuten noch einmal versuchen.';
-    if (j.grund === 'nicht-gefunden') return 'Den Eintrag gibt es nicht mehr.';
-    return 'Das hat nicht geklappt.';
-  }
-  function pinFragen(meldung) {
-    dialog('<h3>🔒 Lehrer-PIN</h3>' + (meldung ? '<p class="fehler">' + meldung + '</p>' : '<p>Zum Entfernen alter Einträge geben Sie bitte die Lehrer-PIN ein.</p>') +
-      '<input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="Lehrer-PIN">' +
-      '<div class="knoepfe"><button class="zweit" id="d-ab">Abbrechen</button><button id="d-ok">Weiter</button></div>');
-    var feld = el('pin');
-    feld.focus();
-    var weiter = function () {
-      var v = feld.value.trim();
-      if (!v) return;
-      pinSchreiben(v);
-      senden({ art: 'pruefen' }).then(function (j) {
-        if (j && j.ok) { dialogZu(); bearbeitenSetzen(true); return; }
-        if (!j || j.grund !== 'keine-pin') pinSchreiben('');
-        if (j && j.grund === 'keine-pin') { dialog('<h3>Lehrer-PIN fehlt</h3><p>' + fehlerText(j) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>'); el('d-ab').onclick = dialogZu; return; }
-        pinFragen(fehlerText(j));
-      }).catch(function () { pinFragen(fehlerText(null)); });
-    };
-    el('d-ok').onclick = weiter;
-    feld.onkeydown = function (e) { if (e.key === 'Enter') weiter(); if (e.key === 'Escape') dialogZu(); };
+  function hinweis(titel, text) {
+    dialog('<h3>' + titel + '</h3><p>' + text + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>');
     el('d-ab').onclick = dialogZu;
   }
   function frageEntfernen(knopf) {
@@ -261,31 +231,18 @@
       el('d-ok').disabled = true;
       senden(art === 'team' ? { art: 'team', team: knopf.getAttribute('data-team') } : { art: 'person', ref: knopf.getAttribute('data-ref') }).then(function (j) {
         if (j && j.ok) { dialogZu(); bearbeitenBis = Date.now() + 5 * 60 * 1000; zeichnen(j); return; }
-        if (j && (j.grund === 'pin' || j.grund === 'keine-pin')) { pinSchreiben(''); bearbeitenSetzen(false); pinFragen(fehlerText(j)); return; }
-        dialog('<h3>Nicht entfernt</h3><p>' + fehlerText(j) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>');
-        el('d-ab').onclick = dialogZu;
-      }).catch(function () {
-        dialog('<h3>Nicht entfernt</h3><p>' + fehlerText(null) + '</p><div class="knoepfe"><button id="d-ab">OK</button></div>');
-        el('d-ab').onclick = dialogZu;
-      });
+        hinweis('Nicht entfernt', j && j.grund === 'nicht-gefunden' ? 'Den Eintrag gibt es nicht mehr.' : 'Das hat nicht geklappt.');
+      }).catch(function () { hinweis('Nicht entfernt', 'Keine Verbindung zum Server.'); });
     };
   }
   if (demo) el('bearbeiten-knopf').hidden = true;
-  el('bearbeiten-knopf').onclick = function () {
-    if (bearbeiten) { bearbeitenSetzen(false); return; }
-    if (pinLesen()) {
-      senden({ art: 'pruefen' }).then(function (j) {
-        if (j && j.ok) bearbeitenSetzen(true);
-        else { if (!j || j.grund !== 'keine-pin') pinSchreiben(''); pinFragen(fehlerText(j)); }
-      }).catch(function () { pinFragen(fehlerText(null)); });
-    } else pinFragen('');
-  };
+  el('bearbeiten-knopf').onclick = function () { bearbeitenSetzen(!bearbeiten); };
   el('bearbeiten-fertig').onclick = function () { bearbeitenSetzen(false); };
-  // Nach dem Bearbeiten gleich den neuen Stand holen
   document.addEventListener('click', function (e) {
     var k = e.target.closest ? e.target.closest('[data-weg]') : null;
     if (k && bearbeiten) frageEntfernen(k);
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el('dialog-hg').classList.contains('offen')) dialogZu(); });
   setInterval(function () { if (bearbeiten && Date.now() > bearbeitenBis && !el('dialog-hg').classList.contains('offen')) bearbeitenSetzen(false); }, 10000);
 
   var holTimer = null;

@@ -51,11 +51,11 @@ export class Duett extends DurableObject {
     return L.beamerAnsicht(z, jetzt);
   }
 
-  // Beamer: alten Eintrag entfernen (die PIN prüft der Worker, hier kommt nur pinOk an)
-  async entfernen(d, pinOk) {
+  // Beamer: alten Eintrag entfernen (der Beamer fragt vorher nach)
+  async entfernen(d) {
     const z = await this.laden();
     const jetzt = Date.now();
-    const erg = L.beamerEntfernen(z, d, pinOk, jetzt);
+    const erg = L.beamerEntfernen(z, d, jetzt);
     await this.ctx.storage.put('z', z);
     this.gespeichert = jetzt;
     if (!erg.ok) return erg;
