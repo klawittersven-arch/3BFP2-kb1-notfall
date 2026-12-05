@@ -209,5 +209,18 @@ pruefe(!('codes' in bd) && !JSON.stringify(b).includes('"codes"'), 'Beamer über
 pruefe(!JSON.stringify(b).includes('geraet0'), 'Beamer zeigt keine Geräte-IDs');
 pruefe(L.tagBerlin(Date.UTC(2027, 0, 10, 23, 30)) === '2027-01-11', 'Tag nach deutscher Zeit (23:30 UTC = 00:30 MEZ)');
 
+// Papier-Wortgitter fürs AB (Notlösung ohne Handy): gleiche Wörter, jedes genau einmal, mehr als die Hälfte ungewohnt
+{
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const { papierGitter, vorkommen } = req('../werkzeuge/w6_wortgitter_papier.js');
+  const g = papierGitter();
+  pruefe(g.woerter.join() === L.WOERTER.join(), 'Papier-Wortgitter: gleiche Wörter wie im Worker');
+  pruefe(g.woerter.every((w) => vorkommen(g.feld, g.n, w) === 1), 'Papier-Wortgitter: jedes Wort genau einmal');
+  const ungewohnt = g.woerter.filter((w) => [3, 4, 5, 6, 7].includes(g.richtung[w])).length;
+  pruefe(ungewohnt > g.woerter.length / 2 && g.woerter.filter((w) => g.richtung[w] === 0).length <= 2, 'Papier-Wortgitter: mehr als die Hälfte rückwärts/nach oben, höchstens 2 →', ungewohnt);
+  pruefe(JSON.stringify(papierGitter().feld) === JSON.stringify(g.feld), 'Papier-Wortgitter: immer gleich (AFG = LSG)');
+}
+
 console.log(`\n${zahl - fehler} von ${zahl} Prüfungen bestanden.`);
 process.exit(fehler ? 1 : 0);
