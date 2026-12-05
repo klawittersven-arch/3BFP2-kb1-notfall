@@ -126,7 +126,10 @@ var W6 = {
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
-    anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Duett findet, sehen Sie nicht; Sie sehen nur, wie viele Wörter es schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an. Die Wörter stehen in alle Richtungen: waagerecht, senkrecht, schräg – auch rückwärts.',
+    anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Duett findet, sehen Sie nicht; Sie sehen nur, wie viele Wörter es schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an.',
+    // Die 8 Richtungen. duett.js baut das Gitter so, dass höchstens 2 Wörter → stehen und mehr als die Hälfte ← ↑ ↖ ↗ ↙
+    richtungen: '**Achtung: Die Wörter stehen in 8 Richtungen.** Nur wenige stehen ganz normal von links nach rechts (→). **Mehr als die Hälfte steht rückwärts** (von rechts nach links ←) **oder von unten nach oben** (↑) – oder schräg in alle vier Richtungen (↗ ↘ ↙ ↖).',
+    rueckwaertsBeispiel: 'Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.',
     punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt Punkte (1 Punkt je Buchstabe), sobald jede Person im Duett es gefunden hat. Ihr Duett ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Duett in weniger als 15 Minuten fertig, gibt es Extrapunkte – je schneller, desto mehr (bis zu 150).'
   },
 

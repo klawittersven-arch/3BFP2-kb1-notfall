@@ -125,6 +125,18 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 .gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
 .gitter button.wackeln { animation: wackeln .3s; background: var(--rot-hell); }
 @keyframes wackeln { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+/* Richtungs-Kompass: ungewohnte Richtungen (rückwärts, von unten nach oben) farbig */
+.richtungen { display: flex; gap: 12px; align-items: center; background: var(--bernstein-hell); border: 2px solid #E8B860; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.richtungen p { margin: 0 0 6px; font-size: 16px; }
+.richtungen p:last-child { margin-bottom: 0; }
+.richtungen.kurz { padding: 6px 10px; margin: 4px 0 8px; }
+.richtungen.kurz p { font-size: 14px; }
+.kompass { display: grid; grid-template-columns: repeat(3, 26px); grid-auto-rows: 26px; gap: 2px; flex: none; }
+.richtungen.kurz .kompass { grid-template-columns: repeat(3, 18px); grid-auto-rows: 18px; }
+.kompass span { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; background: #fff; border-radius: 5px; color: var(--text); }
+.richtungen.kurz .kompass span { font-size: 13px; border-radius: 3px; }
+.kompass span.rueck { background: var(--fallB); color: #fff; }
+.kompass span.mitte { background: none; color: #8A8A8A; }
 .wortliste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .wortliste span { padding: 4px 8px; border-radius: 8px; background: var(--hellblau); border: 1px solid var(--rand); font-size: 14px; font-weight: 700; letter-spacing: .5px; }
 .wortliste span.weg { text-decoration: line-through; opacity: .55; background: var(--gruen-hell); }

@@ -649,6 +649,11 @@
         return false;
       });
       if (!ok) continue;
+      // Wie in der Anleitung versprochen: mehr als die Hälfte der Wörter steht rückwärts oder von unten nach oben
+      // (← ↑ ↖ ↗ haben einen negativen Schritt, ↙ den Schritt n − 1)
+      var ungewohnt = 0;
+      for (var wort in lagen) { var schritt = lagen[wort][1] - lagen[wort][0]; if (schritt < 0 || schritt === n - 1) ungewohnt++; }
+      if (ungewohnt <= woerter.length / 2) continue;
       // Lücken füllen; jedes Wort darf nur genau einmal im Gitter stehen
       for (var versuch = 0; versuch < 25; versuch++) {
         var voll = feld.map(function (zeile) {
@@ -671,6 +676,17 @@
     (d.gitter.meine || []).forEach(function (w) { m[w] = true; });
     for (var w in gitterUi.lokalGefunden) m[w] = true;
     return m;
+  }
+  // Die 8 Richtungen als Kompass. lang = mit Erklärung und Beispiel (Startseite), sonst kurze Erinnerung unter dem Gitter
+  function richtungsKasten(lang) {
+    var W = T.wortgitter;
+    var kompass = '<div class="kompass" aria-hidden="true">' +
+      ['↖', '↑', '↗', '←', '•', '→', '↙', '↓', '↘'].map(function (p) {
+        var rueck = '↖↑←↙'.indexOf(p) >= 0 || p === '↗';
+        return '<span class="' + (p === '•' ? 'mitte' : (rueck ? 'rueck' : '')) + '">' + p + '</span>';
+      }).join('') + '</div>';
+    if (lang) return '<div class="richtungen">' + kompass + '<div><p>' + fmt(W.richtungen) + '</p><p class="klein">' + fmt(W.rueckwaertsBeispiel) + '</p></div></div>';
+    return '<div class="richtungen kurz">' + kompass + '<p><b>Denken Sie an rückwärts!</b> Viele Wörter stehen von rechts nach links (←) oder von unten nach oben (↑) – auch schräg.</p></div>';
   }
   function gitterStandText(d, nurAndere) {
     var n = T.wortgitter.woerter.length;
@@ -701,7 +717,7 @@
       var mehrere = (d.gitter.stand || []).length > 1;
       var html;
       if (zustand === 'start') {
-        html = '<p>' + fmt(W.anleitung) + '</p><div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
+        html = '<p>' + fmt(W.anleitung) + '</p>' + richtungsKasten(true) + '<div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
           '<button class="knopf knopf-gross" id="start">Start</button>' +
           '<p class="klein">Wenn eine Person auf Start tippt, beginnt das Spiel auf allen Handys Ihres Duetts.</p>';
       } else if (zustand === 'warten') {
@@ -735,8 +751,9 @@
         duettKopf(d) +
         '<div class="punkte-zeile"><span id="ganz"></span><span id="gpartner"></span></div>' +
         '<div class="gitter" id="gitter" style="grid-template-columns:repeat(' + g.n + ',1fr)">' + zellenHtml + '</div>' +
+        richtungsKasten(false) +
         '<div class="wortliste" id="gliste"></div>' +
-        '<p class="klein">Ersten und letzten Buchstaben antippen – Wörter stehen in alle Richtungen, auch rückwärts. ' +
+        '<p class="klein">Ersten und letzten Buchstaben antippen. ' +
         'Ihre Funde werden <span style="background:#BFDCF5">blau</span>. Ihr Duett sucht auf seinem Handy selbst – Sie sehen nur, wie viele Wörter es schon hat. ' +
         'Kein Zeitlimit – je schneller alle fertig sind, desto größer der Zeitbonus.</p>' +
         '<button class="link-knopf" id="zurueck">← zurück zum Ziel (Sie können später weitersuchen)</button>',

@@ -175,8 +175,12 @@ try {
   const startText = await d1[0].s.textContent('main');
   pruefe(/so viel Zeit/.test(startText) && /Zeitbonus/.test(startText) && !/Minuten –|3 Minuten/.test(startText) && !(await d1[0].s.$('.uhr')),
     'Startseite: kein Zeitlimit, keine Uhr, Zeitbonus erklärt');
+  pruefe(/Mehr als die Hälfte steht rückwärts/.test(startText) && (await d1[0].s.$$('.richtungen .kompass span')).length === 9,
+    'Startseite: 8 Richtungen als Kompass, deutlicher Hinweis auf rückwärts');
+  await d1[0].s.screenshot({ path: path.join(ERG, 'w6_6s_gitter_start.png') });
   await d1[0].s.click('#start');
   await d1[1].s.waitForSelector('#gitter', { timeout: 5000 });
+  pruefe(/Denken Sie an rückwärts/.test(await d1[1].s.textContent('main')), 'im Spiel: Erinnerung „rückwärts“ unter dem Gitter');
   pruefe(true, 'Start auf einem Handy startet das Gitter auf beiden');
   pruefe(!(await d1[0].s.$('.uhr, #guhr')), 'im laufenden Spiel keine Uhr');
   const feld0 = await d1[0].s.$$eval('#gitter button', (b) => b.map((x) => x.textContent).join(''));
@@ -201,7 +205,7 @@ try {
   const richtungen = woerter.map((w) => lagen[w][0].ri);
   const nachRechts = richtungen.filter((x) => x === 0).length;
   const rueckwaerts = richtungen.filter((x) => [4, 5, 6, 7].includes(x)).length;
-  pruefe(nachRechts <= 2 && new Set(richtungen).size >= 6 && rueckwaerts >= 6, `schwer: nur ${nachRechts} Wörter →, ${new Set(richtungen).size} Richtungen, ${rueckwaerts} rückwärts`);
+  pruefe(nachRechts <= 2 && new Set(richtungen).size >= 6 && richtungen.filter((x) => x >= 3).length > 8, `schwer: nur ${nachRechts} Wörter →, ${new Set(richtungen).size} Richtungen, ${rueckwaerts} rückwärts`);
 
   // B findet ein Wort – bei A darf es NICHT markiert sein, A sieht nur die Anzahl
   await d1[0].s.setViewportSize({ width: 390, height: 560 });
