@@ -394,8 +394,8 @@ try {
   await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_2.png') });
   const zielZeile = await beamer.textContent('#ziel li');
   const kurz = (n) => Array.from(n.replace(/\s+\S\.?$/, '').split(/\s+/)[0]).slice(0, 4).join('');
-  pruefe(zielZeile.includes(kurz(d1[0].name) + ' & ' + kurz(d1[1].name)) && !zielZeile.includes(d1[0].name),
-    'Beamer: Etappenziel zeigt beide im Team mit den ersten 4 Buchstaben des Vornamens („' + kurz(d1[0].name) + ' & ' + kurz(d1[1].name) + '“)', zielZeile);
+  pruefe(zielZeile.includes(kurz(d1[0].name) + ' & ' + kurz(d1[1].name)) && !zielZeile.includes(d1[0].name) && /\d\d:\d\d Uhr/.test(zielZeile) && /\+85 Punkte/.test(zielZeile),
+    'Beamer: Etappenziel zeigt beide im Team (4 Buchstaben des Vornamens: „' + kurz(d1[0].name) + ' & ' + kurz(d1[1].name) + '“), Ankunft als Uhrzeit und „+85 Punkte“', zielZeile);
   await beamer.waitForFunction(() => document.querySelectorAll('#gesamt tr').length === 3, null, { timeout: 8000 });
   const gesamtZeile = await beamer.$$eval('#gesamt tr:nth-child(2) td', (t) => t.map((x, i) => (i === 1 ? x.textContent : (x.firstChild ? x.firstChild.textContent : '')).trim()));
   const kopfAb1 = await beamer.textContent('#gesamt tr:first-child');
@@ -506,7 +506,7 @@ try {
     z2[2] === '95' && Number(z2[3]) > 0 && Number(z2[4]) === 95 + Number(z2[3]),
     'Beamer AB 2: eigene Gesamtwertung (Venn + Skalen-Sprint), beginnt bei 0', z2);
   const ziel2 = await beamer2.textContent('#ziel li');
-  pruefe(ziel2.includes(kurz(d1[0].name)) && /\+95 P\./.test(ziel2) && /Venn-Diagramm/.test(await beamer2.textContent('#ziel-info')), 'Beamer AB 2: Etappenziel = Venn-Diagramm richtig (Einlauf mit +95 P.)', ziel2);
+  pruefe(ziel2.includes(kurz(d1[0].name)) && /\+95 Punkte/.test(ziel2) && /\d\d:\d\d Uhr/.test(ziel2) && /Venn-Diagramm/.test(await beamer2.textContent('#ziel-info')), 'Beamer AB 2: Etappenziel = Venn-Diagramm richtig (Einlauf mit Uhrzeit und +95 Punkte)', ziel2);
   pruefe(/Venn-Diagramm/.test(await beamer2.textContent('#unterwegs')) && (await beamer2.textContent('#unterwegs')).includes('Elif S.') && !/Allein am Blatt/.test(await beamer2.textContent('#unterwegs')),
     'Beamer AB 2: neues AB-2-Team unterwegs (nur AB-2-Gruppen)');
   await beamer2.screenshot({ path: path.join(ERG, 'w6_beamer_3.png') });

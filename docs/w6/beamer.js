@@ -21,7 +21,7 @@
     el('untertitel').textContent = 'Kind oder alter Mensch? – Venn-Diagramm im Team';
     el('l-arbeiten').textContent = 'suchen ein Team';
     el('l-warten').textContent = 'beim Venn-Diagramm';
-    el('ziel-info').textContent = 'Einlauf: Venn-Diagramm bei allen im Team richtig';
+    el('ziel-info').textContent = 'Einlauf: Venn-Diagramm richtig · Uhrzeit · Punkte';
     el('gesamt-titel').textContent = '🏆 Gesamtwertung AB 2 (mit Bonus: Skalen-Sprint)';
   }
   var alt = null;          // letzter Stand: Platz und Punkte je Team (für ↑ und +N)
@@ -30,6 +30,8 @@
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function el(id) { return document.getElementById(id); }
+  // Ankunft am Etappenziel als Uhrzeit („13:41 Uhr“)
+  function uhr(ms) { try { return new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; } catch (e) { return ''; } }
   function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function klasseName(k) { if (k === 'probe') return 'Probe'; for (var i = 0; i < KLASSEN.length; i++) if (KLASSEN[i].kuerzel === k) return KLASSEN[i].name; return null; }
 
@@ -121,7 +123,7 @@
       bekannteZiele[id] = true;
       var an = AB === 2 ? d.vennAt : d.zielAt, pkt = AB === 2 ? d.punkte.venn : d.punkte.ziel;
       return '<li class="' + (neu ? 'neu' : '') + '"><span class="pl">' + (k + 1) + '.</span><span class="tier">' + d.emoji + '</span><span class="wer" title="' + esc(d.namen.join(' & ')) + '">' + kurzNamen(d.namen) + '</span>' +
-        '<span class="zeit">' + mmss(an - b.angelegt) + (pkt ? '<br><small>+' + pkt + ' P.</small>' : '') + '</span>' + xTeam(d) + '</li>';
+        '<span class="zeit">' + uhr(an) + (pkt ? '<br><small>+' + pkt + ' Punkte</small>' : '') + '</span>' + xTeam(d) + '</li>';
     }).join('') : '<li><span class="leer">Noch kein Team am Etappenziel.</span></li>';
 
     // Spalte 3: Gesamtwertung – alle Teams dieser AB (Etappenziel + Bonus)
