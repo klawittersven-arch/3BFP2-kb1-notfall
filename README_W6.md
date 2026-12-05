@@ -28,7 +28,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 3. **Seite 3 (im Team):** Etappe 1 erklären; Etappe 2 Venn-Diagramm mit Erklärung (Beispiel Hund/Katze), 16 Aussagen, danach am Handy.
 4. **Seite 4:** Etappe 3 Ziel-Quiz, Bonus-Etappen, Wörterhilfe.
 
-**Bilder auf Seite 1:** Liegen `werkzeuge/bilder/w6_radius.png` und `w6_gruenholz.png` (quadratisch) vor, setzt `node werkzeuge/ab_w6.js` sie in die beiden Bildfelder (4,2 cm); sonst bleiben gestrichelte Platzhalter.
+**Bilder auf Seite 1:** Die Originale (`werkzeuge/bilder/w6_radius_original.png`, `w6_gruenholz_original.png`, quadratisch, Hand nach oben) dreht `node werkzeuge/w6_bruchbilder.js` um 90° im Uhrzeigersinn und schneidet sie gleich groß zu (Querformat ≈ 2,1 : 1, Kinderhand bleibt sichtbar kleiner) → `w6_radius.png`, `w6_gruenholz.png`. `node werkzeuge/ab_w6.js` setzt sie nebeneinander ein (je 6,0 cm breit, Erklärung darunter); fehlt eine Datei, erscheint ein gestrichelter Platzhalter. Seite 1 ist damit voll – Bilder nicht größer machen, sonst rutscht die DMS-Karte auf Seite 2.
 
 ## Ablauf am Handy
 

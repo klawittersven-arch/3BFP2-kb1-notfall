@@ -47,8 +47,8 @@ const INFO = [
   { kopf: '😣 Schmerz passend zum Alter einschätzen', text: 'Erwachsene: eine Zahl von 0 bis 10 (**NRS**). Kinder ab ca. 4 Jahren: **Gesichterskala** (Smileys). Menschen mit Demenz, die keine Auskunft geben können: beobachten, z. B. mit der **BESD**. **Achtung:** Nicht alle sagen deutlich, wie es ihnen geht – achten Sie immer auch auf die **DMS-Befunde**.' }
 ];
 const BRUECHE = [
-  { bild: 'w6_radius.png', platzhalter: 'Bild 1: distale Radiusfraktur', kopf: 'Distale Radiusfraktur', text: 'Die Speiche (Radius) bricht nahe am Handgelenk – typisch bei **älteren Menschen** nach einem Sturz auf die ausgestreckte Hand.' },
-  { bild: 'w6_gruenholz.png', platzhalter: 'Bild 2: Grünholzfraktur', kopf: 'Grünholzfraktur', text: 'Nur bei **Kindern**: Der Knochen ist noch elastisch. Er bricht, aber die **Knochenhaut bleibt erhalten** – wie bei einem grünen Zweig.' }
+  { bild: 'w6_radius.png', platzhalter: 'Bild 1: distale Radiusfraktur', kopf: 'Distale Radiusfraktur', text: 'Die Speiche bricht am Handgelenk – typisch bei **Älteren** nach Sturz auf die ausgestreckte Hand.' },
+  { bild: 'w6_gruenholz.png', platzhalter: 'Bild 2: Grünholzfraktur', kopf: 'Grünholzfraktur', text: 'Nur bei **Kindern**: Der Knochen bricht, aber die **Knochenhaut bleibt erhalten** – wie bei einem grünen Zweig.' }
 ];
 
 const DMS = [
@@ -241,25 +241,30 @@ function bauen(lsg) {
     p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
     ...x.text.split('\n').map((t) => p(runs(t, { size: 18 }), { spacing: { after: 30, line: 240 } }))
   ], halb, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 80, right: 80 } });
-  // Zwei Bildfelder (quadratisch, 4,2 cm) mit Erklärung daneben – Bild wird eingesetzt, wenn die Datei vorhanden ist
-  const BILD_CM = 4.2, BILD_DXA = 2390;
-  const textW = Math.floor((BREITE - 200) / 2) - BILD_DXA;
+  // Zwei Bildfelder im Querformat (gedreht und zugeschnitten, siehe w6_bruchbilder.js) mit Erklärung darunter –
+  // das Bild wird eingesetzt, wenn die Datei vorhanden ist, sonst erscheint ein gestrichelter Platzhalter
+  const BILD_B_CM = 6.0, BILD_H_CM = +(BILD_B_CM * 580 / 1218).toFixed(2);
+  const spalteW = Math.floor((BREITE - 200) / 2) - 80;
   const bildFeld = (b) => {
     const datei = path.join(__dirname, 'bilder', b.bild);
-    const inhalt = fs.existsSync(datei)
-      ? [p([bild(datei, BILD_CM, BILD_CM)], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })]
-      : [p([new TextRun({ text: b.platzhalter, font: SCHRIFT, size: 16, color: '8C8C8C', italics: true })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }),
-        p([new TextRun({ text: '(quadratisch, 4,2 cm)', font: SCHRIFT, size: 14, color: 'A6A6A6' })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })];
+    if (fs.existsSync(datei)) return p([bild(datei, BILD_B_CM, BILD_H_CM)], { alignment: AlignmentType.CENTER, spacing: { after: 20 } });
     const strich = { style: BorderStyle.DASHED, size: 6, color: 'A6A6A6' };
-    return new TableCell({ width: { size: BILD_DXA, type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      borders: fs.existsSync(datei) ? ohneRaender : { top: strich, bottom: strich, left: strich, right: strich }, shading: hell('FFFFFF'), children: inhalt });
+    const platzW = Math.round(BILD_B_CM * 567), platzH = Math.round(BILD_H_CM * 567);
+    return tab([platzW], [new TableRow({ height: { value: platzH, rule: HeightRule.EXACT }, children: [
+      new TableCell({ width: { size: platzW, type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, borders: { top: strich, bottom: strich, left: strich, right: strich }, children: [
+        p([new TextRun({ text: b.platzhalter, font: SCHRIFT, size: 16, color: '8C8C8C', italics: true })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }),
+        p([new TextRun({ text: '(Querformat, ' + String(BILD_B_CM).replace('.', ',') + ' × ' + String(BILD_H_CM).replace('.', ',') + ' cm)', font: SCHRIFT, size: 14, color: 'A6A6A6' })], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })
+      ] })
+    ] })], { borders: ohneRaender, alignment: AlignmentType.CENTER });
   };
-  const bruchText = (b) => zelle([
-    p(runs('**' + b.kopf + '**', { size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
-    p(runs(b.text, { size: 18 }), { spacing: { after: 0, line: 240 } })
-  ], textW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 100, right: 80 } });
-  const brueche = tab([BILD_DXA, textW, BILD_DXA, BREITE - 200 - 2 * BILD_DXA - textW], [new TableRow({ height: { value: BILD_DXA, rule: HeightRule.EXACT }, cantSplit: true, children: [
-    bildFeld(BRUECHE[0]), bruchText(BRUECHE[0]), bildFeld(BRUECHE[1]), bruchText(BRUECHE[1])
+  const bruchSpalte = (b) => zelle([
+    bildFeld(b),
+    p(runs('**' + b.kopf + ':** ' + b.text, { size: 18 }), { spacing: { after: 0, line: 240 } })
+  ], spalteW, { borders: ohneRaender, verticalAlign: VerticalAlign.TOP, margins: { top: 0, bottom: 0, left: 40, right: 40 } });
+  const brueche = tab([spalteW, 160, spalteW], [new TableRow({ cantSplit: true, children: [
+    bruchSpalte(BRUECHE[0]),
+    zelle([p([])], 160, { borders: ohneRaender }),
+    bruchSpalte(BRUECHE[1])
   ] })], { borders: ohneRaender });
   const breitFeld = (x) => zelle([
     p(runs(x.kopf, { bold: true, size: 19, color: ORANGE_D }), { spacing: { after: 30 } }),
