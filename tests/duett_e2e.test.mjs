@@ -165,9 +165,10 @@ try {
 
   console.log('\n== Ziel-Quiz, Teil 1: A1 und B1 am Handy');
   const loes = await d1[0].s.evaluate(() => ({ b: W6.a1.map((r) => r.dms), a: W6.a1.concat(W6.b1.kern, W6.b1.weber).map((r) => (r.alarm ? 'a' : 'n')) }));
-  async function a1b1(h, falsche) {
+  async function a1b1(h, falsche, ohneStrich = false) {
     for (let i = 0; i < loes.b.length; i++) {
       const b = i < falsche ? (loes.b[i] === 'D' ? 'M' : 'D') : loes.b[i];
+      if (ohneStrich && b === '–') continue;   // nur „normal“ antippen – zählt automatisch als „–“
       await h.s.click(`.abtn[data-b="${i}"][data-w="${b}"]`);
     }
     for (let k = 0; k < loes.a.length; k++) await h.s.click(`.abtn[data-a="${k}"][data-w="${loes.a[k]}"]`);
@@ -178,13 +179,30 @@ try {
   await d1[0].s.waitForSelector('.rueck.schlecht', { timeout: 5000 });
   const aText = await d1[0].s.textContent('#arueck');
   pruefe(/2 Angaben stimmen noch nicht/.test(aText) && /−5 Punkte/.test(aText) && await d1[0].s.isDisabled('#apruefen'), 'zwei Fehler → „2 Angaben stimmen noch nicht“, −5 Punkte, kurze Pause', aText);
+  pruefe(!(await d1[0].s.$('.azeile.falsch')) && /zeigt das Handy, wo die Fehler liegen/.test(aText), '1. Fehlversuch: noch keine Markierung, nur Ankündigung');
+  // 2. Fehlversuch mit denselben Fehlern → Hinweise, wo die Fehler liegen
+  await d1[0].s.waitForSelector('#apruefen:not([disabled])', { timeout: 8000 });
+  await d1[0].s.click('#apruefen');
+  await d1[0].s.waitForFunction(() => /Versuch 2/.test(document.getElementById('arueck').textContent), null, { timeout: 5000 });
+  const orte = await d1[0].s.evaluate(() => ({
+    liste: [...document.querySelectorAll('.fehlerorte li')].map((x) => x.textContent),
+    zeilen: [...document.querySelectorAll('.azeile.falsch')].map((x) => x.getAttribute('data-zeile')),
+    gruppen: document.querySelectorAll('.awahl.falsch').length
+  }));
+  pruefe(orte.liste.length === 2 && /A1 Nr\. 1: Was ist betroffen/.test(orte.liste[0]) && /A1 Nr\. 2/.test(orte.liste[1]) &&
+    orte.zeilen.join() === '0,1' && orte.gruppen === 2 && !/normal oder Alarm/.test(orte.liste.join()),
+    '2. Fehlversuch: Handy zeigt, wo die Fehler liegen (A1 Nr. 1 und 2, Buchstabe) – ohne Lösung', orte);
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5a_a1b1.png'), fullPage: true });
   for (let i = 0; i < 2; i++) await d1[0].s.click(`.abtn[data-b="${i}"][data-w="${loes.b[i]}"]`);
   await d1[0].s.waitForSelector('#apruefen:not([disabled])', { timeout: 8000 });
   await d1[0].s.click('#apruefen');
   await d1[0].s.waitForFunction(() => /A1 und B1 sind bei Ihnen richtig/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
   pruefe(/Warten auf/.test(await d1[0].s.textContent('main')), 'A fehlerfrei → wartet auf B');
-  await a1b1(d1[1], 0);
+  await a1b1(d1[1], 0, true);
+  const strichZeilen = loes.b.map((b, i) => (b === '–' ? i : -1)).filter((i) => i >= 0);
+  const auto = await d1[1].s.evaluate((z) => z.every((i) => document.querySelector(`.abtn[data-b="${i}"][data-w="–"]`).classList.contains('auto')), strichZeilen);
+  pruefe(strichZeilen.length === 2 && auto && !(await d1[1].s.isDisabled('#apruefen')),
+    'B tippt bei „–“-Zeilen nur „normal“ an → „–“ zählt automatisch (gestrichelt markiert), Prüfen frei');
   await d1[1].s.click('#apruefen');
   for (const h of d1) await h.s.waitForFunction(() => document.querySelector('h2') && document.querySelector('h2').textContent.includes('Handeln-Check'), null, { timeout: 6000 });
   pruefe(true, 'beide fehlerfrei → Teil 2: Handeln-Check');
@@ -209,7 +227,7 @@ try {
   await quiz(d1[1], false);
   await d1[0].s.waitForFunction(() => /Etappenziel erreicht/.test(document.querySelector('main').textContent), null, { timeout: 6000 });
   const platz = await d1[0].s.textContent('.platz');
-  pruefe(platz.includes('+90'), 'Etappenziel: 100 − 5 × (1 Fehlversuch + 1 falsche Antwort) = ' + platz);
+  pruefe(platz.includes('+85'), 'Etappenziel: 100 − 5 × (2 Fehlversuche + 1 falsche Antwort) = ' + platz);
   const zielText = await d1[0].s.textContent('main');
   pruefe(/Platz 1 von 2/.test(zielText) && /in der Gesamtwertung/.test(zielText) && /bis zu 100 Punkte/.test(zielText), 'Ziel: Platz in der Gesamtwertung (alle Teams), Bonus-Etappen „bis zu 100 Punkte“');
   const notiz = await d1[0].s.textContent('.notiz');
@@ -384,7 +402,7 @@ try {
   pruefe((await beamer.textContent('#ziel')).includes(As[0].name), 'Beamer: Etappenziel-Einlauf zeigt das Team');
   await beamer.waitForFunction(() => document.querySelectorAll('#gesamt tr').length === 3, null, { timeout: 8000 });
   const gesamtZeile = await beamer.$$eval('#gesamt tr:nth-child(2) td', (t) => t.map((x, i) => (i === 1 ? x.textContent : (x.firstChild ? x.firstChild.textContent : '')).trim()));
-  pruefe(gesamtZeile[1].includes(As[0].name) && gesamtZeile[2] === '90' && Number(gesamtZeile[5]) === 90 + Number(gesamtZeile[3]) + Number(gesamtZeile[4]) && !(await beamer.$('#etappe-titel')),
+  pruefe(gesamtZeile[1].includes(As[0].name) && gesamtZeile[2] === '85' && Number(gesamtZeile[5]) === 85 + Number(gesamtZeile[3]) + Number(gesamtZeile[4]) && !(await beamer.$('#etappe-titel')),
     'Beamer: Gesamtwertung zeigt alle Teams (2), Punkte je Teil und Summe – keine wechselnde Tafel', gesamtZeile);
 
   console.log('\n== AB 2 am selben Tag: dasselbe Team');

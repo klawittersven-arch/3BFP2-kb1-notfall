@@ -735,7 +735,8 @@
   function aufgStand(d) { return sitzLesen('aufg-' + d.id, { b: {}, a: {} }); }
   function aufgText(st) {
     var t = '', i;
-    for (i = 0; i < T.a1.length; i++) t += st.b[i] ? A1CODE[st.b[i]] : '?';
+    // A1 ohne Buchstabe, aber „normal“ angetippt → zählt als „–“ (kein DMS); bei „Alarm“ braucht es einen Buchstaben
+    for (i = 0; i < T.a1.length; i++) t += st.b[i] ? A1CODE[st.b[i]] : (st.a[i] === 'n' ? A1CODE['–'] : '?');
     for (i = 0; i < T.a1.length + T.b1.kern.length + T.b1.weber.length; i++) t += st.a[i] || '?';
     return t;
   }
@@ -746,6 +747,35 @@
     var warten = Math.ceil((aufgUi.sperreBis - Date.now()) / 1000);
     b.disabled = offen > 0 || warten > 0;
     b.textContent = offen ? 'Prüfen (noch ' + offen + ' offen)' : (warten > 0 ? 'Prüfen (in ' + warten + ' s)' : 'Prüfen');
+  }
+  // Ab dem 2. Fehlversuch: Wo liegen die Fehler? Vergleicht die zuletzt geprüfte Eingabe mit der Lösung.
+  // Liefert { zeilen: {Zeilennummer: {b: Buchstabe falsch, a: normal/Alarm falsch}}, liste: [Text je Fehler] } – ohne die Lösung zu verraten.
+  var AUFG_HINWEIS_AB = 2;
+  function aufgFehlerOrte(d) {
+    var pr = d.pruef || null;
+    if (!pr || pr.fertig || !pr.fehler || pr.versuche < AUFG_HINWEIS_AB) return null;
+    var text = sitzLesen('aufg-gesendet-' + d.id, '') || aufgText(aufgStand(d));
+    var loes = aufgLoesung(), n1 = T.a1.length, nk = T.b1.kern.length;
+    var zeilen = {}, liste = [];
+    for (var i = 0; i < loes.length; i++) {
+      if (text.charAt(i) === loes.charAt(i)) continue;
+      var zeile = i < n1 ? i : i - n1;   // A1: Buchstabe 0–9, normal/Alarm 10–19; B1 ab 20
+      if (!zeilen[zeile]) zeilen[zeile] = {};
+      zeilen[zeile][i < n1 ? 'b' : 'a'] = true;
+      var ort;
+      if (zeile < n1) ort = 'A1 Nr. ' + (zeile + 1) + ': ' + (i < n1 ? 'Was ist betroffen? (D, M, S, Sch oder –)' : 'normal oder Alarm?');
+      else if (zeile < n1 + nk) ort = 'B1 Frau Kern, ' + T.b1.kern[zeile - n1].zeit + ' Uhr: normal oder Alarm?';
+      else ort = 'B1 Herr Weber, ' + T.b1.weber[zeile - n1 - nk].zeit + ' Uhr: normal oder Alarm?';
+      liste.push(ort);
+    }
+    return liste.length ? { zeilen: zeilen, liste: liste } : null;
+  }
+  // „–“ gestrichelt markieren, wenn es automatisch zählt (kein Buchstabe gewählt, aber „normal“)
+  function aufgAutoMarken(st) {
+    for (var i = 0; i < T.a1.length; i++) {
+      var x = $inhalt.querySelector('.abtn[data-b="' + i + '"][data-w="–"]');
+      if (x) x.classList.toggle('auto', !st.b[i] && st.a[i] === 'n');
+    }
   }
   function aufgabenZeigen(d) {
     var pr = d.pruef || null;
@@ -761,34 +791,44 @@
       setTimeout(function () { aufgKnopf(d); }, 5100);
     }
     var st = aufgStand(d);
+    var orte = aufgFehlerOrte(d);
+    var fz = function (k) { return (orte && orte.zeilen[k]) || {}; };
     var na = function (k) {
       return '<button class="abtn ok' + (st.a[k] === 'n' ? ' an' : '') + '" data-a="' + k + '" data-w="n">✅ normal</button>' +
         '<button class="abtn alarm' + (st.a[k] === 'a' ? ' an' : '') + '" data-a="' + k + '" data-w="a">⚠️ Alarm</button>';
     };
+    var zeileKlasse = function (k) { return 'azeile' + (fz(k).a || fz(k).b ? ' falsch' : ''); };
+    var wahlKlasse = function (falsch) { return 'awahl' + (falsch ? ' falsch' : ''); };
     var a1 = T.a1.map(function (r, i) {
-      return '<div class="azeile"><div class="atext"><span class="anr">' + (i + 1) + '</span> ' + r.wer + ' ' + fmt(r.text) + '</div>' +
-        '<div class="awahl">' + T.a1Buchstaben.map(function (b) { return '<button class="abtn buch' + (st.b[i] === b ? ' an' : '') + '" data-b="' + i + '" data-w="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
-        '<div class="awahl">' + na(i) + '</div></div>';
+      return '<div class="' + zeileKlasse(i) + '" data-zeile="' + i + '"><div class="atext"><span class="anr">' + (i + 1) + '</span> ' + r.wer + ' ' + fmt(r.text) + '</div>' +
+        '<div class="' + wahlKlasse(fz(i).b) + '">' + T.a1Buchstaben.map(function (b) { return '<button class="abtn buch' + (st.b[i] === b ? ' an' : '') + '" data-b="' + i + '" data-w="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' +
+        '<div class="' + wahlKlasse(fz(i).a) + '">' + na(i) + '</div></div>';
     }).join('');
     var n1 = T.a1.length;
     var b1 = function (liste, start) {
       return liste.map(function (r, i) {
-        return '<div class="azeile"><div class="atext"><b>' + esc(r.zeit) + '</b> ' + fmt(r.befund.replace(/\*\*/g, '')) + ' <i>' + fmt(r.sagt.replace(/\*\*/g, '')) + '</i></div><div class="awahl">' + na(start + i) + '</div></div>';
+        var k = start + i;
+        return '<div class="' + zeileKlasse(k) + '" data-zeile="' + k + '"><div class="atext"><b>' + esc(r.zeit) + '</b> ' + fmt(r.befund.replace(/\*\*/g, '')) + ' <i>' + fmt(r.sagt.replace(/\*\*/g, '')) + '</i></div><div class="' + wahlKlasse(fz(k).a) + '">' + na(k) + '</div></div>';
       }).join('');
     };
     var rueck = '';
-    if (pr && pr.versuche) rueck = '<div class="rueck schlecht">✘ ' + pr.fehler + (pr.fehler === 1 ? ' Angabe stimmt' : ' Angaben stimmen') + ' noch nicht. Besprechen Sie es im Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + pr.versuche + ', jeder Fehlversuch −' + T.fehlerPunkte + ' Punkte)</span></div>';
+    if (pr && pr.versuche) rueck = '<div class="rueck schlecht">✘ ' + pr.fehler + (pr.fehler === 1 ? ' Angabe stimmt' : ' Angaben stimmen') + ' noch nicht. Besprechen Sie es im Team und prüfen Sie noch einmal. <span class="klein">(Versuch ' + pr.versuche + ', jeder Fehlversuch −' + T.fehlerPunkte + ' Punkte)</span>' +
+      (orte ? '<div class="fehlerorte"><b>💡 ' + (orte.liste.length === 1 ? 'Hier liegt noch der Fehler:' : 'Hier liegen noch Fehler:') + '</b><ul>' + orte.liste.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<span class="klein">Die Zeilen sind rot markiert. Tipp: DMS-Karte auf Seite 1 und Seitenvergleich!</span></div>'
+        : (pr.versuche < AUFG_HINWEIS_AB ? '<div class="klein">Stimmt es beim nächsten Prüfen noch nicht, zeigt das Handy, wo die Fehler liegen.</div>' : '')) + '</div>';
+    var obenHinweis = orte ? '<div class="rueck schlecht">💡 <b>Rot markiert</b> = hier stimmt noch etwas nicht (' + orte.liste.length + '). Die Liste steht unten beim Knopf „Prüfen“.</div>' : '';
     zeigen(duettKopf(d) +
       '<h2>Etappe 2: Ziel-Quiz – A1 und B1</h2>' +
       '<p>Tragen Sie <b>A1 und B1 für beide Fälle</b> ein – jede Person auf dem eigenen Handy. Den eigenen Fall haben Sie auf dem AB gelöst, den anderen hat Ihr Team-Partner erklärt.</p>' +
-      '<p class="klein">Das Handy sagt nur, <b>wie viele</b> Angaben falsch sind. Weiter geht es, wenn bei Ihnen <b>beiden</b> alles richtig ist.</p>' +
-      '<h3>A1 · Mia: Was ist betroffen? Normal oder Alarm?</h3><p class="klein">D, M, S, Sch (Schmerz, Druck) oder – (kein DMS)</p>' + a1 +
+      '<p class="klein">Das Handy sagt zuerst nur, <b>wie viele</b> Angaben falsch sind – ab dem 2. Fehlversuch auch, <b>wo</b>. Weiter geht es, wenn bei Ihnen ' + (d.mitglieder.length > 2 ? 'allen' : 'beiden') + ' alles richtig ist.</p>' + obenHinweis +
+      '<h3>A1 · Mia: Was ist betroffen? Normal oder Alarm?</h3><p class="klein">D, M, S, Sch (Schmerz, Druck) oder – (kein DMS). Tippen Sie nur „normal“ an, zählt das automatisch als –.</p>' + a1 +
       '<h3>B1 · Frau Kern</h3>' + b1(T.b1.kern, n1) +
       '<h3>B1 · Herr Weber</h3>' + b1(T.b1.weber, n1 + T.b1.kern.length) +
       '<button class="knopf knopf-gross" id="apruefen">Prüfen</button><div id="arueck">' + rueck + '</div>' +
       (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.pruefFertig ? '✔ alles richtig' : 'trägt noch ein'); }).join(' · ') + '</p>' : ''),
       'aufg-' + d.id);
     aufgKnopf(d);
+    aufgAutoMarken(st);
     Array.prototype.forEach.call($inhalt.querySelectorAll('.abtn'), function (b) {
       b.onclick = function () {
         var s2 = aufgStand(d);
@@ -796,12 +836,14 @@
         if (b.hasAttribute('data-b')) s2.b[b.getAttribute('data-b')] = w; else s2.a[b.getAttribute('data-a')] = w;
         sitzSchreiben('aufg-' + d.id, s2);
         Array.prototype.forEach.call(b.parentNode.querySelectorAll('.abtn'), function (x) { x.classList.toggle('an', x === b); });
+        aufgAutoMarken(s2);
         aufgKnopf(d);
       };
     });
     el('apruefen').onclick = function () {
       var text = aufgText(aufgStand(d));
       if (text.indexOf('?') >= 0 || Date.now() < aufgUi.sperreBis) return;
+      sitzSchreiben('aufg-gesendet-' + d.id, text);   // für die Fehler-Hinweise ab dem 2. Fehlversuch
       aktion({ aktion: 'aufgaben', platz: text });
     };
   }
