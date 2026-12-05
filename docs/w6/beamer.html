@@ -76,13 +76,47 @@
   .dialog .zweit { background: #E3EAEC; color: #25434B; }
   .dialog .rot { background: #A61B1B; }
   .dialog .fehler { color: #A61B1B; font-weight: 700; }
+  /* Siegerehrung: Bearbeitung schließen und Treppchen mit den Top 3 */
+  #sieger-knopf { border: 0; background: var(--gold); color: #25210F; border-radius: .5vw; padding: .35vw 1vw; font: inherit; font-size: 1vw; font-weight: 800; cursor: pointer; }
+  #schluss-badge { display: none; background: var(--gold); color: #25210F; border-radius: .5vw; padding: .1vw .6vw; font-size: 1.1vw; vertical-align: middle; margin-left: .6vw; }
+  body.beendet #schluss-badge { display: inline-block; }
+  #sieger { display: none; position: fixed; inset: 0; z-index: 8; overflow: hidden; color: #fff; text-align: center;
+    background: radial-gradient(ellipse at 50% 30%, #3F6C72 0%, #25434B 55%, #16262A 100%); flex-direction: column; }
+  #sieger.offen { display: flex; }
+  #sieger h2 { margin: 2.2vh 0 0; font-size: 3.4vw; letter-spacing: .02em; }
+  #sieger .s-unter { margin: .4vh 0 0; font-size: 1.3vw; opacity: .85; }
+  .treppchen { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 1.2vw; padding: 0 4vw; min-height: 0; }
+  .t-spalte { width: 24vw; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; }
+  .t-team { opacity: 0; transform: translateY(4vh) scale(.85); transition: opacity .7s ease-out, transform .7s cubic-bezier(.2,1.4,.4,1); padding: 0 .4vw 1.2vh; }
+  .t-spalte.zu-sehen .t-team { opacity: 1; transform: none; }
+  .t-medaille { font-size: 4.4vw; line-height: 1; }
+  .t-tier { font-size: 5.2vw; line-height: 1.1; }
+  .t-name { font-size: 2vw; font-weight: 800; margin-top: .3vh; }
+  .t-mitglieder { font-size: 1.35vw; line-height: 1.35; margin-top: .4vh; opacity: .95; }
+  .t-punkte { display: inline-block; margin-top: .9vh; background: rgba(255,255,255,.16); border-radius: 2vw; padding: .3vw 1.1vw; font-size: 1.5vw; font-weight: 800; }
+  .t-gleich { font-size: .95vw; opacity: .8; margin-top: .5vh; }
+  .t-stufe { border-radius: .8vw .8vw 0 0; display: flex; align-items: flex-start; justify-content: center; font-size: 5vw; font-weight: 900; color: rgba(0,0,0,.35); padding-top: 1.2vh; box-shadow: inset 0 .6vh 0 rgba(255,255,255,.35); }
+  .p1 .t-stufe { height: 30vh; background: linear-gradient(#F2CC4A, #C9961A); }
+  .p2 .t-stufe { height: 21vh; background: linear-gradient(#E1E6E8, #A9B3B7); }
+  .p3 .t-stufe { height: 14vh; background: linear-gradient(#E3A46B, #A9652E); }
+  .p1 .t-name { font-size: 2.4vw; }
+  .p1.zu-sehen .t-medaille { animation: wippen 1.6s ease-in-out infinite; }
+  @keyframes wippen { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  .s-knoepfe { display: flex; gap: 1vw; justify-content: center; padding: 2vh 0 2.6vh; position: relative; z-index: 2; }
+  .s-knoepfe button { border: 0; border-radius: .6vw; padding: .7vw 1.6vw; font: inherit; font-size: 1.25vw; font-weight: 800; cursor: pointer; background: var(--gold); color: #25210F; }
+  .s-knoepfe button.zweit { background: rgba(255,255,255,.16); color: #fff; font-weight: 700; }
+  .s-leer { margin: auto; font-size: 2vw; opacity: .9; }
+  #konfetti { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  #konfetti i { position: absolute; top: -4vh; width: .7vw; height: 1.4vw; border-radius: .15vw; animation: fallen linear forwards; }
+  @keyframes fallen { to { transform: translateY(112vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .t-team { transition: none; } .p1.zu-sehen .t-medaille { animation: none; } #konfetti { display: none; } }
   .wahl { margin: auto; text-align: center; font-size: 1.6vw; }
   .wahl a { display: inline-block; margin: 1vw; padding: 1.2vw 2.4vw; background: var(--petrol); color: #fff; border-radius: 1vw; text-decoration: none; font-weight: 700; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🏁 Team-Rallye<span id="ab-titel"></span> · <span id="klasse"></span><small id="untertitel">Zwei Brüche, ein Gips – 2er-Teams gegen die ganze Klasse</small></h1>
+  <h1>🏁 Team-Rallye<span id="ab-titel"></span> · <span id="klasse"></span><span id="schluss-badge">🏁 beendet</span><small id="untertitel">Zwei Brüche, ein Gips – 2er-Teams gegen die ganze Klasse</small></h1>
   <div class="chips">
     <div class="chip"><b id="c-arbeiten">0</b><span id="l-arbeiten">arbeiten</span></div>
     <div class="chip"><b id="c-warten">0</b><span id="l-warten">warten</span></div>
@@ -97,7 +131,13 @@
   <section><h2>🏁 Etappenziel</h2><div class="info" id="ziel-info">Einlauf nach dem Ziel-Quiz · Uhrzeit · Punkte</div><ol class="liste" id="ziel"></ol></section>
   <section><h2 id="gesamt-titel">🏆 Gesamtwertung (mit Bonus: Wortgitter)</h2><div class="info">Alle Teams · Rallye-Punkte · jede Etappe bis zu 100</div><table class="gesamt" id="gesamt"></table></section>
 </main>
-<footer><span id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</span><button id="bearbeiten-knopf" title="Alte Einträge entfernen">🗑️ Einträge entfernen</button></footer>
+<footer><span id="fuss">Diese Ansicht ist freiwillig – die Handys funktionieren auch ohne Beamer. Namen werden am selben Tag automatisch gelöscht.</span><button id="bearbeiten-knopf" title="Alte Einträge entfernen">🗑️ Einträge entfernen</button><button id="sieger-knopf" title="Bearbeitung schließen und die Top 3 auf dem Treppchen ehren">🏆 Siegerehrung</button></footer>
+<div id="sieger" role="dialog" aria-modal="true" aria-labelledby="s-titel">
+  <h2 id="s-titel">🏆 Siegerehrung</h2><p class="s-unter" id="s-unter"></p>
+  <div class="treppchen" id="treppchen"></div>
+  <div class="s-knoepfe"><button id="s-weiter">Platz 3 zeigen</button><button class="zweit" id="s-zurueck">Zurück zur Übersicht</button><button class="zweit" id="s-oeffnen">Bearbeitung wieder öffnen</button></div>
+  <div id="konfetti"></div>
+</div>
 <div id="dialog-hg"><div class="dialog" id="dialog" role="dialog" aria-modal="true"></div></div>
 <script src="config.js"></script>
 <script src="inhalte.js"></script>

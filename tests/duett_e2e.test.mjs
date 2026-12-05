@@ -29,7 +29,8 @@ const raum = (k) => {
   return {
     aktion: async (d) => L.ausfuehren(z, d, Date.now()),
     beamer: async () => { L.paaren(z, Date.now()); return L.beamerAnsicht(z, Date.now()); },
-    entfernen: async (d) => { const erg = L.beamerEntfernen(z, d, Date.now()); return erg.ok ? { ...L.beamerAnsicht(z, Date.now()), ok: true } : erg; }
+    entfernen: async (d) => { const erg = L.beamerEntfernen(z, d, Date.now()); return erg.ok ? { ...L.beamerAnsicht(z, Date.now()), ok: true } : erg; },
+    schluss: async (d) => { L.beamerSchluss(z, d, Date.now()); return { ...L.beamerAnsicht(z, Date.now()), ok: true }; }
   };
 };
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
@@ -547,6 +548,87 @@ try {
   await beamer.waitForFunction(() => /Handy T\./.test(document.getElementById('unterwegs').textContent), null, { timeout: 8000 });
   pruefe(true, '„Wieder anmelden“ → Person ist wieder dabei');
   await altCtx.close();
+
+  console.log('\n== Siegerehrung (Bearbeitung schließen, Treppchen, wieder öffnen)');
+  {
+    // Für das Treppchen: Team 2 bekommt Punkte, dazu ein drittes Team mit Punkten (direkt im Test-Speicher)
+    const zr = raeume.get('k2-' + L.tagBerlin(Date.now()));
+    const jetzt = Date.now();
+    const p2 = Object.values(zr.personen).find((p) => p.name === As[1].name);
+    const t2 = zr.duette[p2.duett];
+    t2.punkte = { ...(t2.punkte || {}), ziel: 70 }; t2.zielAt = jetzt;
+    L.ausfuehren(zr, { geraeteId: 'e2e000000000000001', aktion: 'anmelden', name: 'Goran P.', fall: 'A' }, jetzt);
+    L.ausfuehren(zr, { geraeteId: 'e2e000000000000002', aktion: 'anmelden', name: 'Hanna W.', fall: 'B' }, jetzt);
+    L.ausfuehren(zr, { geraeteId: 'e2e000000000000001', aktion: 'fertig' }, jetzt);
+    L.ausfuehren(zr, { geraeteId: 'e2e000000000000002', aktion: 'fertig' }, jetzt);
+    const t3 = zr.duette[zr.personen['e2e000000000000001'].duett];
+    pruefe(!!t3, 'drittes Team für das Treppchen gebildet');
+    t3.punkte = { ...(t3.punkte || {}), ziel: 60 }; t3.zielAt = jetzt + 1;
+  }
+  await beamer.bringToFront();   // Hintergrund-Tabs bremsen Übergänge (Screenshot)
+  await warte(1500);
+  await beamer.click('#sieger-knopf');
+  await beamer.waitForSelector('#dialog-hg.offen');
+  const sFrage = await beamer.textContent('#dialog');
+  pruefe(/Siegerehrung starten\?/.test(sFrage) && /keine Punkte mehr/.test(sFrage) && /wieder öffnen/.test(sFrage) && !(await beamer.$('#dialog input')),
+    'Knopf „🏆 Siegerehrung“ → Rückfrage (ohne PIN), Hinweis: keine Punkte mehr, wieder öffnen möglich', sFrage);
+  await beamer.click('#d-ab');
+  await warte(1500);
+  pruefe(!(await beamer.evaluate(() => document.body.classList.contains('beendet'))) && !(await beamer.isVisible('#sieger')), 'Abbrechen → Rallye läuft weiter');
+  await beamer.click('#sieger-knopf');
+  await beamer.waitForSelector('#dialog-hg.offen');
+  await beamer.click('#d-ok');
+  await beamer.waitForSelector('#sieger.offen', { timeout: 5000 });
+  pruefe((await beamer.textContent('#s-weiter')).trim() === 'Platz 3 zeigen' && !(await beamer.$('.t-spalte.zu-sehen')),
+    'Treppchen erscheint verdeckt – Knopf „Platz 3 zeigen“');
+  const stand = await (await fetch(BASIS.replace('/w6/', '') + '/api/duett/beamer?klasse=k2')).json();
+  pruefe(stand.schluss.ab1 > 0 && !stand.schluss.ab2, 'Server: Bearbeitung AB 1 geschlossen, AB 2 offen');
+  await As[1].s.waitForFunction(() => /Die Zeit ist um/.test(document.querySelector('main').textContent), null, { timeout: 12000 });
+  pruefe(/Schauen Sie zum Beamer/.test(await As[1].s.textContent('main')), 'Handy (AB 1): „Die Zeit ist um! … Schauen Sie zum Beamer: Gleich ist die Siegerehrung.“');
+  await As[1].s.screenshot({ path: path.join(ERG, 'w6_11_beendet.png') });
+  pruefe(!/Die Zeit ist um/.test(await d1[0].s.textContent('main')), 'Handy bei AB 2 arbeitet weiter (nur AB 1 geschlossen)');
+  await beamer.click('#s-weiter');
+  pruefe(await beamer.evaluate(() => document.getElementById('platz3').classList.contains('zu-sehen') && !document.getElementById('platz1').classList.contains('zu-sehen')) &&
+    (await beamer.textContent('#s-weiter')).trim() === 'Platz 2 zeigen' && /Team /.test(await beamer.textContent('#platz3')) && /60 Punkte/.test(await beamer.textContent('#platz3')),
+    'Platz 3 aufgedeckt (Team, Namen, 60 Punkte) → „Platz 2 zeigen“');
+  await beamer.click('#s-weiter');
+  pruefe(/70 Punkte/.test(await beamer.textContent('#platz2')) && (await beamer.textContent('#s-weiter')).trim() === '🥁 Platz 1 zeigen', 'Platz 2 (70 Punkte) → „🥁 Platz 1 zeigen“');
+  await beamer.keyboard.press('Space');
+  await warte(1500);
+  const p1 = await beamer.textContent('#platz1');
+  pruefe(p1.includes(d1[0].name) && p1.includes(d1[1].name) && /🥇/.test(p1) && (await beamer.$$('#konfetti i')).length > 50 && await beamer.isHidden('#s-weiter'),
+    'Leertaste → Platz 1 mit 🥇, beiden Namen und Konfetti', p1);
+  await beamer.screenshot({ path: path.join(ERG, 'w6_beamer_5_siegerehrung.png') });
+  await beamer.click('#s-zurueck');
+  await warte(1500);
+  pruefe(!(await beamer.isVisible('#sieger')) && await beamer.isVisible('#schluss-badge') && (await beamer.textContent('#sieger-knopf')).includes('Siegerehrung zeigen'),
+    'zurück zur Übersicht: „🏁 beendet“ im Kopf, Knopf heißt jetzt „Siegerehrung zeigen“');
+  await beamer.click('#sieger-knopf');
+  pruefe(await beamer.isVisible('#sieger') && !(await beamer.evaluate(() => document.getElementById('dialog-hg').classList.contains('offen'))), 'Siegerehrung noch einmal zeigen – ohne Rückfrage');
+  await beamer.click('#s-oeffnen');
+  await beamer.waitForSelector('#dialog-hg.offen');
+  pruefe(/wieder öffnen\?/.test(await beamer.textContent('#dialog')), 'Bearbeitung wieder öffnen → Rückfrage');
+  await beamer.click('#d-ok');
+  await beamer.waitForFunction(() => !document.body.classList.contains('beendet') && !document.getElementById('sieger').classList.contains('offen'), null, { timeout: 5000 });
+  await As[1].s.waitForFunction(() => !/Die Zeit ist um/.test(document.querySelector('main').textContent), null, { timeout: 12000 });
+  pruefe(true, 'wieder geöffnet → Beamer zeigt die Übersicht, Handy arbeitet weiter');
+
+  // AB 2: eigene Siegerehrung
+  await beamer2.bringToFront();
+  await beamer2.click('#sieger-knopf');
+  await beamer2.waitForSelector('#dialog-hg.offen');
+  pruefe(/AB 2/.test(await beamer2.textContent('#dialog')), 'Beamer AB 2: Rückfrage nennt AB 2');
+  await beamer2.click('#d-ok');
+  await beamer2.waitForSelector('#sieger.offen', { timeout: 5000 });
+  pruefe(/Siegerehrung AB 2/.test(await beamer2.textContent('#s-titel')) && (await beamer2.textContent('#s-weiter')).trim() === '🥁 Platz 1 zeigen' && (await beamer2.$$('.t-spalte[id]')).length === 1,
+    'AB 2: eigenes Treppchen – nur Teams mit Punkten (hier 1) → gleich „Platz 1 zeigen“');
+  await d1[0].s.waitForFunction(() => /Die Zeit ist um/.test(document.querySelector('main').textContent), null, { timeout: 12000 });
+  pruefe(!/Die Zeit ist um/.test(await As[1].s.textContent('main')), 'AB 2 geschlossen: Handy bei AB 2 zeigt „Die Zeit ist um“, AB 1 läuft weiter');
+  await beamer2.click('#s-weiter');
+  await warte(1200);
+  await beamer2.screenshot({ path: path.join(ERG, 'w6_beamer_6_siegerehrung_ab2.png') });
+  await beamer2.click('#s-oeffnen'); await beamer2.waitForSelector('#dialog-hg.offen'); await beamer2.click('#d-ok');
+  await beamer2.waitForFunction(() => !document.body.classList.contains('beendet'), null, { timeout: 5000 });
 
   console.log('\n== Ohne Netz');
   const ctx = await browser.newContext(MOBIL);

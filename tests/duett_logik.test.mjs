@@ -452,6 +452,45 @@ console.log('\n== Beamer: alte Einträge entfernen');
     'Team entfernt – mit allen Mitgliedern');
 }
 
+console.log('\n== Siegerehrung: Bearbeitung schließen und wieder öffnen');
+{
+  const zs = L.leererRaum(t);
+  const ts = (i, aktion, x = {}) => L.ausfuehren(zs, { geraeteId: id(90 + i), aktion, ...x }, t);
+  for (let i = 0; i < 4; i++) ts(i, 'anmelden', { name: 'Sieg ' + 'ABCD'[i] + '.' });
+  const fs4 = (i) => zs.personen[id(90 + i)].fall;
+  const [a0, a1] = [0, 1, 2, 3].filter((i) => fs4(i) === 'A');
+  const [b0, b1] = [0, 1, 2, 3].filter((i) => fs4(i) === 'B');
+  ts(a0, 'fertig'); ts(b0, 'fertig');
+  const team = Object.values(zs.duette)[0];
+  team.phase = 'check';   // direkt zum Handeln-Check (Etappe 2)
+  const frage = (i) => ts(i, 'antwort', { frage: L.QUIZ_FRAGEN[0], richtig: true, gesamt: 1 });
+  pruefe(L.beamerSchluss(zs, { ab: 1, an: true }, t).ok && L.beamerAnsicht(zs, t).schluss.ab1 === t && L.geschlossen(zs, 1),
+    'Beamer: Bearbeitung AB 1 geschlossen (ohne PIN)');
+  L.beamerSchluss(zs, { ab: 1, an: true }, t + 5000);
+  pruefe(zs.schluss.ab1 === t, 'noch einmal schließen ändert die Schlusszeit nicht');
+  let w = frage(a0); frage(b0);
+  pruefe(w.ok && w.beendet && w.schluss.ab1 && !Object.keys(zs.personen[id(90 + a0)].quiz.antworten).length && team.phase === 'check' && !team.zielAt,
+    'geschlossen: Antworten zählen nicht, kein Etappenziel (Handy bekommt ok + „beendet“ und wiederholt nichts)');
+  ts(a1, 'fertig'); ts(b1, 'fertig');
+  pruefe(Object.keys(zs.duette).length === 1 && zs.personen[id(90 + a1)].status === 'arbeitet', 'geschlossen: keine neuen Teams');
+  w = ts(a0, 'stand');
+  pruefe(w.ok && !w.beendet && w.schluss.ab1 > 0 && w.schluss.ab2 === 0, '„stand“ geht weiter – das Handy sieht, dass AB 1 geschlossen ist');
+  L.beamerSchluss(zs, { ab: 1, an: false }, t);
+  pruefe(!L.beamerAnsicht(zs, t).schluss.ab1 && !L.geschlossen(zs, 1), 'Beamer: Bearbeitung wieder geöffnet');
+  frage(a0); frage(b0);
+  pruefe(team.phase === 'ziel' && team.zielAt > 0 && team.punkte.ziel > 0, 'wieder offen: Ziel-Quiz zählt, Team am Etappenziel', team.phase);
+  ts(a1, 'fertig'); ts(b1, 'fertig');
+  pruefe(Object.keys(zs.duette).length === 2, 'wieder offen: neue Teams werden gebildet');
+  // AB 2 getrennt schließen
+  L.beamerSchluss(zs, { ab: 2, an: true }, t);
+  w = L.ausfuehren(zs, { geraeteId: id(90 + a0), aktion: 'stand', ab: 2 }, t);
+  pruefe(w.ok && w.schluss.ab2 > 0 && !zs.personen[id(90 + a0)].ab2, 'AB 2 geschlossen: Handy von AB 2 sieht den Schluss, wird nicht mehr für AB 2 eingetragen');
+  w = L.ausfuehren(zs, { geraeteId: id(90 + a0), aktion: 'ab2Pool', ab: 2 }, t);
+  pruefe(w.ok && w.beendet, 'AB 2 geschlossen: Aktionen von AB 2 zählen nicht');
+  w = ts(a0, 'gitterStart');
+  pruefe(w.ok && !w.beendet && !L.geschlossen(zs, 1), 'AB 1 bleibt offen, wenn nur AB 2 geschlossen ist (Wortgitter startet)');
+}
+
 // Papier-Wortgitter auf AB 2 (für die Schnellen): eigene Wörter, jedes genau einmal, nur → und ↓ (je 8)
 {
   const { createRequire } = await import('node:module');

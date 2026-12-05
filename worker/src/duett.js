@@ -63,6 +63,17 @@ export class Duett extends DurableObject {
     return { ...L.beamerAnsicht(z, jetzt), ok: true };
   }
 
+  // Beamer: Bearbeitung einer AB schließen (Siegerehrung) bzw. wieder öffnen
+  async schluss(d) {
+    const z = await this.laden();
+    const jetzt = Date.now();
+    L.beamerSchluss(z, d, jetzt);
+    await this.ctx.storage.put('z', z);
+    this.gespeichert = jetzt;
+    L.paaren(z, jetzt);
+    return { ...L.beamerAnsicht(z, jetzt), ok: true };
+  }
+
   async alarm() {
     this.z = null;
     await this.ctx.storage.deleteAll();

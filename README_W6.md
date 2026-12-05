@@ -51,6 +51,16 @@ Unten rechts am Beamer: **„🗑️ Einträge entfernen“** → bei jedem Eint
 - Ist das Handy einer entfernten Person noch offen, meldet es sich **nicht still wieder an**, sondern fragt: „Aus der Team-Rallye entfernt – Wieder anmelden?“
 - Der Beamer überträgt keine Geräte-IDs, nur eine zufällige Kurz-Kennung je Person.
 
+## Beamer: Siegerehrung
+
+Unten rechts am Beamer: **„🏆 Siegerehrung“** – je Beamer-Ansicht (AB 1 und AB 2 getrennt). Die Lehrkraft entscheidet, wann Schluss ist:
+1. **Rückfrage** („Siegerehrung starten? … keine Punkte mehr … wieder öffnen möglich“), ohne PIN.
+2. Die **Bearbeitung dieser AB wird geschlossen:** Die Handys zeigen „🏆 Die Zeit ist um! … Schauen Sie zum Beamer: Gleich ist die Siegerehrung.“ (ohne Platz, damit die Spannung bleibt). Es gibt keine Punkte und keine neuen Teams mehr; Antworten, Wortgitter, Venn-Diagramm und Skalen-Sprint zählen nicht mehr. Die andere AB läuft weiter.
+3. **Treppchen** (Plätze 2 · 1 · 3, Gold/Silber/Bronze) mit den **Top 3 der Gesamtwertung** dieser AB – nur Teams mit Punkten. Die Lehrkraft deckt **Platz 3, 2 und 1 nacheinander** auf (Knopf, Leertaste oder Pfeil → bzw. Presenter). Bei Platz 1 kommt Konfetti. Gleich viele Punkte: Die frühere Ankunft am Etappenziel entscheidet (steht dann klein dabei).
+4. **„Zurück zur Übersicht“** – im Kopf steht dann „🏁 beendet“, der Knopf heißt „Siegerehrung zeigen“ (öffnet das Treppchen ohne Rückfrage noch einmal).
+5. **„Bearbeitung wieder öffnen“** (mit Rückfrage) – z. B. aus Versehen beendet: Die Handys machen dort weiter, wo sie aufgehört haben.
+- Vorschau ohne Netz: `beamer.html?demo=1` (bzw. `&ab=2`) → „🏆 Siegerehrung“.
+
 ## Ablauf am Handy – AB 1
 
 1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** **im Wechsel** (A, B, A, B …). Gezählt werden nur Personen, die gerade dabei sind und noch keinen Partner haben – frühere Anmeldungen am selben Tag (Tests, Handys, die weg sind, fertige Teams) zählen nicht mit. Ausnahme: Ein Handy, das am Anfang kein Netz hatte, behält den Fall, den es ohne Netz bekommen hat (nach Vorname, A–L → A).

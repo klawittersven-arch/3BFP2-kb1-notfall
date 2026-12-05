@@ -198,8 +198,12 @@
     }).then(planen);
   }
 
+  // Die Lehrkraft hat am Beamer die Bearbeitung dieser AB geschlossen (Siegerehrung)
+  function beendet() { return !!(srv && srv.schluss && srv.schluss[AB === 2 ? 'ab2' : 'ab1']); }
+
   function schnellNoetig() {
     if (!srv || !srv.ich) return false;
+    if (beendet()) return false;   // nur noch langsam nachsehen, ob wieder geöffnet wird
     if (srv.ich.status === 'wartet' || srv.ich.status === 'ab2' || srv.ich.status === 'ab2pool') return true;
     if (srv.duett && !imZiel(srv.duett)) return true;
     if (srv.duett && srv.ich.ab2 && !istAb2Phase(srv.duett)) return true;
@@ -314,6 +318,12 @@
     if (!srv || !srv.ich) return;
     if (name) { $wer.hidden = false; $wer.textContent = name + (klasseName(klasse) ? ' · ' + klasseName(klasse) : (PROBE ? ' · Probe' : '')); }
     var d = srv.duett;
+    if (beendet()) {
+      if (ui.modus) { ui = { modus: null }; uiSpeichern(); }
+      sprint.laeuft = false;
+      if (erzwingen || signatur !== 'beendet') { signatur = 'beendet'; beendetZeigen(d); }
+      return;
+    }
     // AB 2 gerade geöffnet: Bonus-Spiel von AB 1 verlassen, damit das Team sich für AB 2 sammelt
     if (d && ((AB === 2 && srv.ich.ab2 && !istAb2Phase(d)) || d.phase === 'venn') && (ui.modus === 'gitter' || ui.modus === 'sprint')) { ui = { modus: null }; uiSpeichern(); }
     if (ui.modus === 'gitter' && d && d.phase === 'ziel') { gitterAktualisieren(erzwingen); return; }
@@ -345,6 +355,16 @@
     if (d.phase === 'quiz') return aufgabenZeigen(d);
     if (d.phase === 'check') return handelnZeigen(d);
     return zielZeigen(d);
+  }
+
+  /* ---------- Siegerehrung: Die Zeit ist um ---------- */
+  function beendetZeigen(d) {
+    zeigen(
+      (d ? '<div class="duettkopf" style="background:' + d.farbe + '"><span class="mini">' + d.emoji + '</span><span>Team ' + esc(d.tier) + '</span></div>' : '') +
+      '<div class="ziel"><div class="flagge">🏆</div><h2>Die Zeit ist um!</h2>' +
+      '<p>Die Team-Rallye ist beendet. Ab jetzt gibt es keine Punkte mehr.</p>' +
+      '<p><b>Schauen Sie zum Beamer: Gleich ist die Siegerehrung.</b></p>' +
+      '<p class="klein">Danke fürs Mitmachen!</p></div>', 'beendet');
   }
 
   /* ---------- Anmeldung ---------- */
@@ -1410,6 +1430,7 @@
     sprintKarte();
   }
   function sprintKarte() {
+    if (!sprint.laeuft) return;   // z. B. Bearbeitung geschlossen (Siegerehrung)
     var S = T.sprint;
     if (sprint.nr >= sprint.karten.length) { kussZeigen(); return; }
     var k = sprint.karten[sprint.nr];
@@ -1443,6 +1464,7 @@
     });
   }
   function kussZeigen() {
+    if (!sprint.laeuft) return;
     var K = T.sprint.kuss;
     if (sprint.kussNr >= K.faelle.length) { sprintEnde(); return; }
     var f = K.faelle[sprint.kussNr];
