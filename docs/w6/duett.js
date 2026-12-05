@@ -400,6 +400,7 @@
       '<p class="hinweis"><b>Start – noch allein:</b> Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten. Dann bekommen Sie Ihr <b>2er-Team</b>. Schwierige Wörter? Hier aufklappen:</p>' +
       woerterhilfeHtml(alt && alt.open) +
       zahlenHtml(srv.statistik) +
+      '<div class="notiz">☝️ Drücken Sie erst auf <b>„Ich bin fertig“</b>, wenn Sie die Aufgaben (<b>' + (f === 'A' ? 'A1 und A2' : 'B1 und B2') + '</b>) vollständig auf dem Papier bearbeitet haben.</div>' +
       '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>', 'arbeiten'
     );
     el('fertig').onclick = function () { ui = { modus: 'check', nr: sitzLesen('checkNr', 0) }; uiSpeichern(); zeichnen(true); };
