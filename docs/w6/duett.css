@@ -123,8 +123,6 @@ input[type=text] { width: 100%; font: inherit; padding: 12px; border: 2px solid 
 }
 .gitter button.start { background: #FFE08A; border-color: #D98B00; }
 .gitter button.ich { background: #BFDCF5; border-color: var(--fallA); }
-.gitter button.partner { background: #F9D2B8; border-color: var(--fallB); }
-.gitter button.beide { background: linear-gradient(135deg, #BFDCF5 50%, #F9D2B8 50%); }
 .gitter button.wackeln { animation: wackeln .3s; background: var(--rot-hell); }
 @keyframes wackeln { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 .wortliste { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }

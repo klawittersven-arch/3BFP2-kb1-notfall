@@ -220,7 +220,7 @@
       ich.status = 'duett';
       srv.duett = { id: 'lokal', emoji: '🤝', tier: 'Duett', farbe: '#3F6C72', art: 'ab', phase: 'erklaeren1', phaseSeit: 0, seed: 1 + (streu(name || 'x') % 100000),
         mitglieder: [{ name: ich.name, fall: ich.fall, ich: true, aktiv: true }, { name: 'Ihr Duett', fall: anderer(ich.fall), ich: false, aktiv: true }],
-        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, gefunden: {}, punkte: 0 }, sprintSumme: 0 };
+        platz: 0, imZiel: 0, strafe: 0, gitter: { start: 0, meine: [], punkte: 0, zeit: 0, bonus: 0, fertig: false, stand: [{ name: ich.name, ich: true, anzahl: 0 }] }, sprintSumme: 0 };
     } else if (d.aktion === 'weiter' && du && du.phase === d.von) {
       du.phase = PHASEN[PHASEN.indexOf(du.phase) + 1];
     } else if (d.aktion === 'antwort' && du && du.phase === 'quiz') {
@@ -231,10 +231,13 @@
       }
     } else if (d.aktion === 'gitterStart' && du && !du.gitter.start) du.gitter.start = jetzt;
     else if (d.aktion === 'wort' && du && du.gitter.start) {
-      if (!du.gitter.gefunden[d.wort]) {
-        du.gitter.gefunden[d.wort] = ich.name;
-        var p = 0; Object.keys(du.gitter.gefunden).forEach(function (w) { p += w.length; });
-        if (Object.keys(du.gitter.gefunden).length === T.wortgitter.woerter.length) {
+      if (!du.gitter.meine) du.gitter.meine = [];   // ältere Offline-Stände
+      if (du.gitter.meine.indexOf(d.wort) < 0 && !du.gitter.fertig) {
+        du.gitter.meine.push(d.wort);
+        du.gitter.stand = [{ name: ich.name, ich: true, anzahl: du.gitter.meine.length }];
+        var p = 0; du.gitter.meine.forEach(function (w) { p += w.length; });
+        if (du.gitter.meine.length === T.wortgitter.woerter.length) {
+          du.gitter.fertig = true;
           du.gitter.zeit = jetzt - du.gitter.start;
           du.gitter.bonus = gitterBonus(du.gitter.zeit);
           p += du.gitter.bonus;
@@ -567,7 +570,7 @@
       (d.strafe ? '<p class="klein">Strafsekunden: ' + d.strafe + '</p>' : '<p class="klein">Ohne Strafsekunden – stark!</p>') +
       '</div>' +
       '<h3>Bonus für die Schnellen (freiwillig)</h3>' +
-      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">Zusammen auf zwei Handys, ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
+      '<button class="bonuskarte" id="b1"><b>🔤 Level 1: ' + esc(T.wortgitter.titel) + '</b><span class="stand">Jede Person findet alle Wörter selbst. Ohne Zeitlimit – wer schnell ist, bekommt Bonuspunkte · ' +
         (d.gitter && d.gitter.punkte ? d.gitter.punkte + ' Punkte' + (d.gitterPlatz ? ' · Platz ' + d.gitterPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
       '<button class="bonuskarte" id="b2"><b>⚡ Level 2: ' + esc(T.sprint.titel) + '</b><span class="stand">Welche Schmerzskala passt? Jede Person spielt allein, die Punkte zählen fürs Duett · ' +
         (d.sprintSumme ? d.sprintSumme + ' Punkte' + (d.sprintPlatz ? ' · Platz ' + d.sprintPlatz : '') : 'noch nicht gespielt') + '</span></button>' +
@@ -661,47 +664,66 @@
     return null;
   }
   var gitterUi = { start: null, gebaut: false, lokalGefunden: {}, fuerStart: 0 };
+  // Wortgitter: Jede Person sucht alle Wörter selbst. Markiert werden nur die eigenen Funde,
+  // vom Duett sieht man nur, wie viele Wörter es schon hat. Fertig ist das Duett, wenn alle alles haben.
+  function gitterMeine(d) {
+    var m = {};
+    (d.gitter.meine || []).forEach(function (w) { m[w] = true; });
+    for (var w in gitterUi.lokalGefunden) m[w] = true;
+    return m;
+  }
+  function gitterStandText(d, nurAndere) {
+    var n = T.wortgitter.woerter.length;
+    return (d.gitter.stand || []).filter(function (x) { return !nurAndere || !x.ich; }).map(function (x) {
+      return (x.anzahl >= n ? '✔ ' : '') + esc(x.ich ? 'Sie' : x.name) + ': ' + x.anzahl + ' von ' + n;
+    }).join(' · ');
+  }
   function gitterAktualisieren(erzwingen) {
     var d = srv.duett;
     if (!d || d.phase !== 'ziel') { ui = { modus: null }; uiSpeichern(); zeichnen(true); return; }
     var W = T.wortgitter;
     var g = gitterBauen(d.seed);
-    var gefunden = {};
-    var k;
-    for (k in d.gitter.gefunden) gefunden[k] = d.gitter.gefunden[k];
-    for (k in gitterUi.lokalGefunden) if (!gefunden[k]) gefunden[k] = gitterUi.lokalGefunden[k];
     // Startzeit des Servers nur als Kennung des Spiels – sie ändert sich nicht, also wird das Gitter nicht neu gebaut
     var start = d.gitter.start || 0;
-    var alle = Object.keys(gefunden).length === W.woerter.length;
+    if (gitterUi.fuerStart !== start) gitterUi.lokalGefunden = {};
+    var meine = gitterMeine(d);
+    var ichFertig = Object.keys(meine).length === W.woerter.length;
+    var alleFertig = !!d.gitter.fertig;
 
-    if (!start || alle) {
+    if (!start || ichFertig || alleFertig) {
       gitterUi.gebaut = false;
-      var sig = 'gitter-' + start + '-' + alle + '-' + d.gitter.punkte + '-' + (d.gitterPlatz || 0);
+      gitterUi.fuerStart = start;
+      var zustand = !start ? 'start' : (alleFertig ? 'ende' : 'warten');
+      var sig = 'gitter-' + start + '-' + zustand + '-' + d.gitter.punkte + '-' + (d.gitterPlatz || 0) + '-' + JSON.stringify(d.gitter.stand || []);
       if (!erzwingen && signatur === sig) return;
       signatur = sig;
       var basis = 0; W.woerter.forEach(function (w) { basis += w.length; });
-      zeigen(
-        duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' +
-        (!start
-          ? '<p>' + fmt(W.anleitung) + '</p><div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
-            '<button class="knopf knopf-gross" id="start">Start</button>' +
-            '<p class="klein">Wenn eine Person auf Start tippt, beginnt das Spiel auf beiden Handys.</p>'
-          : '<div class="ziel"><div class="flagge">🏆</div><h2>Alle Wörter gefunden!</h2>' +
-            (d.gitter.zeit
-              ? '<div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
-                (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' im Wortgitter-Duell</p>' : '') + '</div>' +
-                '<table class="ergebnis"><tr><td>' + W.woerter.length + ' Wörter (je Buchstabe 1 Punkt)</td><td>' + basis + '</td></tr>' +
-                '<tr><td>Ihre Zeit: ' + mmss(d.gitter.zeit) + ' Minuten → Zeitbonus</td><td>+ ' + (d.gitter.bonus || 0) + '</td></tr>' +
-                '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>'
-              : '<p class="klein">Das Ergebnis wird übertragen …</p></div>')) +
-        '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>',
-        'gitter-' + (start ? 'ende' : 'start')
-      );
+      var mehrere = (d.gitter.stand || []).length > 1;
+      var html;
+      if (zustand === 'start') {
+        html = '<p>' + fmt(W.anleitung) + '</p><div class="hinweis">' + fmt(W.punkteRegel) + '</div>' +
+          '<button class="knopf knopf-gross" id="start">Start</button>' +
+          '<p class="klein">Wenn eine Person auf Start tippt, beginnt das Spiel auf allen Handys Ihres Duetts.</p>';
+      } else if (zustand === 'warten') {
+        html = '<div class="ziel"><div class="flagge">⏳</div><h2>Sie haben alle Wörter gefunden!</h2>' +
+          '<p>Ihr Duett ist fertig, wenn jede Person alle Wörter gefunden hat.</p></div>' +
+          '<div class="karte">' + gitterStandText(d, false).split(' · ').join('<br>') + '</div>' +
+          '<p class="klein">Die Zeit für den Bonus läuft weiter, bis alle fertig sind.</p>';
+      } else {
+        html = '<div class="ziel"><div class="flagge">🏆</div><h2>' + (mehrere ? 'Ihr Duett ist fertig!' : 'Alle Wörter gefunden!') + '</h2>' +
+          '<div class="platz">' + (d.gitter.punkte || 0) + ' Punkte</div>' +
+          (d.gitterPlatz ? '<p class="klein">Platz ' + d.gitterPlatz + ' im Wortgitter-Duell</p>' : '') + '</div>' +
+          '<table class="ergebnis"><tr><td>' + W.woerter.length + ' Wörter (je Buchstabe 1 Punkt)</td><td>' + basis + '</td></tr>' +
+          '<tr><td>' + (mehrere ? 'Zeit, bis alle fertig waren' : 'Ihre Zeit') + ': ' + mmss(d.gitter.zeit) + ' Minuten → Zeitbonus</td><td>+ ' + (d.gitter.bonus || 0) + '</td></tr>' +
+          '<tr><td><b>Gesamt</b></td><td>' + (d.gitter.punkte || 0) + '</td></tr></table>';
+      }
+      zeigen(duettKopf(d) + '<h2>🔤 ' + esc(W.titel) + '</h2>' + html +
+        '<button class="knopf knopf-zweit" id="zurueck">← zurück</button>', 'gitter-' + zustand);
       if (el('start')) el('start').onclick = function () { aktion({ aktion: 'gitterStart' }); };
       el('zurueck').onclick = function () { ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       return;
     }
-    // Spiel läuft: das Gitter wird nur einmal gebaut, danach ändern sich nur die Farben
+    // Spiel läuft: das Gitter wird nur einmal gebaut, danach ändern sich nur die Markierungen
     if (!gitterUi.gebaut || gitterUi.fuerStart !== start || !el('gitter')) {
       gitterUi.gebaut = true;
       gitterUi.fuerStart = start;
@@ -711,34 +733,28 @@
       for (var r = 0; r < g.n; r++) for (var c = 0; c < g.n; c++) zellenHtml += '<button data-z="' + (r * g.n + c) + '">' + g.feld[r][c] + '</button>';
       zeigen(
         duettKopf(d) +
-        '<div class="punkte-zeile"><span id="gpunkte"></span><span id="ganz"></span></div>' +
+        '<div class="punkte-zeile"><span id="ganz"></span><span id="gpartner"></span></div>' +
         '<div class="gitter" id="gitter" style="grid-template-columns:repeat(' + g.n + ',1fr)">' + zellenHtml + '</div>' +
         '<div class="wortliste" id="gliste"></div>' +
         '<p class="klein">Ersten und letzten Buchstaben antippen – Wörter stehen in alle Richtungen, auch rückwärts. ' +
-        '<span style="background:#BFDCF5">blau</span> = Sie, <span style="background:#F9D2B8">orange</span> = Ihr Duett. ' +
-        'Kein Zeitlimit – je schneller Sie alle Wörter finden, desto größer der Zeitbonus.</p>' +
+        'Ihre Funde werden <span style="background:#BFDCF5">blau</span>. Ihr Duett sucht auf seinem Handy selbst – Sie sehen nur, wie viele Wörter es schon hat. ' +
+        'Kein Zeitlimit – je schneller alle fertig sind, desto größer der Zeitbonus.</p>' +
         '<button class="link-knopf" id="zurueck">← zurück zum Ziel (Sie können später weitersuchen)</button>',
         'gitter-laeuft'
       );
       el('zurueck').onclick = function () { gitterUi.gebaut = false; ui = { modus: null }; uiSpeichern(); zeichnen(true); };
       Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b) { b.onclick = function () { gitterTippen(Number(b.getAttribute('data-z'))); }; });
     }
-    // Farben und Liste aktualisieren
-    var zellen = el('gitter').querySelectorAll('button');
+    // Eigene Markierungen und Stand aktualisieren
     var marke = {};
-    Object.keys(gefunden).forEach(function (w) {
-      var wer = gefunden[w] === name ? 'ich' : 'partner';
-      (g.lagen[w] || []).forEach(function (z) { marke[z] = marke[z] && marke[z] !== wer ? 'beide' : wer; });
-    });
-    Array.prototype.forEach.call(zellen, function (b, i) {
-      b.classList.remove('ich', 'partner', 'beide');
-      if (marke[i]) b.classList.add(marke[i]);
+    Object.keys(meine).forEach(function (w) { (g.lagen[w] || []).forEach(function (z) { marke[z] = true; }); });
+    Array.prototype.forEach.call(el('gitter').querySelectorAll('button'), function (b, i) {
+      b.classList.toggle('ich', !!marke[i]);
       b.classList.toggle('start', gitterUi.start === i);
     });
-    el('gliste').innerHTML = W.woerter.map(function (w) { return '<span class="' + (gefunden[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
-    var p = 0; Object.keys(gefunden).forEach(function (w) { p += w.length; });
-    el('gpunkte').textContent = 'Punkte: ' + Math.max(p, d.gitter.punkte || 0);
-    el('ganz').textContent = Object.keys(gefunden).length + ' von ' + W.woerter.length + ' Wörtern';
+    el('gliste').innerHTML = W.woerter.map(function (w) { return '<span class="' + (meine[w] ? 'weg' : '') + '">' + w + '</span>'; }).join('');
+    el('ganz').textContent = 'Sie: ' + Object.keys(meine).length + ' von ' + W.woerter.length;
+    el('gpartner').innerHTML = gitterStandText(d, true);
   }
   function gitterTippen(z) {
     var d = srv.duett; var g = gitterBauen(d.seed);
@@ -749,8 +765,8 @@
       var l = g.lagen[w];
       if ((l[0] === a && l[l.length - 1] === z) || (l[0] === z && l[l.length - 1] === a)) treffer = w;
     });
-    if (treffer && !d.gitter.gefunden[treffer] && !gitterUi.lokalGefunden[treffer]) {
-      gitterUi.lokalGefunden[treffer] = name;
+    if (treffer && !gitterMeine(d)[treffer]) {
+      gitterUi.lokalGefunden[treffer] = true;
       vibrieren(60);
       aktion({ aktion: 'wort', wort: treffer });
     } else if (!treffer) {

@@ -25,7 +25,9 @@ export const PARTNER_WEG_MS = 60 * 1000;
 export const ARBEITET_MS = 25 * 60 * 1000;
 export const TRIO_SPAET_MS = 5 * 60 * 1000;
 export const STRAFE_S = 30;
-// Wortgitter: kein Zeitlimit. Wer alle Wörter findet, bekommt einen Zeitbonus:
+// Wortgitter: Jede Person im Duett sucht alle Wörter selbst (Funde werden beim Partner nicht markiert).
+// Ein Wort bringt Punkte (1 je Buchstabe), sobald ALLE im Duett es gefunden haben. Das Duett ist fertig,
+// wenn alle alle Wörter haben. Kein Zeitlimit. Zeitbonus (Zeit bis die letzte Person fertig ist):
 // 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 150 Punkte, nach 15 Minuten 0).
 export const BONUS_S = 15 * 60;
 export const BONUS_PRO_S = 6;
@@ -167,7 +169,7 @@ function neuesDuett(z, mitglieder, art, jetzt) {
     mitglieder: mitglieder.map((p) => p.id), art,
     phase: art === 'solo' ? 'papier' : 'treffen', phaseAt: jetzt, angelegt: jetzt,
     zielAt: 0, strafe: 0, seed: 1 + zufallZahl(2147483646),
-    gitter: { start: 0, gefunden: {}, punkte: 0 }
+    gitter: { start: 0, funde: {}, punkte: 0 }
   };
   z.duette[id] = d;
   for (const p of mitglieder) { p.status = 'duett'; p.duett = id; }
@@ -305,11 +307,14 @@ export function gitterWort(z, id, wort, jetzt) {
   if (!d || d.phase !== 'ziel' || !d.gitter.start) return { ok: false, grund: 'kein-spiel' };
   const w = String(wort || '').toUpperCase();
   if (!WOERTER.includes(w)) return { ok: false, grund: 'ungueltig' };
-  if (!d.gitter.gefunden[w]) {
-    d.gitter.gefunden[w] = p.name;
+  if (!d.gitter.funde) d.gitter.funde = {};
+  const meine = d.gitter.funde[id] || (d.gitter.funde[id] = {});
+  if (!meine[w] && !d.gitter.alleAt) {
+    meine[w] = jetzt;
+    const vonAllen = (x) => d.mitglieder.every((m) => d.gitter.funde[m] && d.gitter.funde[m][x]);
     let punkte = 0;
-    for (const x of Object.keys(d.gitter.gefunden)) punkte += x.length;
-    if (Object.keys(d.gitter.gefunden).length === WOERTER.length) {
+    for (const x of WOERTER) if (vonAllen(x)) punkte += x.length;
+    if (WOERTER.every(vonAllen)) {
       d.gitter.alleAt = jetzt;
       d.gitter.zeit = jetzt - d.gitter.start;
       d.gitter.bonus = gitterBonus(d.gitter.zeit);
@@ -318,6 +323,16 @@ export function gitterWort(z, id, wort, jetzt) {
     d.gitter.punkte = punkte;
   }
   return { ok: true };
+}
+
+// Was ein Handy vom Wortgitter sieht: nur die eigenen Funde, vom Partner nur die Anzahl
+function gitterFuerHandy(z, d, id) {
+  const funde = d.gitter.funde || {};
+  return {
+    start: d.gitter.start, meine: Object.keys(funde[id] || {}), punkte: d.gitter.punkte,
+    zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0, fertig: !!d.gitter.alleAt,
+    stand: d.mitglieder.map((m) => ({ name: z.personen[m].name, ich: m === id, anzahl: Object.keys(funde[m] || {}).length }))
+  };
 }
 
 export function sprint(z, id, punkte) {
@@ -372,10 +387,7 @@ export function handyAnsicht(z, id, jetzt) {
       }),
       platz: platz >= 0 ? platz + 1 : 0, imZiel: liste.length,
       strafe: d.strafe, zielZeit: d.zielAt ? zielZeit(d) : 0,
-      gitter: {
-        start: d.gitter.start, gefunden: d.gitter.gefunden, punkte: d.gitter.punkte,
-        zeit: d.gitter.zeit || 0, bonus: d.gitter.bonus || 0
-      },
+      gitter: gitterFuerHandy(z, d, id),
       sprintSumme: sprintSumme(z, d)
     };
     if (d.phase === 'ziel') {

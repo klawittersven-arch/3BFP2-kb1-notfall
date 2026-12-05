@@ -126,8 +126,8 @@ var W6 = {
     // Großbuchstaben ohne Umlaute – müssen zu WOERTER im Worker passen
     woerter: ['DURCHBLUTUNG', 'MOTORIK', 'KRIBBELN', 'TAUBHEIT', 'NAGELBETT', 'FINGER', 'SCHWELLUNG', 'DRUCK',
       'GIPS', 'SCHIENE', 'SCHLINGE', 'HOCHLAGERN', 'SPEICHE', 'RADIUS', 'PERIOST', 'ALARM'],
-    anleitung: 'Finden Sie zusammen 16 Wörter. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an. Die Wörter stehen in alle Richtungen: waagerecht, senkrecht, schräg – auch rückwärts. Was Ihr Duett findet, leuchtet auch auf dem anderen Handy auf.',
-    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Jeder Buchstabe eines gefundenen Wortes = 1 Punkt. **Zeitbonus:** Finden Sie alle Wörter in weniger als 15 Minuten, gibt es Extrapunkte – je schneller, desto mehr (bis zu 150).'
+    anleitung: '**Jede Person findet alle 16 Wörter selbst** – auf dem eigenen Handy. Was Ihr Duett findet, sehen Sie nicht; Sie sehen nur, wie viele Wörter es schon hat. **Tippen Sie den ersten und den letzten Buchstaben** eines Wortes an. Die Wörter stehen in alle Richtungen: waagerecht, senkrecht, schräg – auch rückwärts.',
+    punkteRegel: 'Sie haben so viel Zeit, wie Sie möchten. Ein Wort bringt Punkte (1 Punkt je Buchstabe), sobald jede Person im Duett es gefunden hat. Ihr Duett ist fertig, wenn jede Person alle 16 Wörter hat. **Zeitbonus:** Ist Ihr Duett in weniger als 15 Minuten fertig, gibt es Extrapunkte – je schneller, desto mehr (bis zu 150).'
   },
 
   /* ---------- Bonus Level 2: Skalen-Sprint ---------- */

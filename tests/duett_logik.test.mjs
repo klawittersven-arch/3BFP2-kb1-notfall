@@ -76,24 +76,32 @@ pruefe(v.duett.phase === 'ziel' && v.duett.platz === 1 && v.duett.strafe === 30,
 console.log('\n== Bonus: Wortgitter und Skalen-Sprint');
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok === false, 'Wort vor dem Start abgelehnt');
 tun(m1, 'gitterStart');
-tun(m1, 'wort', { wort: 'gips' }); tun(m2, 'wort', { wort: 'GIPS' }); tun(m2, 'wort', { wort: 'NAGELBETT' });
+tun(m1, 'wort', { wort: 'gips' }); tun(m1, 'wort', { wort: 'NAGELBETT' });
 pruefe(tun(m2, 'wort', { wort: 'HALLO' }).ok === false, 'fremdes Wort abgelehnt');
+v = tun(m2, 'stand');
+pruefe(v.duett.gitter.meine.length === 0 && v.duett.gitter.stand.find((x) => !x.ich).anzahl === 2 && v.duett.gitter.punkte === 0,
+  'Funde von A sind bei B nicht markiert (B sieht nur: Partner hat 2), noch keine Punkte', v.duett.gitter);
+pruefe(!JSON.stringify(v.duett.gitter).includes('NAGELBETT'), 'B bekommt die Wörter von A gar nicht übertragen');
+tun(m2, 'wort', { wort: 'GIPS' });
 v = tun(m1, 'stand');
-pruefe(v.duett.gitter.punkte === 13 && Object.keys(v.duett.gitter.gefunden).length === 2, 'Punkte = Buchstaben (13), Wort nur einmal gezählt', v.duett.gitter);
+pruefe(v.duett.gitter.punkte === 4 && v.duett.gitter.meine.length === 2, 'Wort zählt erst, wenn beide es haben (GIPS = 4 Punkte)', v.duett.gitter);
 pruefe(L.WOERTER.length === 16 && L.WOERTER.every((w) => /^[A-Z]+$/.test(w) && w.length <= 14), '16 Wörter, nur A–Z, passen ins 14er-Gitter');
 pruefe(L.gitterBonus(0) === 150 && L.gitterBonus(5 * 60000) === 100 && L.gitterBonus(10 * 60000) === 50 && L.gitterBonus(15 * 60000) === 0 && L.gitterBonus(40 * 60000) === 0,
   'Zeitbonus: 150 → 100 (5 min) → 50 (10 min) → 0 ab 15 min');
-const letztes = L.WOERTER[L.WOERTER.length - 1];
-t += 6 * 60 * 1000;   // kein Zeitlimit mehr: nach 6 Minuten zählen Wörter noch
-for (const w of L.WOERTER) if (w !== letztes) tun(m1, 'wort', { wort: w });
-v = tun(m1, 'stand');
 const summe = L.WOERTER.reduce((s, w) => s + w.length, 0);
-pruefe(v.duett.gitter.punkte === summe - letztes.length && !v.duett.gitter.zeit, 'nach 6 min: Wörter zählen weiter, noch kein Bonus', v.duett.gitter);
+t += 6 * 60 * 1000;   // kein Zeitlimit: nach 6 Minuten hat A alle Wörter
+for (const w of L.WOERTER) tun(m1, 'wort', { wort: w });
+v = tun(m1, 'stand');
+pruefe(v.duett.gitter.meine.length === 16 && !v.duett.gitter.fertig && !v.duett.gitter.zeit && v.duett.gitter.punkte === 4,
+  'A hat alle 16, B noch nicht → Duett noch nicht fertig, kein Bonus', v.duett.gitter);
+const letztes = L.WOERTER[L.WOERTER.length - 1];
+for (const w of L.WOERTER) if (w !== letztes) tun(m2, 'wort', { wort: w });
 t += 4 * 60 * 1000;   // insgesamt 10 Minuten
 tun(m2, 'wort', { wort: letztes });
 v = tun(m1, 'stand');
-pruefe(v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 50 && v.duett.gitter.punkte === summe + 50, 'alle Wörter nach 10 min → Zeit + 50 Bonuspunkte', v.duett.gitter);
-pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) mehr in der Antwort');
+pruefe(v.duett.gitter.fertig && v.duett.gitter.zeit === 10 * 60000 && v.duett.gitter.bonus === 50 && v.duett.gitter.punkte === summe + 50,
+  'B fertig nach 10 min → Duett fertig: alle Buchstaben + 50 Bonuspunkte', v.duett.gitter);
+pruefe(!('rest' in v.duett.gitter), 'keine Restzeit (keine Uhr) in der Antwort');
 t += 20 * 60 * 1000;
 pruefe(tun(m1, 'wort', { wort: 'GIPS' }).ok && tun(m1, 'stand').duett.gitter.punkte === summe + 50, 'späte Anfrage ok, Punkte bleiben gleich');
 tun(m1, 'sprint', { punkte: 640 }); tun(m2, 'sprint', { punkte: 500 }); tun(m2, 'sprint', { punkte: 300 });
