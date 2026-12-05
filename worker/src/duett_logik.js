@@ -63,7 +63,7 @@ export const WORT_PUNKTE = 5;
 export const SPRINT_TEILER = 15;
 // Wortgitter: Das Team sucht zusammen – was eine Person findet, ist bei allen im Team markiert.
 // Jedes gefundene Wort bringt WORT_PUNKTE. Das Team ist fertig, wenn alle Wörter gefunden sind
-// (dann ist für alle im Team der Skalen-Sprint frei). Kein Zeitlimit. Zeitbonus (Zeit bis zum letzten Wort):
+// (der Skalen-Sprint ist der Bonus von AB 2). Kein Zeitlimit. Zeitbonus (Zeit bis zum letzten Wort):
 // 1 Punkt für je BONUS_PRO_S Sekunden unter BONUS_S (also höchstens 20 Punkte, nach 15 Minuten 0).
 export const BONUS_S = 15 * 60;
 export const BONUS_PRO_S = 45;
