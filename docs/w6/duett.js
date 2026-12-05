@@ -345,12 +345,19 @@
     var F = T.faelle[f];
     return '<div class="karte fallkarte" style="background:' + F.farbe + '"><div class="buchstabe">' + f + '</div><div class="name">' + esc(F.kurz) + '</div><div class="ort">' + esc(F.ort) + '</div></div>';
   }
+  // Wörterhilfe zum Aufklappen (steht nicht mehr auf dem AB)
+  function woerterhilfeHtml(offen) {
+    return '<details class="woerterhilfe"' + (offen ? ' open' : '') + '><summary>📖 Wörterhilfe – schwierige Wörter</summary><dl>' +
+      T.woerterhilfe.map(function (w) { return '<dt>' + esc(w[0]) + '</dt><dd>' + esc(w[1]) + '</dd>'; }).join('') + '</dl></details>';
+  }
   function arbeitenZeigen() {
     var f = srv.ich.fall;
+    var alt = el('inhalt').querySelector('details.woerterhilfe');
     zeigen(
       '<h2>Ihr Fall</h2>' + fallkarte(f) +
       '<p>' + fmt(T.faelle[f].auftrag) + '</p>' +
-      '<p class="hinweis"><b>Start – noch allein:</b> Ihr Handy darf jetzt in die Tasche. Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten. Dann bekommen Sie Ihr <b>2er-Team</b>.</p>' +
+      '<p class="hinweis"><b>Start – noch allein:</b> Wenn Sie fertig sind, öffnen Sie diese Seite wieder und tippen unten. Dann bekommen Sie Ihr <b>2er-Team</b>. Schwierige Wörter? Hier aufklappen:</p>' +
+      woerterhilfeHtml(alt && alt.open) +
       zahlenHtml(srv.statistik) +
       '<button class="knopf knopf-gross" id="fertig">Ich bin fertig ✔</button>', 'arbeiten'
     );
@@ -452,11 +459,11 @@
     return '<div class="duettkopf" style="background:' + d.farbe + '"><span class="mini">' + d.emoji + '</span><span>Team ' + esc(d.tier) + ' · mit ' + esc(partnerText(d)) + '</span></div>' +
       (i < 0 ? '' : '<div class="schritte" aria-hidden="true">' + PHASEN_AB1.slice(0, 4).map(function (p, k) { return '<span class="' + (k <= i ? 'an' : '') + '"></span>'; }).join('') + '</div>');
   }
-  // Für AB 2 (in der Folgewoche): Den Namen des Team-Partners auf AB 1 notieren
+  // Für AB 2 (auch Wochen später): Den Namen des Team-Partners oben auf AB 1 notieren
   function partnerNotieren(d) {
     var a = andere(d);
     if (!a.length || srv.lokal) return '';
-    return '<div class="notiz">✍️ Schreiben Sie auf <b>AB 1, Seite 3</b>: Mein Team-Partner: <b>' + a.map(function (m) { return esc(m.name); }).join(' und ') + '</b></div>';
+    return '<div class="notiz">✍️ Schreiben Sie <b>oben auf AB 1</b> ins Feld „Team-Partner“: <b>' + a.map(function (m) { return esc(m.name); }).join(' und ') + '</b></div>';
   }
   // „Etappe 2 · Venn-Diagramm: 4:12 min – Platz 3 von 5 Teams“ (Platz kann sich noch ändern)
   function etappeText(d, key) {
@@ -541,7 +548,7 @@
     } else {
       html += '<h2>Etappe 1 · Hören Sie zu: ' + esc(T.faelle[fallJetzt].kurz) + '</h2>' +
         '<p>Ihr Team-Partner erklärt Ihnen den Fall. <b>Haken Sie ab</b>, was erklärt wurde. Fehlt etwas? <b>Fragen Sie nach!</b> Diese Etappe hat keine Wertung.</p>' +
-        '<p class="klein">Notieren Sie Stichworte auf AB 1, Seite 3 – im Ziel-Quiz kommen Fragen zu diesem Fall.</p>';
+        '<p class="klein">Gut zuhören: Im Ziel-Quiz kommen Fragen zu diesem Fall.</p>';
       liste = T.faelle[fallJetzt].checkliste;
       html += hakenHtml(liste, haken);
       gate = true; knopfText = d.phase === 'erklaeren1' && d.art === 'ab' ? 'Alles abgehakt – jetzt erkläre ich' : 'Alles abgehakt – weiter zu Etappe 2 (Ziel-Quiz)';
@@ -605,7 +612,8 @@
       '<button class="knopf knopf-gross" id="vpruefen">Prüfen</button>' +
       '<div id="vrueck">' + rueck + '</div>' +
       (a.length ? '<p class="klein">' + a.map(function (m) { return esc(m.name) + ': ' + (m.vennFertig ? '✔ alles richtig' : 'trägt noch ein'); }).join(' · ') + '</p>' : '') +
-      '<details class="aussagen"><summary>Aussagen anzeigen</summary><ol>' + V.aussagen.map(function (x) { return '<li value="' + x.nr + '">' + esc(x.text) + '</li>'; }).join('') + '</ol></details>',
+      '<details class="aussagen"><summary>Aussagen anzeigen</summary><ol>' + V.aussagen.map(function (x) { return '<li value="' + x.nr + '">' + esc(x.text) + '</li>'; }).join('') + '</ol></details>' +
+      woerterhilfeHtml(false),
       'venn-' + d.id
     );
     vennBereich(d, fertig);

@@ -205,3 +205,10 @@ details.aussagen ol { padding-left: 26px; }
 
 /* Hinweis: Partnernamen auf AB 1 notieren (für AB 2) */
 .notiz { background: #FFF8E1; border-left: 4px solid #BF9000; border-radius: 8px; padding: .6em .8em; margin: .8em 0; font-size: .95em; }
+
+/* Wörterhilfe am Handy (steht nicht mehr auf dem AB) */
+.woerterhilfe { background: #F5F7F8; border: 1px solid #D5DEE1; border-radius: 10px; padding: .5em .8em; margin: .8em 0; }
+.woerterhilfe summary { font-weight: 700; cursor: pointer; padding: .3em 0; }
+.woerterhilfe dl { margin: .4em 0 .2em; }
+.woerterhilfe dt { font-weight: 700; margin-top: .45em; }
+.woerterhilfe dd { margin: 0 0 0 .1em; color: #44545A; }

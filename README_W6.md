@@ -7,7 +7,8 @@ Zwei Arbeitsblätter zu **Frakturen Teil 2** (alte Planung: Radius- und Grünhol
 - **AB 1 (Pflicht):** Start allein → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz (Top 10) → Gesamtwertung, danach Bonus-Etappen.
   In sich abgeschlossen – die Stunde kann nach AB 1 enden.
 - **AB 2 (Maximalplanung):** Venn-Diagramm Mia ↔ Frau Kern im selben Team (Top 10). Direkt im Anschluss oder in einer späteren Stunde.
-  Die SuS notieren dafür ihren Team-Partner auf AB 1, Seite 3 (das Handy zeigt den Namen an).
+  Die SuS tragen dafür ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“ statt „Datum“; das Handy zeigt den Namen an).
+- Zusammen **2 AB mit 4 Seiten**. Die **Wörterhilfe** steht am Handy (aufklappbar beim Alleinarbeiten und beim Venn-Diagramm).
 
 Liegt nach der Klassenarbeit – daher ohne Klausurtraining, dafür mit neuen Aufgabentypen. Kompartmentsyndrom nur in einem
 Satz in der Infobox (ohne Aufgabe); Schmerzassessment in der Infobox und als freiwillige Bonus-Etappe.
@@ -23,22 +24,20 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 | …/w6/duett.html?probe=1 · …/w6/duett.html?ab=2&probe=1 · …/w6/beamer.html?klasse=probe | **Ausprobieren** in einem eigenen Probe-Raum (zählt nicht für die Klassen) |
 | …/w6/beamer.html?demo=1 | Beamer-Vorschau mit erfundenen Namen, ohne Server |
 
-## AB 1 (2 Blätter, 4 Seiten) – Pflicht
+## AB 1 (1 Blatt, 2 Seiten) – Pflicht
 
-1. **Seite 1:** Titel, Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu den vorherigen Stunden, ohne Wochenangabe: Reposition/Retention → Gips;
+1. **Seite 1:** Titel (Name, Team-Partner), Team-Rallye mit QR-Code, **Infobox** „Warum ist das wichtig?“ (Bezug zu den vorherigen Stunden, ohne Wochenangabe: Reposition/Retention → Gips;
    warum DMS, Kompartmentsyndrom; distale Radius- und Grünholzfraktur im Vergleich mit zwei Bildern; Schmerz nach Alter einschätzen), **DMS-Karte**
    (ohne Alarmzeichen hochlagern, bei Alarmzeichen **auf Herzhöhe** – Ich-kann-Liste KA 2).
 2. **Seite 2 (allein):** Fall A Mia – A1 10 Aussagen und Beobachtungen (Mia, Vater, eigene Prüfung) D/M/S/Schmerz oder „–“,
-   normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, drei Maßnahmen. Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
-   danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, drei Maßnahmen.
-   A2 und B2 haben je zwei Teilaufgaben mit großen Schreibzeilen.
-3. **Seite 3 (im Team):** Feld **„Mein Team-Partner (für AB 2)“**, Etappe 1 erklären mit Notizzeilen zum Fall des Partners, Etappe 2 Ziel-Quiz, Bonus-Etappen.
-4. **Seite 4:** Wörterhilfe, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy, festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
+   normal oder Alarm, mit Fallen (Juckreiz, beide Hände kühl → Seitenvergleich); A2 Vater beurteilen, drei Maßnahmen (je 4 Schreibzeilen). Fall B Nachtdienst – B1 DMS-Verlauf von Frau Kern (verharmlost, Alarm **mitten im Verlauf** um 00:00,
+   danach wirken die Maßnahmen) und Herrn Weber (klagt viel, nie Alarm); B2 ab wann/bei wem, drei Maßnahmen (je 3 Schreibzeilen).
+   Unten über beide Spalten: **Etappe 2 · Ziel-Quiz** (kurz; Etappe 1 Erklären leitet das Handy an).
 
 ## AB 2 (1 Blatt, 2 Seiten) – Maximalplanung „Kind oder alter Mensch? Zwei Brüche im Vergleich“
 
-1. **Seite 1:** Titel, Team-Rallye AB 2 mit eigenem QR-Code, Feld „Mein Team-Partner aus AB 1“, **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze).
-2. **Seite 2:** Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“), 16 Aussagen, großes Venn-Diagramm, Eintrag am Handy, Bonus.
+1. **Seite 1:** Titel (Name, Team-Partner), Team-Rallye AB 2 mit eigenem QR-Code, **Kurz erinnert** (beide Fälle mit Bild, auch für Fehlende), Was ist ein Venn-Diagramm? (Beispiel Hund/Katze), Vorgehen mit **Tipp** („Regeln zur Pflege mit Gips gelten für jeden mit Gips – also für beide“).
+2. **Seite 2:** 16 Aussagen, Venn-Diagramm, Eintrag am Handy, **Wortgitter auf Papier** als Notlösung ohne Handy/Internet (gleiche 16 Wörter und Regeln wie am Handy, festes Gitter aus `werkzeuge/w6_wortgitter_papier.js`; LSG: Wörter gelb, erster Buchstabe orange, Leserichtung in der Liste).
    Die Aussagen sind trennscharf: jede ist entweder ein **Merkmal aus einem Fall** (nur Mia / nur Frau Kern) oder eine **Regel für alle mit Gips** (beide).
    Texte und Lösung stehen nur in `docs/w6/inhalte.js` (`W6.venn`) – AB, LSG und Handy lesen sie von dort; die Lösung muss zu `VENN_LOESUNG` im Worker passen.
 
@@ -48,7 +47,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 1. **Anmelden:** Vorname + Anfangsbuchstabe, Klasse (wird mit den KB-II-Übungen geteilt). Der Server verteilt **Fall A (Mia, 7)** und **Fall B (Nachtdienst: Frau Kern, Herr Weber)** gleichmäßig.
 2. **Start allein** (Seiten 1 und 2, Handy darf in die Tasche). Dann **„Ich bin fertig“** → **Fertig-Check** (3 Fragen zum eigenen Fall, falsche Antwort = 5 s Pause).
-3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs) und bitten, den Namen auf AB 1, Seite 3 zu notieren.
+3. **Warten → 2er-Team:** Die Person, die am längsten wartet, bekommt die nächste fertige Person mit dem **anderen** Fall. Beide Handys zeigen den Namen und dasselbe **Tier-Zeichen** (z. B. 🦊 Team Fuchs) und bitten, den Namen oben auf AB 1 (Feld „Team-Partner“) einzutragen.
    - **Code-Tausch:** Jedes Handy zeigt einen dreistelligen **Team-Code**. Jede Person tippt den Code vom Handy des Partners ein (Trio: im Kreis). Erst dann beginnt Etappe 1 – so müssen sich die Teams wirklich zusammensetzen.
    - Gleicher Fall nur, wenn niemand mit dem anderen Fall mehr arbeitet oder nach 150 s Wartezeit.
    - Allein übrig und niemand arbeitet mehr: nach 100 s **Trio** (sonst nach 5 min); ganz allein: **Solo** (liest den anderen Fall selbst und hakt ab, dann Ziel-Quiz).
@@ -60,7 +59,7 @@ automatisch (je Klasse und Tag) und wird am selben Tag gelöscht. Die Beamer-Ans
 
 ## Ablauf am Handy – AB 2 (`duett.html?ab=2`)
 
-Die App merkt sich Teams **nur am selben Tag** (der Raum wird nach 14 h gelöscht; auf iPhones löscht Safari außerdem gespeicherte Daten oft nach 7 Tagen). Deshalb steht der Name des Partners auf AB 1.
+Die App merkt sich Teams **nur am selben Tag** (der Raum wird nach 14 h gelöscht; auf iPhones löscht Safari außerdem gespeicherte Daten oft nach 7 Tagen). Deshalb steht der Name des Partners oben auf AB 1.
 
 - **Gleicher Tag wie AB 1:** Das Handy kennt das Team. Wer AB 2 öffnet, sieht „Warten auf …“, bis alle im Team den QR-Code von AB 2 gescannt haben – dann startet das Venn-Diagramm. Meldet sich ein Team-Mitglied nicht mehr (60 s), führt „Mein Team-Partner ist heute nicht da“ zur Team-Suche; das AB-1-Ergebnis bleibt beim alten Team.
 - **Spätere Stunde (neuer Raum):** Anmelden ohne Fall. Jedes Handy zeigt einen **Code**; beide tippen **gegenseitig** den Code des anderen ein → neues Team, direkt beim Venn-Diagramm. Das Handy zeigt, wer schon den eigenen Code eingetippt hat.
@@ -81,7 +80,7 @@ Wer kein Handy hat, folgt dem Hinweis auf dem AB (gleiche Regel).
 
 ## Arbeitsblatt, Lösung, Folien
 
-`node werkzeuge/ab_w6.js` → AB 1 `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (4 Seiten) und AB 2 `arbeitsblatt/TB2_W6_KB1_AB2_Bruchvergleich_AFG.docx` / `…_LSG.docx` (2 Seiten); LSG mit Ablauf, Planungshinweis (AB 1 Pflicht, AB 2 Maximalplanung) und Quellen · Druckfassungen `…_AFG_Druck.pdf`
+`node werkzeuge/ab_w6.js` → AB 1 `arbeitsblatt/TB2_W6_KB1_AB1_DMS_Gipspflege_AFG.docx` / `…_LSG.docx` (2 Seiten) und AB 2 `arbeitsblatt/TB2_W6_KB1_AB2_Bruchvergleich_AFG.docx` / `…_LSG.docx` (2 Seiten); LSG mit Ablauf, Planungshinweis (AB 1 Pflicht, AB 2 Maximalplanung) und Quellen · Druckfassungen `…_AFG_Druck.pdf`
 `node werkzeuge/praes_w6.js` → `…_AB1_DMS_Gipspflege_Folie.pptx` (5 Folien) und `…_AB2_Bruchvergleich_Folie.pptx` (3 Folien), feste Farben zum Einfügen in eigene Präsentationen
 `node werkzeuge/w6_bilder.js` (Venn-Diagramm leer/Lösung und Beispiel Hund/Katze) · `node werkzeuge/qr_w6.js` (QR-Codes AB 1 und AB 2)
 

@@ -77,6 +77,8 @@ try {
   const As = handys.filter((h) => h.fall === 'A'), Bs = handys.filter((h) => h.fall === 'B');
   pruefe(As.length === 2 && Bs.length === 2, 'Fälle verteilt: 2 × A, 2 × B', handys.map((h) => h.fall));
   await handys[0].s.screenshot({ path: path.join(ERG, 'w6_1_fall.png') });
+  await handys[0].s.click('details.woerterhilfe summary');
+  pruefe((await handys[0].s.textContent('details.woerterhilfe')).includes('Kompartmentsyndrom'), 'Wörterhilfe am Handy aufklappbar');
 
   const beamerCtx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
   const beamer = await beamerCtx.newPage();
@@ -187,7 +189,7 @@ try {
   const etappenText = await d1[0].s.textContent('.etappen');
   pruefe(!/Venn-Diagramm/.test(etappenText) && /Ziel-Quiz/.test(etappenText) && /Top 10/.test(etappenText), 'Ziel zeigt die Etappe Ziel-Quiz mit Platz', etappenText);
   const notiz = await d1[0].s.textContent('.notiz');
-  pruefe(notiz.includes('AB 1, Seite 3') && notiz.includes(d1[1].name), 'Ziel: Hinweis „Team-Partner auf AB 1 notieren“ mit Namen', notiz);
+  pruefe(notiz.includes('oben auf AB 1') && notiz.includes(d1[1].name), 'Ziel: Hinweis „Team-Partner oben auf AB 1 eintragen“ mit Namen', notiz);
   pruefe((await d1[0].s.textContent('.ziel')).includes('30'), '30 Strafsekunden angezeigt');
   await d1[0].s.screenshot({ path: path.join(ERG, 'w6_5_ziel.png') });
 
@@ -408,7 +410,7 @@ try {
     await s2.waitForSelector('#code2', { timeout: 6000 });
     neu.push({ s: s2, vor, code: (await s2.textContent('.codebox b')).trim() });
   }
-  pruefe(neu.every((x) => /^\d{3}$/.test(x.code)) && neu[0].code !== neu[1].code && /AB 1, Seite 3/.test(await neu[0].s.textContent('main')), 'beide sehen „Team finden“ mit eigenem Code und Hinweis auf AB 1, Seite 3');
+  pruefe(neu.every((x) => /^\d{3}$/.test(x.code)) && neu[0].code !== neu[1].code && /oben auf AB 1/.test(await neu[0].s.textContent('main')), 'beide sehen „Team finden“ mit eigenem Code und Hinweis „oben auf AB 1“');
   await neu[0].s.fill('#code2', neu[1].code); await neu[0].s.click('#code2Ok');
   await neu[1].s.waitForFunction(() => /hat Ihren Code eingetippt/.test(document.querySelector('main').textContent), null, { timeout: 5000 });
   pruefe(true, 'B sieht: „Elif S. hat Ihren Code eingetippt“');

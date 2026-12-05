@@ -125,9 +125,9 @@ async function bauen(ab) {
   {
     const s = neu('Im Team: zwei Etappen', 'Ihr 2er-Team gegen alle anderen Teams der Klasse');
     const box = [
-      ['FaComments', 'Etappe 1 · Fälle erklären', 'Wer zuhört, hakt am Handy ab, fragt nach und notiert Stichworte auf Seite 3. Ohne Wertung – gründlich zählt.', C.petrol],
+      ['FaComments', 'Etappe 1 · Fälle erklären', 'Wer zuhört, hakt am Handy ab und fragt nach. Ohne Wertung – gründlich zählt.', C.petrol],
       ['FaStopwatch', 'Etappe 2 · Ziel-Quiz', 'Startet, wenn beide erklärt haben. Fragen zum Fall des Partners, falsche Antwort = 30 Strafsekunden.', C.B],
-      ['FaPenAlt', 'Team-Partner notieren', 'Schreiben Sie den Namen auf Seite 3. Mit AB 2 arbeiten Sie später im selben Team weiter.', C.A]
+      ['FaPenAlt', 'Team-Partner notieren', 'Tragen Sie den Namen oben auf AB 1 ein. Mit AB 2 arbeiten Sie später im selben Team weiter.', C.A]
     ];
     for (let i = 0; i < 3; i++) {
       const y = 2.0 + i * 1.5;
@@ -137,12 +137,12 @@ async function bauen(ab) {
       t(s, box[i][2], { x: 1.9, y: y + 0.55, w: 5.8, h: 0.7, fontSize: 15, color: C.grau });
     }
     karte(s, 8.2, 2.0, 4.5, 1.75, C.Ahell, C.A, 'Partner-Feld');
-    t(s, '✍️ Mein Team-Partner:', { x: 8.4, y: 2.15, w: 4.1, h: 0.45, fontSize: 18, bold: true, color: C.A });
+    t(s, '✍️ Oben auf AB 1 – Team-Partner:', { x: 8.4, y: 2.15, w: 4.1, h: 0.45, fontSize: 17, bold: true, color: C.A });
     s.addShape(pres.shapes.LINE, { x: 8.45, y: 3.35, w: 4.0, h: 0, line: { color: C.grau, width: 1.5 }, objectName: 'Schreiblinie' });
     karte(s, 8.2, 3.95, 4.5, 2.6, C.gelb, 'BF9000', 'Wertung');
     t(s, '🏅 Top 10 am Beamer', { x: 8.4, y: 4.05, w: 4.1, h: 0.45, fontSize: 19, bold: true });
     t(s, 'Ziel-Quiz: Es zählt nur die Zeit für das Quiz – auch Teams, die später starten, können gewinnen. Gesamtwertung: der Zieleinlauf.', { x: 8.4, y: 4.55, w: 4.1, h: 1.9, fontSize: 15 });
-    s.addNotes('Seite 3 kurz zeigen. Während Etappe 1 notiert die zuhörende Person Stichworte zum Fall des Partners (hilft im Ziel-Quiz und bei AB 2). Das Handy zeigt den Namen des Team-Partners – bitte auf AB 1, Seite 3 eintragen lassen: Wird AB 2 erst in einer späteren Stunde gemacht, finden sich die Teams so wieder. Sicherung im Plenum: A1/A2, B1/B2 (Lösung in der LSG). AB 2 (Venn-Diagramm) ist Maximalplanung.');
+    s.addNotes('Etappe 1 leitet das Handy an (Checkliste für die zuhörende Person). Das Ziel-Quiz steht kurz unten auf Seite 2. Das Handy zeigt den Namen des Team-Partners – bitte oben auf AB 1 ins Feld „Team-Partner“ eintragen lassen: Wird AB 2 erst in einer späteren Stunde gemacht, finden sich die Teams so wieder. Sicherung im Plenum: A1/A2, B1/B2 (Lösung in der LSG). AB 2 (Venn-Diagramm) ist Maximalplanung.');
   }
 
   /* 5 Ziel und Bonus-Etappen */
@@ -160,7 +160,7 @@ async function bauen(ab) {
       t(s, ks[i][1], { x: x + 0.2, y: 3.5, w: 3.45, h: 0.55, fontSize: 18, bold: true, align: 'center' });
       t(s, ks[i][2], { x: x + 0.3, y: 4.1, w: 3.25, h: 1.7, fontSize: 15, color: C.grau, align: 'center' });
     }
-    t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass beide Etappen fertig sind. Ohne Handy: Wortgitter auf Seite 4.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
+    t(s, 'Die Bonus-Etappen sind freiwillig. Wichtig ist, dass beide Etappen fertig sind.', { x: 0.6, y: 6.15, w: 12.1, h: 0.5, fontSize: 16, italic: true, color: C.grau, align: 'center' });
     s.addNotes('Gesamtwertung: Zeit seit Beginn + 30 s je falscher Quiz-Antwort. Etappen-Top-10 am Beamer wechseln alle 8 Sekunden (nur Etappen, die schon ein Team geschafft hat: Ziel-Quiz, Wortgitter, Skalen-Sprint). Der Skalen-Sprint greift das Schmerzassessment spielerisch auf (Pflegias Bd. 1 S. 729–731: KUSS – Therapiebedarf ab 4 Punkten; BESD bei Demenz ohne Auskunft; bei leichter Demenz Selbsteinschätzung).');
   }
 
@@ -189,7 +189,7 @@ async function bauen(ab) {
   {
     const s = neu('So läuft AB 2', 'Wieder als 2er-Team – am besten mit Ihrem Team-Partner aus AB 1');
     const schritte = [
-      ['FaUserFriends', 'Team aus AB 1', 'Der Name steht auf AB 1, Seite 3. Zusammensetzen!'],
+      ['FaUserFriends', 'Team aus AB 1', 'Der Name steht oben auf AB 1 (Team-Partner). Zusammensetzen!'],
       ['FaQrcode', 'QR-Code scannen', 'AB 1 war heute? Dann geht es direkt weiter. Sonst: Code vom Handy des Partners eintippen.'],
       ['FaDotCircle', 'Venn-Diagramm', 'Erst auf dem Blatt, dann jede Person am eigenen Handy. Top 10 nach Zeit.'],
       ['FaUserPlus', 'Partner fehlt?', '„Mein Team-Partner ist heute nicht da“ – das Handy teilt Ihnen jemanden zu.']
@@ -204,7 +204,7 @@ async function bauen(ab) {
     s.addImage({ path: QR2, x: 10.95, y: 2.0, w: 1.75, h: 1.75, objectName: 'QR-Code AB 2' });
     t(s, 'Scannen Sie jetzt!', { x: 10.75, y: 3.85, w: 2.15, h: 0.4, fontSize: 15, bold: true, align: 'center', color: C.petrol });
     karte(s, 0.6, 5.9, 12.1, 0.85, 'F2F2F2', 'BFBFBF', 'Ohne Handy');
-    t(s, 'Kein Handy oder kein Netz?  Arbeiten Sie mit Ihrem Team-Partner nur auf Papier.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
+    t(s, 'Kein Handy oder kein Netz?  Venn-Diagramm nur auf Papier – für die Schnellen gibt es das Wortgitter auf Seite 2.', { x: 0.85, y: 6.0, w: 11.6, h: 0.65, fontSize: 16, valign: 'middle' });
     s.addNotes('Gleicher Tag wie AB 1: Das Handy kennt das Team – sobald beide den QR-Code von AB 2 gescannt haben, startet das Venn-Diagramm. Spätere Stunde: Der Raum vom letzten Mal ist gelöscht. Beide tippen gegenseitig den Code vom Handy des anderen ein. Fehlt der Partner: „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy bildet neue Teams aus allen, deren Partner fehlt (wer übrig bleibt, kommt nach knapp 2 Minuten als Dritte/r in ein Team oder arbeitet allein). Beamer (freiwillig): …/w6/beamer.html?klasse=k2&ab=2.');
   }
 

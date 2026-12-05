@@ -1,12 +1,11 @@
 /* Arbeitsblätter Woche 6 (alte Planung, SW 11) – Team-Rallye (digitales Lerntempoduett, docs/w6/duett.html).
-   AB 1 (Pflicht) „Zwei Brüche, ein Gips – DMS kontrollieren und beraten“, 2 Blätter = 4 Seiten:
-     S. 1  Titel, Team-Rallye (QR), Infobox „Warum ist das wichtig?“ mit zwei Bruchbildern, DMS-Karte
-     S. 2  Fall A (Mia) | Fall B (Nachtdienst: Frau Kern, Herr Weber) – allein
-     S. 3  Im Team: Team-Partner notieren, Etappe 1 Fälle erklären (mit Notizen), Etappe 2 Ziel-Quiz, Bonus
-     S. 4  Wörterhilfe, Wortgitter auf Papier (Notlösung ohne Handy/Internet)
+   AB 1 (Pflicht) „Zwei Brüche, ein Gips – DMS kontrollieren und beraten“, 1 Blatt = 2 Seiten:
+     S. 1  Titel (Name, Team-Partner), Team-Rallye (QR), Infobox „Warum ist das wichtig?“ mit zwei Bruchbildern, DMS-Karte
+     S. 2  Fall A (Mia) | Fall B (Nachtdienst: Frau Kern, Herr Weber) – allein; unten Etappe 2 · Ziel-Quiz
    AB 2 (Maximalplanung) „Kind oder alter Mensch? Zwei Brüche im Vergleich“, 1 Blatt = 2 Seiten:
-     S. 1  Titel, Team-Rallye AB 2 (QR mit ?ab=2), Team-Partner aus AB 1, Kurz erinnert (beide Fälle), Was ist ein Venn-Diagramm?
-     S. 2  Vorgehen mit Tipp, 16 Aussagen, Venn-Diagramm, Handy-Eintrag, Bonus
+     S. 1  Titel (Name, Team-Partner), Team-Rallye AB 2 (QR mit ?ab=2), Kurz erinnert (beide Fälle), Was ist ein Venn-Diagramm?, Vorgehen mit Tipp
+     S. 2  16 Aussagen, Venn-Diagramm, Handy-Eintrag, Wortgitter auf Papier (Notlösung ohne Handy/Internet)
+   Die Wörterhilfe steht am Handy (W6.woerterhilfe in docs/w6/inhalte.js).
    Bilder: werkzeuge/bilder/w6_radius.png, w6_gruenholz.png (w6_bruchbilder.js), w6_venn_*.png (w6_bilder.js).
    Venn-Aussagen und Lösung kommen aus docs/w6/inhalte.js (W6.venn) – genau wie am Handy.
    Das Papier-Wortgitter kommt aus w6_wortgitter_papier.js (gleiche Wörter und Regeln wie am Handy, fester Startwert).
@@ -52,19 +51,19 @@ const LERNZIEL2 = 'Lernziel: Ich kann vergleichen, was in der Pflege bei einem K
 
 const SCHRITTE = [
   ['①', 'QR-Code scannen, anmelden. Ihr Handy sagt Ihnen: **Fall A** oder **Fall B**.'],
-  ['②', '**Start – allein:** Infobox und DMS-Karte lesen. Dann **nur Ihren Fall** auf Seite 2 bearbeiten. Schwierige Wörter: **Wörterhilfe auf Seite 4**.'],
+  ['②', '**Start – allein:** Infobox und DMS-Karte lesen. Dann **nur Ihren Fall** auf Seite 2 bearbeiten. Schwierige Wörter: **Wörterhilfe am Handy**.'],
   ['③', 'Fertig? Am Handy **„Ich bin fertig“** → Fertig-Check → Ihr Handy bildet Ihr **2er-Team**. **Setzen Sie sich zusammen** und tippen Sie den **Team-Code** Ihres Partners ein.'],
-  ['④', '**Ihr Team gegen alle Teams der Klasse:** Etappe 1 Fälle erklären (S. 3) · Etappe 2 Ziel-Quiz am Handy – mit **Top 10** und **Gesamtwertung**.']
+  ['④', '**Ihr Team gegen alle Teams der Klasse:** Etappe 1 Fälle erklären · Etappe 2 Ziel-Quiz (unten auf Seite 2) – mit **Top 10** und **Gesamtwertung**.']
 ];
 const OHNE_HANDY = 'Kein Handy? Vorname A–L → Fall A, sonst Fall B. Fertig? Suchen Sie jemanden mit dem anderen Fall.';
 
 const SCHRITTE2 = [
-  ['①', '**Ihr Team aus AB 1:** Der Name steht auf **AB 1, Seite 3**. Tragen Sie ihn unten ein und **setzen Sie sich zusammen**.'],
+  ['①', '**Ihr Team aus AB 1:** Der Name steht **oben auf AB 1** (Team-Partner). Tragen Sie ihn auch oben ein und **setzen Sie sich zusammen**.'],
   ['②', 'QR-Code scannen, anmelden. War AB 1 **heute**, geht es im selben Team direkt weiter. Sonst: **Code** vom Handy Ihres Partners eintippen.'],
   ['③', '**Venn-Diagramm** (Seite 2): erst auf dem Blatt, dann am Handy. Ihr Team ist im Ziel, wenn bei Ihnen **beiden** alles richtig ist. **Top 10** nach Zeit.'],
   ['④', '**Partner heute nicht da?** Am Handy tippen: „Mein Team-Partner aus AB 1 ist heute nicht da“. Das Handy teilt Ihnen jemanden zu.']
 ];
-const OHNE_HANDY2 = 'Kein Handy? Arbeiten Sie mit Ihrem Partner nur auf Papier.';
+const OHNE_HANDY2 = 'Kein Handy? Venn-Diagramm nur auf Papier – für die Schnellen das Wortgitter auf Seite 2.';
 
 // AB 2: Kurz erinnert – die beiden Fälle aus AB 1 (für alle, die AB 1 nicht dabeihaben oder gefehlt haben)
 const ERINNERT = [
@@ -112,9 +111,9 @@ const MIA = [
   { wer: '💬', text: '„Der Gips ist so schwer und langweilig.“', dms: '–', alarm: false }
 ];
 const A2 = [
-  { frage: 'a) Mias Vater sagt: **„Kinder übertreiben doch immer. Das ist bestimmt nichts.“** **Beurteilen** Sie die Aussage. Begründen Sie mit **zwei** Alarmzeichen aus A1.', zeilen: 5,
+  { frage: 'a) Mias Vater sagt: **„Kinder übertreiben doch immer. Das ist bestimmt nichts.“** **Beurteilen** Sie die Aussage. Begründen Sie mit **zwei** Alarmzeichen aus A1.', zeilen: 4,
     lsg: ['z. B.: Die Aussage ist **falsch** (1 P.). Alarmzeichen (je 1 P., höchstens 2): Kribbeln („Ameisen“) · kleiner Finger spürt nichts (Taubheit) · Finger werden dicker (Schwellung nimmt zu) · Nagel bleibt länger als 2 s weiß · Zeigefinger bewegt sich kaum · Gips drückt, Schmerz nimmt zu. Kinder beschreiben Beschwerden mit eigenen Worten → ernst nehmen.'] },
-  { frage: 'b) **Nennen** Sie **drei** Maßnahmen, die Sie jetzt sofort durchführen.', zeilen: 5,
+  { frage: 'b) **Nennen** Sie **drei** Maßnahmen, die Sie jetzt sofort durchführen.', zeilen: 4,
     lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · Mia und den Vater beruhigen und informieren'] }
 ];
 
@@ -131,9 +130,9 @@ const WEBER = [
   { zeit: '02:00', befund: 'Befund wie um 20:30 Uhr.', sagt: '„Jetzt muss ich auch noch auf die Toilette. Und der Gips stört!“', alarm: false }
 ];
 const B2 = [
-  { frage: 'a) **Ab welcher Uhrzeit** müssen Sie handeln – und **bei wem**? Begründen Sie mit **zwei** Alarmzeichen.', zeilen: 4,
+  { frage: 'a) **Ab welcher Uhrzeit** müssen Sie handeln – und **bei wem**? Begründen Sie mit **zwei** Alarmzeichen.', zeilen: 3,
     lsg: ['**00:00 Uhr bei Frau Kern** (1 P.). Alarmzeichen (je 1 P., höchstens 2): Finger dick, blass, kühler als rechts · Nagel erst nach 4 s rosa · bewegt die Finger kaum · Daumen kribbelt. 22:00 Uhr ist **kein** Alarm: Beide Hände sind kühl (Seitenvergleich).'] },
-  { frage: 'b) Was tun Sie direkt, nachdem Sie die Alarmzeichen erkannt haben? **Nennen** Sie **drei** Maßnahmen.', zeilen: 4,
+  { frage: 'b) Was tun Sie direkt, nachdem Sie die Alarmzeichen erkannt haben? **Nennen** Sie **drei** Maßnahmen.', zeilen: 3,
     lsg: ['z. B. (je 1 P., höchstens 3): sofort Pflegefachkraft bzw. Ärztin/Arzt informieren · Gips **nicht selbst öffnen** (lockern oder spalten nur nach Anordnung) · Arm **auf Herzhöhe** lagern, nicht höher · DMS **engmaschig** kontrollieren · dokumentieren · bei Frau Kern bleiben, beruhigen'] }
 ];
 
@@ -141,23 +140,7 @@ const B2 = [
 const VENN_FELD = { m: 'nur Mia', k: 'nur Frau Kern', b: 'beide' };
 const AUSSAGEN = W6.venn.aussagen.map((a) => ({ nr: a.nr, text: a.text, wo: VENN_FELD[a.wo] }));
 
-const WOERTER = [
-  ['Grünholzfraktur', 'Bruch bei Kindern, die Knochenhaut bleibt ganz'],
-  ['distale Radiusfraktur', 'Speiche nahe am Handgelenk gebrochen'],
-  ['Durchblutung', 'Blut fließt in die Finger'],
-  ['Motorik', 'Bewegung'],
-  ['Sensibilität', 'Gefühl, Spüren'],
-  ['Nagelbettprobe', 'Nagel drücken, Farbe ansehen'],
-  ['Seitenvergleich', 'mit der gesunden Hand vergleichen'],
-  ['engmaschig', 'in kurzen Abständen'],
-  ['Kompartmentsyndrom', 'Druck im Gewebe zu hoch, Muskeln und Nerven bekommen zu wenig Sauerstoff'],
-  ['auf Herzhöhe', 'so hoch wie das Herz, nicht höher'],
-  ['verharmlosen', 'etwas kleiner machen, als es ist'],
-  ['NRS', 'Zahl von 0 bis 10 für den Schmerz'],
-  ['Gesichterskala', 'Bilder von Gesichtern: froh bis traurig'],
-  ['Gipsschiene', 'Gips, der den Arm nicht ganz umschließt'],
-  ['Etappe', 'ein Teil eines Rennens']
-];
+// Wörterhilfe: am Handy (W6.woerterhilfe in docs/w6/inhalte.js)
 
 /* ---------- Bausteine ---------- */
 function bauen(lsg, ab = 1) {
@@ -227,10 +210,10 @@ function bauen(lsg, ab = 1) {
   const QUELLEN = '**Quellen:** Pflegias Bd. 2 S. 353–355 (Gipsschiene bei frischer Fraktur, Aushärten ca. 24 h, Kunststoff leichter für Kinder und Ältere, hochlagern, Schlinge, Komplikationen sofort melden), S. 474–475 (Grünholzfraktur, DMS, Ruhigstellung); Bd. 1 S. 729–731 (Schmerzskalen); Ich-kann-Liste KA 2 W5/6 (DMS, Warnzeichen, **Kompartmentsyndrom** – steht nicht in Pflegias –, Lagerung auf Herzhöhe bei Verdacht, Gipspflege, Schmerzinstrumente nach Alter). Achtung: Ohne Alarmzeichen wird hochgelagert, bei Alarmzeichen auf Herzhöhe.';
   if (lsg && ab === 1) {
     kinder.push(kasten([emo('🧑‍🏫 '), new TextRun({ text: 'Lösung und Ablauf für Lehrkräfte (nicht austeilen)', bold: true, font: SCHRIFT })], [
-      p('**Planung:** **AB 1 ist Pflicht** und in sich abgeschlossen (Lerntempoduett mit Sicherung). **AB 2 (Venn-Diagramm) ist komplett Maximalplanung** – direkt im Anschluss oder in einer späteren Stunde. Damit die Teams sich wiederfinden, notieren die SuS ihren Team-Partner auf AB 1, S. 3 (das Handy zeigt den Namen an).', { run: { size: 18 } }),
+      p('**Planung:** **AB 1 ist Pflicht** und in sich abgeschlossen (Lerntempoduett mit Sicherung). **AB 2 (Venn-Diagramm) ist komplett Maximalplanung** – direkt im Anschluss oder in einer späteren Stunde. Damit die Teams sich wiederfinden, tragen die SuS ihren Team-Partner oben auf AB 1 ein (Feld „Team-Partner“; das Handy zeigt den Namen an).', { run: { size: 18 } }),
       p('**Zeit (ca. 90 min):** Einstieg mit Folien 10 min · Start allein (Infobox, DMS-Karte, Fall A oder B) ca. 25 min · Team-Bildung mit Code-Tausch automatisch am Handy · Etappe 1 Erklären 2 × 4 min · Etappe 2 Ziel-Quiz 3 min · Sicherung im Plenum 15–20 min (A1/A2, B1/B2). Puffer für Langsame; wer im Ziel ist, spielt freiwillig die Bonus-Etappen (Wortgitter mit Training, Skalen-Sprint).', { run: { size: 18 } }),
       p('**Methode:** Lerntempoduett (Mattes, Methoden für den Unterricht, S. 52) als **Team-Rallye**: Das Handy bildet die 2er-Teams zufällig, bevorzugt Fall A + Fall B. Zusammensetzen wird mit einem **Team-Code** geprüft (jede Person tippt den Code vom Handy des Partners ein). **Wertungen:** Gesamtwertung = Zieleinlauf; Top 10: Ziel-Quiz (Zeit + Strafsekunden), Wortgitter und Skalen-Sprint (Punkte). Erklären ohne Wertung.', { run: { size: 18 } }),
-      p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen; als Bonus das **Wortgitter auf Papier** (S. 4, ohne Wertung).', { run: { size: 18 } }),
+      p('**Nichts starten:** Der Raum entsteht beim ersten Handy (je Klasse und Tag) und wird am selben Tag gelöscht. **Beamer (freiwillig):** …/w6/beamer.html?klasse=k1 bzw. ?klasse=k2. **Vorher testen:** …/w6/duett.html?probe=1. **Ohne Netz/ohne Handy:** Fall nach Vorname (A–L → A), Partner selbst suchen. Das **Wortgitter auf Papier** steht auf AB 2 (S. 2, ohne Wertung). **Wörterhilfe:** am Handy (Knopf beim Alleinarbeiten).', { run: { size: 18 } }),
       p(QUELLEN, { run: { size: 18 } })
     ], { fill: F.GELB_HELL, kopfFill: 'FFE699', rand: 'BF9000' }));
     kinder.push(p('', { spacing: { after: 60 } }));
@@ -239,14 +222,14 @@ function bauen(lsg, ab = 1) {
     kinder.push(kasten([emo('🧑‍🏫 '), new TextRun({ text: 'Lösung und Ablauf für Lehrkräfte (nicht austeilen)', bold: true, font: SCHRIFT })], [
       p('**Planung:** AB 2 ist **Maximalplanung** – nur, wenn Zeit ist. Voraussetzung: AB 1 ist bearbeitet und gesichert (beide Fälle bekannt). Direkt im Anschluss an AB 1 oder in einer späteren Stunde.', { run: { size: 18 } }),
       p('**Zeit (ca. 30–40 min):** kurzer Einstieg mit Folie 5 min · Team finden 3 min · Venn-Diagramm auf Papier und am Handy ca. 12–15 min · Sicherung 10 min (Lösung unten). Wer im Ziel ist, spielt freiwillig die Bonus-Etappen.', { run: { size: 18 } }),
-      p('**Team finden:** **Gleicher Tag wie AB 1:** QR-Code von AB 2 scannen – das Handy kennt das Team und startet das Venn-Diagramm, sobald beide gescannt haben. **Spätere Stunde:** Der Name steht auf AB 1, S. 3; beide tippen gegenseitig den Code vom Handy des anderen ein. **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy teilt zu (zu zweit; wer übrig bleibt, kommt nach knapp 2 min als Dritte/r in ein Team oder arbeitet allein).', { run: { size: 18 } }),
-      p('**Beamer (freiwillig):** …/w6/beamer.html?klasse=k2&ab=2 (der QR-Code am Beamer führt dann zu AB 2). **Vorher testen:** …/w6/duett.html?ab=2&probe=1. **Wertung:** Top 10 nach der Zeit für das Venn-Diagramm. Das Handy nennt nur die **Anzahl** der Fehler.', { run: { size: 18 } }),
+      p('**Team finden:** **Gleicher Tag wie AB 1:** QR-Code von AB 2 scannen – das Handy kennt das Team und startet das Venn-Diagramm, sobald beide gescannt haben. **Spätere Stunde:** Der Name steht oben auf AB 1 (Feld „Team-Partner“); beide tippen gegenseitig den Code vom Handy des anderen ein. **Partner fehlt:** „Mein Team-Partner aus AB 1 ist heute nicht da“ – das Handy teilt zu (zu zweit; wer übrig bleibt, kommt nach knapp 2 min als Dritte/r in ein Team oder arbeitet allein).', { run: { size: 18 } }),
+      p('**Beamer (freiwillig):** …/w6/beamer.html?klasse=k2&ab=2 (der QR-Code am Beamer führt dann zu AB 2). **Vorher testen:** …/w6/duett.html?ab=2&probe=1. **Wertung:** Top 10 nach der Zeit für das Venn-Diagramm. Das Handy nennt nur die **Anzahl** der Fehler. **Ohne Handy/Netz:** Venn-Diagramm nur auf Papier; als Bonus das **Wortgitter auf Papier** (S. 2, ohne Wertung).', { run: { size: 18 } }),
       p('**Regel für die Aussagen:** Jede Aussage ist entweder ein **Merkmal aus einem Fall** oder eine **Regel für alle mit Gips** (→ beide). Das steht als Tipp auf dem Blatt. ' + QUELLEN, { run: { size: 18 } })
     ], { fill: F.GELB_HELL, kopfFill: 'FFE699', rand: 'BF9000' }));
     kinder.push(p('', { spacing: { after: 60 } }));
   }
 
-  // Titelkasten mit Lernziel, Name, Datum
+  // Titelkasten mit Lernziel, Name und Team-Partner (für AB 2, auch Wochen später)
   const titelBlock = (titel, lernziel) => {
     const rt = rahmen(BLAU, 8);
     return tab([6400, 1866, 1600], [
@@ -254,7 +237,7 @@ function bauen(lsg, ab = 1) {
       new TableRow({ children: [
         zelle([p([new TextRun({ text: lernziel, italics: true, font: SCHRIFT, size: 17, color: GRAU })], { spacing: { after: 0 } })], 6400, { borders: rt }),
         zelle([p([new TextRun({ text: 'Name:', font: SCHRIFT, size: 16, color: GRAU })], { spacing: { after: 0 } })], 1866, { borders: rt }),
-        zelle([p([new TextRun({ text: 'Datum:', font: SCHRIFT, size: 16, color: GRAU })], { spacing: { after: 0 } })], 1600, { borders: rt })
+        zelle([p([new TextRun({ text: 'Team-Partner:', font: SCHRIFT, size: 16, color: GRAU })], { spacing: { after: 0 } })], 1600, { borders: rt })
       ] })
     ]);
   };
@@ -271,15 +254,6 @@ function bauen(lsg, ab = 1) {
       zelle([p([bild(qrDatei, 2.4, 2.4)], { alignment: AlignmentType.CENTER, spacing: { after: 0 } })], qrW, { borders: { top: rb, bottom: rb, right: rb, left: keinRand }, shading: hell(F.BLAU_HELL), verticalAlign: VerticalAlign.CENTER })
     ] })]);
   };
-  // Feld „Mein Team-Partner“ (Name + Linie)
-  const partnerFeld = (text, hinweis) => tab([3900, BREITE - 3900], [new TableRow({ height: { value: 520, rule: HeightRule.ATLEAST }, children: [
-    new TableCell({ width: { size: 3900, type: WidthType.DXA }, borders: ohneRaender, verticalAlign: VerticalAlign.BOTTOM, margins: { left: 0, right: 80, top: 0, bottom: 40 },
-      children: [p([emo('✍️ ', { size: 20 }), ...runs(text, { size: 20, bold: true })], { spacing: { after: 0 } })] }),
-    new TableCell({ width: { size: BREITE - 3900, type: WidthType.DXA }, borders: { top: keinRand, left: keinRand, right: keinRand, bottom: { style: BorderStyle.SINGLE, size: 6, color: '595959' } },
-      verticalAlign: VerticalAlign.BOTTOM, margins: { left: 80, right: 0, top: 0, bottom: 40 },
-      children: [p(hinweis ? [new TextRun({ text: hinweis, italics: true, font: SCHRIFT, size: 15, color: 'A6A6A6' })] : [], { alignment: AlignmentType.RIGHT, spacing: { after: 0 } })] })
-  ] })], { borders: ohneRaender });
-
   if (ab === 1) {
   /* ================= AB 1 · SEITE 1 ================= */
   kinder.push(titelBlock(TITEL, LERNZIEL));
@@ -420,92 +394,16 @@ function bauen(lsg, ab = 1) {
     zelle(fallB, BREITE - spalte, { borders: rahmen(ORANGE, 12), margins: { top: 80, bottom: 80, left: 100, right: 100 } })
   ] })]));
 
-  /* ================= AB 1 · SEITE 3: Im Team – Etappe 1 und 2 ================= */
-  kinder.push(neueSeite());
-  kinder.push(kasten([emo('👥 '), new TextRun({ text: 'Ab jetzt im Team – Ihr Team gegen alle anderen Teams der Klasse', bold: true, font: SCHRIFT, color: 'FFFFFF' })], [
-    p(runs('Sie sind jetzt ein **2er-Team**. Sie bekommen nur zusammen Punkte und Plätze. Jede Person schreibt auf ihr **eigenes** Blatt.', { size: 19 }), { spacing: { after: 60, line: 240 } }),
-    partnerFeld('Mein Team-Partner (für AB 2):', '')
-  ], { fill: F.BLAU_HELL, kopfFill: BLAU, rand: BLAU }));
-
-  kinder.push(auftrag('🗣️', 'Etappe 1 · Fälle erklären', '👥 im Team', BLAU_D, 160, 24));
+  // Unten auf Seite 2: Etappe 2 · Ziel-Quiz (Etappe 1 – Fälle erklären – leitet das Handy an)
+  kinder.push(auftrag('🏁', 'Etappe 2 · Ziel-Quiz', '👥 im Team, jede Person am eigenen Handy', BLAU_D, 40, 22));
   kinder.push(kasten(null, [
-    p(runs('Fall A erklärt **Mia**, Fall B erklärt den **Nachtdienst**. Nutzen Sie Ihre Lösungen von Seite 2. Wer zuhört, hakt am Handy ab und **fragt nach**. Diese Etappe hat keine Wertung – gründlich ist wichtiger als schnell.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
-    p(runs('**Notizen zum Fall Ihres Team-Partners** (Stichworte): Wer? Welcher Bruch? Welche Alarmzeichen? Was tun Sie?', { size: 18 }), { spacing: { after: 20, line: 240 } }),
-    linien(8, BREITE - 200, [
-      'z. B. **Fall A:** Mia (7), Grünholzfraktur, frische Gipsschiene · Alarm: Kribbeln („Ameisen“), kleiner Finger taub, Finger dicker, Nagel > 2 s weiß, Zeigefinger kaum beweglich, Schmerz nimmt zu · normal: Faust, Juckreiz, beide Hände kühl (Seitenvergleich) · sofort melden, Gips nicht öffnen, Herzhöhe, DMS engmaschig, dokumentieren.',
-      'z. B. **Fall B:** Frau Kern (72), distale Radiusfraktur · 00:00 Uhr Alarm (dick, blass, kühler, Nagel 4 s, Finger kaum beweglich, Daumen kribbelt) · verharmlost → die Befunde zählen · Maßnahmen wie oben · Herr Weber klagt viel, DMS aber immer normal.'
-    ], 500)
+    p([emo('📱 '), ...runs('Nach Etappe 1 (Fälle erklären) am Handy: Fragen zum **Fall Ihres Team-Partners** und eine Frage zum Gips. Falsche Antwort = **30 Strafsekunden**. **Top 10** und **Gesamtwertung** am Beamer. Schnell fertig? **Bonus-Etappen** am Handy.', { size: 18 })], { spacing: { after: 0, line: 236 } })
   ], { fill: F.BLAU_HELL, rand: BLAU }));
-
-  kinder.push(auftrag('🏁', 'Etappe 2 · Ziel-Quiz', '👥 im Team, jede Person am eigenen Handy', BLAU_D, 160, 24));
-  kinder.push(kasten(null, [
-    p([emo('📱 '), ...runs('Das Ziel-Quiz startet am Handy, sobald Sie beide Ihren Fall erklärt haben. Jede Person beantwortet Fragen zum **Fall ihres Team-Partners** und eine Frage zum Gips. Die Zeit läuft, jede falsche Antwort = **30 Strafsekunden**.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
-    p([emo('🏅 '), ...runs('**Wertung:** die Zeit für das Quiz plus Strafsekunden – Top 10 am Beamer. Danach: **Zieleinlauf** – die Gesamtwertung.', { size: 18 })], { spacing: { after: 40, line: 240 } }),
-    p([emo('🏆 '), ...runs('**Für die Schnellen – Bonus-Etappen am Handy:** **Wortgitter** (mit kurzem Training) und **Skalen-Sprint**.', { size: 18 })], { spacing: { after: 0, line: 240 } }),
-    p(runs('Auch hier gibt es eine Top 10. Kein Handy oder kein Internet? Das **Wortgitter auf Seite 4** geht auch auf Papier.', { size: 18 }), { spacing: { after: 0, line: 240 } })
-  ], { fill: F.BLAU_HELL, rand: BLAU }));
-
-  /* ================= AB 1 · SEITE 4: Wörterhilfe, Wortgitter auf Papier ================= */
-  kinder.push(neueSeite());
-  // Wörterhilfe
-  const sp = Math.floor((BREITE - 240) / 3);
-  const hilfe = (paare) => paare.map(([w, e]) => p([new TextRun({ text: w + ': ', bold: true, font: SCHRIFT, size: 16 }), new TextRun({ text: e, font: SCHRIFT, size: 16 })], { spacing: { after: 20, line: 222 } }));
-  kinder.push(kasten([emo('🔤 '), new TextRun({ text: 'Wörterhilfe', bold: true, font: SCHRIFT, size: 19 })], [
-    tab([sp, sp, sp], [new TableRow({ children: [
-      zelle(hilfe(WOERTER.slice(0, 5)), sp, { borders: ohneRaender }),
-      zelle(hilfe(WOERTER.slice(5, 10)), sp, { borders: ohneRaender }),
-      zelle(hilfe(WOERTER.slice(10)), sp, { borders: ohneRaender })
-    ] })], { borders: ohneRaender })
-  ], { fill: 'F2F2F2', kopfFill: 'D9D9D9', rand: 'A6A6A6' }));
-  kinder.push(abstand(100));
-
-  // Wortgitter auf Papier – Notlösung ohne Handy oder Internet (in der LSG: Wörter gelb hinterlegt, Richtung in der Liste)
-  const G = papierGitter();
-  const ZELLE = 400, GITTER_W = G.n * ZELLE, LUECKE = 160, rechtsW = BREITE - 200 - GITTER_W - LUECKE;
-  const loesung = new Set(Object.values(G.lagen).flat());
-  const anfang = new Set(Object.values(G.lagen).map((z) => z[0]));
-  const strichG = rahmen('A6A6A6', 4);
-  const gitterTab = tab(Array(G.n).fill(ZELLE), G.feld.map((zeile, r) => new TableRow({ height: { value: ZELLE, rule: HeightRule.EXACT }, cantSplit: true,
-    children: zeile.map((b, c) => {
-      const an = lsg && loesung.has(r * G.n + c);
-      return new TableCell({ width: { size: ZELLE, type: WidthType.DXA }, borders: strichG, verticalAlign: VerticalAlign.CENTER,
-        margins: { top: 0, bottom: 0, left: 0, right: 0 }, shading: hell(an ? (anfang.has(r * G.n + c) ? 'F4B183' : 'FFE699') : 'FFFFFF'),
-        children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0, line: 240 },
-          children: [new TextRun({ text: b, font: SCHRIFT, size: 22, bold: an, color: lsg && !an ? 'A6A6A6' : '000000' })] })] });
-    }) })), { borders: ohneRaender });
-  const PFEILE = ['→', '↓', '↘', '↗', '←', '↑', '↖', '↙'];
-  const pfeil = (t) => new TextRun({ text: t, font: 'Segoe UI Symbol', size: 18, bold: true });
-  const wortZeile = (w) => p([
-    new TextRun({ text: lsg ? '☒ ' : '☐ ', font: 'Segoe UI Symbol', size: 18 }),
-    new TextRun({ text: w, font: SCHRIFT, size: 18 }),
-    ...(lsg ? [new TextRun({ text: '  ', size: 18 }), pfeil(PFEILE[G.richtung[w]])] : [])
-  ], { spacing: { after: 30, line: 240 } });
-  const halbW = Math.floor(rechtsW / 2);
-  const rechts = [
-    p(runs('Finden Sie die **16 Wörter**. **Kreisen Sie jedes Wort ein** und haken Sie es in der Liste ab.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
-    p([...runs('**Achtung – 8 Richtungen:** ', { size: 18 }), pfeil('→ ← ↓ ↑ ↘ ↖ ↗ ↙')], { spacing: { after: 30, line: 240 } }),
-    p(runs('**Mehr als die Hälfte** der Wörter steht **rückwärts** (von rechts nach links) oder **von unten nach oben** – auch schräg.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
-    p(runs('Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
-    lsg && p(loes('Lösung: gelb = Wort, **orange = erster Buchstabe**, Pfeil = Leserichtung.', { size: 18 }), { spacing: { after: 80, line: 240 } }),
-    tab([halbW, rechtsW - halbW], [new TableRow({ children: [
-      zelle(G.woerter.slice(0, 8).map(wortZeile), halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 0, right: 40 } }),
-      zelle(G.woerter.slice(8).map(wortZeile), rechtsW - halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 40, right: 0 } })
-    ] })], { borders: ohneRaender })
-  ];
-  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Wortgitter auf Papier – nur wenn Sie kein Handy oder kein Internet haben', bold: true, font: SCHRIFT, size: 19 })], [
-    tab([GITTER_W, LUECKE, rechtsW], [new TableRow({ cantSplit: true, children: [
-      zelle([gitterTab], GITTER_W, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
-      zelle([p([])], LUECKE, { borders: ohneRaender }),
-      zelle(rechts, rechtsW, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } })
-    ] })], { borders: ohneRaender })
-  ], { fill: 'FFF8E1', kopfFill: 'FFE699', rand: 'BF9000' }));
   } else {
   /* ================= AB 2 · SEITE 1 ================= */
   kinder.push(titelBlock(TITEL2, LERNZIEL2));
   kinder.push(abstand());
   kinder.push(rallyKasten('So läuft es: Team-Rallye AB 2 – Ihr Team gegen die ganze Klasse', SCHRITTE2, OHNE_HANDY2 + ' Kein QR-Scanner? ' + LINK2, QR2));
-  kinder.push(abstand(60));
-  kinder.push(partnerFeld('Mein Team-Partner aus AB 1:', ''));
   kinder.push(abstand(140));
 
   // Kurz erinnert: beide Fälle mit Bild
@@ -538,14 +436,12 @@ function bauen(lsg, ab = 1) {
       ], BREITE - 200 - bspW, { borders: ohneRaender, verticalAlign: VerticalAlign.CENTER })
     ] })], { borders: ohneRaender })
   ], { fill: 'F2F2F2', kopfFill: 'D9D9D9', rand: 'A6A6A6' }));
-  kinder.push(p([new TextRun({ text: 'Schwierige Wörter? Die Wörterhilfe steht auf AB 1, Seite 4.', italics: true, font: SCHRIFT, size: 16, color: GRAU })], { spacing: { before: 80, after: 0 } }));
-
-  /* ================= AB 2 · SEITE 2: Venn-Diagramm ================= */
-  kinder.push(neueSeite());
-  kinder.push(auftrag('🔵', 'Mia, Frau Kern – oder beide?', '👥 im Team, jede Person schreibt auf ihr eigenes Blatt', BLAU_D, 0, 24));
+  kinder.push(auftrag('🔵', 'Mia, Frau Kern – oder beide?', '👥 im Team, jede Person schreibt auf ihr eigenes Blatt', BLAU_D, 160, 24));
   kinder.push(p(runs('**So gehen Sie vor:**  ① Lesen Sie eine Aussage.  ② Fragen Sie: Gilt sie für Mia? Gilt sie für Frau Kern?  ③ Schreiben Sie die **Nummer** in das richtige Feld: nur Mia → **links** · nur Frau Kern → **rechts** · beide → **Mitte**.', { size: 19 }), { spacing: { before: 40, after: 60, line: 240 } }));
   kinder.push(kasten(null, [p([emo('💡 '), ...runs(W6.venn.tipp, { size: 19 })], { spacing: { after: 0, line: 240 } })], { fill: 'FFF8E1', rand: 'BF9000' }));
-  kinder.push(abstand(80));
+
+  /* ================= AB 2 · SEITE 2: Aussagen, Venn-Diagramm, Wortgitter ================= */
+  kinder.push(neueSeite());
 
   const half = Math.ceil(AUSSAGEN.length / 2);
   const aussageZeile = (a) => [
@@ -556,12 +452,51 @@ function bauen(lsg, ab = 1) {
   kinder.push(tab([520, BREITE / 2 - 520, 520, BREITE / 2 - 520], Array.from({ length: half }, (_, i) => new TableRow({ cantSplit: true, children: [
     ...aussageZeile(AUSSAGEN[i]), ...aussageZeile(AUSSAGEN[i + half])
   ] }))));
-  kinder.push(p([bild(path.join(__dirname, 'bilder', lsg ? 'w6_venn_lsg.png' : 'w6_venn_leer.png'), 17.2, +(17.2 * 5.34 / 14.2).toFixed(2))], { alignment: AlignmentType.CENTER, spacing: { before: 80, after: 60 } }));
+  kinder.push(p([bild(path.join(__dirname, 'bilder', lsg ? 'w6_venn_lsg.png' : 'w6_venn_leer.png'), 14.2, 5.34)], { alignment: AlignmentType.CENTER, spacing: { before: 40, after: 40 } }));
   kinder.push(kasten([emo('📱 '), new TextRun({ text: 'Dann am Handy eintragen', bold: true, font: SCHRIFT, size: 19, color: BLAU_D })], [
-    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt Ihnen, **wie viele** Nummern noch falsch sind – aber nicht, welche. Dann besprechen Sie es im Team und prüfen noch einmal. Erst wenn bei Ihnen **beiden** alles richtig ist, ist Ihr Team im Ziel.', { size: 18 }), { spacing: { after: 30, line: 240 } }),
-    p([emo('🏅 '), ...runs('**Wertung:** die Zeit, die Ihr Team für das Venn-Diagramm braucht – Top 10 am Beamer.', { size: 18 })], { spacing: { after: 30 } }),
-    p([emo('🏆 '), ...runs('**Für die Schnellen:** Bonus-Etappen am Handy (**Wortgitter**, **Skalen-Sprint**) – falls Sie sie bei AB 1 noch nicht gespielt haben.', { size: 18 })], { spacing: { after: 0, line: 240 } })
+    p(runs('Jede Person tippt die Nummern auf dem **eigenen Handy** ein: Nummer antippen → Feld antippen → **„Prüfen“**. Das Handy sagt nur, **wie viele** Nummern falsch sind. Besprechen Sie es im Team und prüfen Sie noch einmal. Wenn bei Ihnen **beiden** alles richtig ist, ist Ihr Team im Ziel – **Top 10** nach Zeit. **Für die Schnellen:** Bonus-Etappen am Handy.', { size: 18 }), { spacing: { after: 0, line: 236 } })
   ], { fill: F.BLAU_HELL, kopfFill: 'BDD7EE', rand: BLAU }));
+  kinder.push(abstand(80));
+  // Wortgitter auf Papier – Notlösung ohne Handy oder Internet (in der LSG: Wörter gelb hinterlegt, Richtung in der Liste)
+  const G = papierGitter();
+  const ZELLE = 340, GITTER_W = G.n * ZELLE, LUECKE = 160, rechtsW = BREITE - 200 - GITTER_W - LUECKE;
+  const loesung = new Set(Object.values(G.lagen).flat());
+  const anfang = new Set(Object.values(G.lagen).map((z) => z[0]));
+  const strichG = rahmen('A6A6A6', 4);
+  const gitterTab = tab(Array(G.n).fill(ZELLE), G.feld.map((zeile, r) => new TableRow({ height: { value: ZELLE, rule: HeightRule.EXACT }, cantSplit: true,
+    children: zeile.map((b, c) => {
+      const an = lsg && loesung.has(r * G.n + c);
+      return new TableCell({ width: { size: ZELLE, type: WidthType.DXA }, borders: strichG, verticalAlign: VerticalAlign.CENTER,
+        margins: { top: 0, bottom: 0, left: 0, right: 0 }, shading: hell(an ? (anfang.has(r * G.n + c) ? 'F4B183' : 'FFE699') : 'FFFFFF'),
+        children: [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0, line: 240 },
+          children: [new TextRun({ text: b, font: SCHRIFT, size: 20, bold: an, color: lsg && !an ? 'A6A6A6' : '000000' })] })] });
+    }) })), { borders: ohneRaender });
+  const PFEILE = ['→', '↓', '↘', '↗', '←', '↑', '↖', '↙'];
+  const pfeil = (t) => new TextRun({ text: t, font: 'Segoe UI Symbol', size: 18, bold: true });
+  const wortZeile = (w) => p([
+    new TextRun({ text: lsg ? '☒ ' : '☐ ', font: 'Segoe UI Symbol', size: 18 }),
+    new TextRun({ text: w, font: SCHRIFT, size: 18 }),
+    ...(lsg ? [new TextRun({ text: '  ', size: 18 }), pfeil(PFEILE[G.richtung[w]])] : [])
+  ], { spacing: { after: 30, line: 240 } });
+  const halbW = Math.floor(rechtsW / 2);
+  const rechts = [
+    p(runs('Finden Sie die **16 Wörter**. **Kreisen Sie jedes Wort ein** und haken Sie es in der Liste ab.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
+    p([...runs('**Achtung – 8 Richtungen:** ', { size: 18 }), pfeil('→ ← ↓ ↑ ↘ ↖ ↗ ↙')], { spacing: { after: 30, line: 240 } }),
+    p(runs('**Mehr als die Hälfte** der Wörter steht **rückwärts** (von rechts nach links) oder **von unten nach oben** – auch schräg.', { size: 18 }), { spacing: { after: 60, line: 240 } }),
+    p(runs('Beispiel rückwärts: Im Gitter steht **M R A** – von rechts nach links gelesen heißt das **ARM**.', { size: 18 }), { spacing: { after: 100, line: 240 } }),
+    lsg && p(loes('Lösung: gelb = Wort, **orange = erster Buchstabe**, Pfeil = Leserichtung.', { size: 18 }), { spacing: { after: 80, line: 240 } }),
+    tab([halbW, rechtsW - halbW], [new TableRow({ children: [
+      zelle(G.woerter.slice(0, 8).map(wortZeile), halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 0, right: 40 } }),
+      zelle(G.woerter.slice(8).map(wortZeile), rechtsW - halbW, { borders: ohneRaender, margins: { top: 0, bottom: 0, left: 40, right: 0 } })
+    ] })], { borders: ohneRaender })
+  ];
+  kinder.push(kasten([emo('✏️ '), new TextRun({ text: 'Wortgitter auf Papier – nur wenn Sie kein Handy oder kein Internet haben', bold: true, font: SCHRIFT, size: 19 })], [
+    tab([GITTER_W, LUECKE, rechtsW], [new TableRow({ cantSplit: true, children: [
+      zelle([gitterTab], GITTER_W, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
+      zelle([p([])], LUECKE, { borders: ohneRaender }),
+      zelle(rechts, rechtsW, { borders: ohneRaender, margins: { top: 40, bottom: 40, left: 0, right: 0 } })
+    ] })], { borders: ohneRaender })
+  ], { fill: 'FFF8E1', kopfFill: 'FFE699', rand: 'BF9000' }));
   }
 
   return new Document({

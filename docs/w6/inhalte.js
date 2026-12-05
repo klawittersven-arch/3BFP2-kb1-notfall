@@ -1,7 +1,7 @@
 /* ==========================================================================
    TEXTE Woche 6 – Team-Rallye „Zwei Brüche, ein Gips“
-   AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (4 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
-   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern.
+   AB 1 (Pflicht) TB2_W6_KB1_AB1_DMS_Gipspflege (2 Seiten): Fall A Mia, Fall B Nachtdienst (Frau Kern, Herr Weber).
+   AB 2 (Maximalplanung) TB2_W6_KB1_AB2_Bruchvergleich (2 Seiten): Venn-Diagramm Mia ↔ Frau Kern, Wortgitter auf Papier.
    Die SuS treten als 2er-Team gegen alle anderen Teams der Klasse an:
    AB 1: Start (allein) → Etappe 1 Fälle erklären → Etappe 2 Ziel-Quiz → Ziel, danach Bonus-Etappen.
    AB 2 (QR-Code mit ?ab=2): gleiches Team (am selben Tag automatisch, sonst Code-Tausch) → Venn-Diagramm → Ziel.
@@ -243,9 +243,29 @@ var W6 = {
   ab2: {
     titel: 'Kind oder alter Mensch? Zwei Brüche im Vergleich',
     anmelden: 'Heute ist <b>AB 2</b>: Sie arbeiten wieder im <b>2er-Team</b> – am besten mit Ihrem Team-Partner aus AB 1. Dafür braucht das Handy Ihren Namen.',
-    suchen: 'Setzen Sie sich zu Ihrem **Team-Partner aus AB 1**. Den Namen finden Sie auf **AB 1, Seite 3**. Tragen Sie ihn auch oben auf AB 2 ein.',
+    suchen: 'Setzen Sie sich zu Ihrem **Team-Partner aus AB 1**. Den Namen finden Sie **oben auf AB 1** (Feld „Team-Partner“). Tragen Sie ihn auch oben auf AB 2 ein.',
     weiter: 'Sie arbeiten im **selben Team wie bei AB 1** weiter.'
   },
+
+  // Wörterhilfe (am Handy: beim Alleinarbeiten und beim Venn-Diagramm)
+  woerterhilfe: [
+    ['Grünholzfraktur', 'Bruch bei Kindern, die Knochenhaut bleibt ganz'],
+    ['distale Radiusfraktur', 'Speiche nahe am Handgelenk gebrochen'],
+    ['Gipsschiene', 'Gips, der den Arm nicht ganz umschließt'],
+    ['Durchblutung', 'Blut fließt in die Finger'],
+    ['Motorik', 'Bewegung'],
+    ['Sensibilität', 'Gefühl, Spüren'],
+    ['Nagelbettprobe', 'Nagel drücken, Farbe ansehen'],
+    ['Seitenvergleich', 'mit der gesunden Hand vergleichen'],
+    ['engmaschig', 'in kurzen Abständen'],
+    ['Kompartmentsyndrom', 'Druck im Gewebe zu hoch, Muskeln und Nerven bekommen zu wenig Sauerstoff'],
+    ['auf Herzhöhe', 'so hoch wie das Herz, nicht höher'],
+    ['verharmlosen', 'etwas kleiner machen, als es ist'],
+    ['NRS', 'Zahl von 0 bis 10 für den Schmerz'],
+    ['Gesichterskala', 'Bilder von Gesichtern: froh bis traurig'],
+    ['Venn-Diagramm', 'zwei Kreise, die sich überschneiden'],
+    ['Etappe', 'ein Teil eines Rennens']
+  ],
 
   // Etappen mit eigener Top 10 (Zeit zählt nur für diese Etappe; Bonus-Etappen nach Punkten)
   etappen: {
