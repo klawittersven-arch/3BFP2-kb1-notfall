@@ -20,7 +20,7 @@
   var TEILE = AB === 2 ? ['venn', 'sprint'] : ['ziel', 'gitter'];
   if (AB === 2) {
     el('ab-titel').textContent = ' AB 2';
-    el('untertitel').textContent = 'Kind oder alter Mensch? – Venn-Diagramm im Team';
+    el('untertitel').textContent = 'Kind oder alter Mensch?';
     el('l-arbeiten').textContent = 'suchen ein Team';
     el('l-warten').textContent = 'beim Venn-Diagramm';
     el('ziel-info').textContent = 'Einlauf: Venn-Diagramm richtig · Uhrzeit · Punkte';

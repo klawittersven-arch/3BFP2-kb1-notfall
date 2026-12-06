@@ -21,7 +21,7 @@
     .filter(function (s) { return UEB.some(function (u) { return u.id === s; }); });
   if (NUR.length) UEB = UEB.filter(function (u) { return NUR.indexOf(u.id) >= 0; });
   var ansicht = 'fortschritt', timer = null;
-  A.kopf('Lehreransicht' + (NUR.length ? ' – ' + UEB.map(function (u) { return u.name; }).join(' · ') : ''));
+  A.kopf(NUR.length ? UEB.map(function (u) { return u.name; }).join(' · ') : 'Fortschritt');
   if (NUR.length) document.title = 'Fortschritt – ' + UEB.map(function (u) { return u.name; }).join(' · ');
 
   function rahmen() {
