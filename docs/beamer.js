@@ -741,6 +741,19 @@
     w.appendChild(box);
   }
 
+  // Siegeremojis: die ersten fünf, die die Übung mit ✓ (nicht ↻) fertig hatten – nach dem Zeitpunkt „fertig“
+  var PREISE = ['🏆', '🥇', '🥈', '🥉', '👍'];   // Platz 1 Pokal, Platz 2–4 Medaillen, Platz 5 Daumen hoch
+  function preiseFuer(geraete, seite) {
+    var preis = {};
+    geraete.filter(function (x) { var s = x.seiten && x.seiten[seite]; return s && s.status === 'fertig'; })
+      .sort(function (a, b) {
+        var sa = a.seiten[seite], sb = b.seiten[seite];
+        return ((sa.fertig || sa.um || 0) - (sb.fertig || sb.um || 0)) || (a.geraeteId < b.geraeteId ? -1 : 1);
+      })
+      .slice(0, PREISE.length).forEach(function (x, i) { preis[x.geraeteId] = PREISE[i]; });
+    return preis;
+  }
+
   // Fortschritt einer Übung: Auftrag oben (Text) bzw. rechts (Stichpunkte), darunter je Stammgruppe oder je Person
   function folieFortschritt(f, w) {
     w.appendChild(titel(f));
@@ -756,8 +769,10 @@
     if (f.jeGruppe && p && p.gruppen.length) links.appendChild(gruppenKarten(f.seite));
     else {
       var liste = el('div', 'personen');
+      var preis = preiseFuer(g, f.seite);
       g.forEach(function (x) {
         var z = el('div', 'p-zeile');
+        if (preis[x.geraeteId]) z.appendChild(el('span', 'p-preis', preis[x.geraeteId]));
         z.appendChild(el('span', 'p-name', anzeigeName(x.geraeteId, x.name)));
         fortschrittBalken(z, x.geraeteId, f.seite);
         liste.appendChild(z);

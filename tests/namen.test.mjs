@@ -43,6 +43,14 @@ await r.melden(m({ seite: 'w2-c', geloest: 6, gesamt: 6, status: 'durchklicken' 
 await r.melden(m({ seite: 'w2-c', geloest: 6, gesamt: 6, status: 'fertig' }));
 g = await ctx.storage.get('g:geraet-aaaa1');
 pruefe(g.seiten['w2-c'].status === 'fertig', 'neuer, sauberer Durchgang ersetzt „durchklicken“');
+// Zeitpunkt „fertig“ (Reihenfolge der Siegeremojis am Beamer) bleibt beim erneuten Melden erhalten
+const f1 = g.seiten['w2-a'].fertig;
+await new Promise((x) => setTimeout(x, 15));
+await r.melden(m());
+await r.melden(m({ geloest: 0, status: 'arbeitet' }));
+g = await ctx.storage.get('g:geraet-aaaa1');
+pruefe(f1 > 0 && g.seiten['w2-a'].fertig === f1 && g.seiten['w2-a'].um > f1, '„fertig“-Zeitpunkt bleibt gleich (um läuft weiter)');
+pruefe(!g.seiten['w2-b'].fertig, 'arbeitet → kein Zeitpunkt „fertig“');
 if (r.timer) clearTimeout(r.timer);
 console.log(`${ok} Prüfungen bestanden, ${nok} fehlgeschlagen`);
 process.exit(nok ? 1 : 0);

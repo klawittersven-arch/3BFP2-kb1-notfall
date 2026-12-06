@@ -258,7 +258,9 @@ export default {
  *   stunde        { folie, schritt, uhr, frage, version }
  *   puzzle        Gruppeneinteilung (siehe stunde.js)
  *   ohne          [{ id, name }]   Personen ohne Handy (von der Lehrkraft eingetragen)
- *   g:<geraeteId> { name, seiten: { <seite>: { geloest, gesamt, status, um, fehler? } }, um }
+ *   g:<geraeteId> { name, seiten: { <seite>: { geloest, gesamt, status, um, fehler?, fertig? } }, um }
+ *                 fertig = Zeitpunkt, an dem die Seite zum ersten Mal mit diesem Status (fertig/durchklicken) gemeldet wurde
+ *                 (Reihenfolge der Siegeremojis am Beamer)
  *   x:<geraeteId> true   (von der Lehrkraft entfernt)
  *   s<runde>:<geraeteId> { antworten, sicher }   (Abstimmung, ohne Namen) */
 export class Raum extends DurableObject {
@@ -521,6 +523,9 @@ export class Raum extends DurableObject {
       if (m.fehler && !alt.fehler) alt.fehler = m.fehler;
     } else {
       eintrag.seiten[m.seite] = { geloest: m.geloest, gesamt: m.gesamt, status: m.status, um: jetzt };
+      if (m.status !== 'arbeitet') {
+        eintrag.seiten[m.seite].fertig = (alt && alt.gesamt === m.gesamt && alt.status === m.status && alt.fertig) || jetzt;
+      }
       if (m.fehler) eintrag.seiten[m.seite].fehler = m.fehler;
       else if (alt && alt.fehler) eintrag.seiten[m.seite].fehler = alt.fehler;
     }
