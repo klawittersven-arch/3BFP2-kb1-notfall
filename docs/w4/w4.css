@@ -143,3 +143,16 @@ table.tab th { background: var(--grund); }
 .klasse-wahl:has(input:checked) { background: #eaf2f4; }
 .konflikt-knoepfe { display: grid; gap: 10px; }
 .knopf.knopf-zweit { background: #fff; color: var(--akzent); }
+
+/* ---------- Herzen (Rückenmark-Check: herzen in inhalte.js) – bleiben beim Scrollen oben sichtbar ---------- */
+.herz-leiste { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+  padding: 6px 12px; background: #fff3f1; border: 2px solid #f1c7c1; border-radius: 10px; }
+.herzen-reihe { font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
+.herz-weg { opacity: .55; }
+.herz-leiste.wackeln { animation: herz-wackeln .45s ease; }
+@keyframes herz-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .herz-leiste.wackeln { animation: none; } }
+.herzen-weg { margin-top: 14px; padding: 14px; border: 2px solid var(--rot); border-radius: 12px; background: var(--rot-hell); text-align: center; }
+.herzen-weg h2 { margin: 0 0 6px; color: var(--rot); }
+.herzen-weg-symbol { font-size: 40px; margin: 0; line-height: 1.1; }
+.herzen-weg .knopf { width: 100%; margin-top: 8px; }

@@ -7,6 +7,7 @@
   // Lehrerseite: tb2/lehrer-3bfp2-2-kb1w4.html?nur=kb1rueck (Medaillen, ⛔, ⚠ unter 6 von 8 richtig)
   var E = window.EINSTELLUNGEN || {}, TEXTE = (window.INHALTE && INHALTE.allgemein) || {};
   var stand = { geloest: 0, erster: 0, falsch: [] }, letzteWahl = null;
+  var neustarts = Math.min(99, Number(A.lesen('neustarts-rueckenmark')) || 0); // ↺ auf der Lehrerseite (keine Herzen mehr)
   var anm = { sende: function () {} }, mitNamen = !!(window.KB1Anmeldung && E.serverAdresse);
   if (mitNamen) {
     anm = KB1Anmeldung({
@@ -15,7 +16,7 @@
       schluessel: { name: 'kb2-notfall-name', geraet: 'kb2-notfall-geraet', klasse: 'kb2-notfall-klasse', bestaetigt: 'kb2-notfall-bestaetigt' },
       bereich: document.getElementById('name-bereich'), zeile: document.getElementById('name-zeile'), uebung: document.getElementById('haupt'),
       stand: function () {
-        return { uebung: 'kb1rueck', geloest: stand.geloest, gesamt: R.karten.length, erster: stand.erster, neu: 0, falsch: stand.falsch.slice() };
+        return { uebung: 'kb1rueck', geloest: stand.geloest, gesamt: R.karten.length, erster: stand.erster, neu: neustarts, falsch: stand.falsch.slice() };
       }
     });
   }
@@ -52,6 +53,8 @@
       if (!x.richtig && letzteWahl) stand.falsch.push((R.karten.indexOf(x.karte) + 1) + '-' + letzteWahl);
       anm.sende();
     },
+    herzen: R.herzen, sperreSekunden: R.sperreSekunden,
+    beiHerzenWeg: function () { neustarts = Math.min(99, neustarts + 1); A.schreiben('neustarts-rueckenmark', neustarts); anm.sende(); },
     beiNeustart: function () { stand = { geloest: 0, erster: 0, falsch: [] }; anm.sende(); },
     kennung: function (k) { return 'r' + (R.karten.indexOf(k) + 1); },
     zeigen: function (k, box, fertig) {

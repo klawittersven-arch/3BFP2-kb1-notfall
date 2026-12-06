@@ -129,7 +129,7 @@
         var punkte = MIT_SPIEL ? Number(z.p.spiel) || 0 : 0;
         var titel = (z.fertig ? 'fertig – beim ersten Versuch richtig: ' + erster + ' von ' + n :
           (z.g >= 0 ? 'dabei – gelöst: ' + z.g + ' von ' + n : 'noch nicht begonnen')) +
-          (neu ? ' · ' + neu + (U.art === 'szene' ? '× neu gestartet (zwei Fehler oder Zeit abgelaufen)' : U.herzen ? '× neu gestartet (keine Herzen mehr oder zu schnell geklickt)' : '× wegen zu schneller Fehler neu gestartet') : '') +
+          (neu ? ' · ' + neu + (U.neuGrund ? '× neu gestartet (' + U.neuGrund + ')' : U.art === 'szene' ? '× neu gestartet (zwei Fehler oder Zeit abgelaufen)' : U.herzen ? '× neu gestartet (keine Herzen mehr oder zu schnell geklickt)' : '× wegen zu schneller Fehler neu gestartet') : '') +
           (punkte ? ' · Bestleistung im Spiel: ' + punkte + (punkte === spitze ? ' (höchste der Klasse)' : '') : '');
         // Bestleistung im Belohnungsspiel (🏆 = höchste der Klasse)
         var spielHtml = punkte ? '<span class="l-spiel' + (punkte === spitze ? ' l-spitze' : '') + '">' +

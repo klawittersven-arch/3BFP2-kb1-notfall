@@ -67,7 +67,10 @@ in den Raum `kb1w4` – also auf die Lehrerseiten Woche 4 oben. Nur diese Übung
 - 3BFP2/1: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-1-kb1w4.html?nur=kb1rueck
 - 3BFP2/2: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-2-kb1w4.html?nur=kb1rueck
 
-8 Karten, nur ein Versuch je Karte: ✓ ab 6 von 8 richtig, darunter ⚠ (keine Medaille). Titel und Karten für die Lehrerseite
+8 Karten, nur ein Versuch je Karte, **2 Herzen**: Der 2. Fehler startet die Übung neu – erst nach **15 Sekunden Pause**
+(Knopf „Von vorn beginnen“ mit Countdown; Neuladen kürzt die Pause nicht ab). Die Lehrerseite zeigt das als ↺.
+Fertig wird man also nur mit höchstens 1 Fehler (✓ 7/8 oder 8/8); ⚠ (unter 6 von 8) bleibt als Sicherung.
+Einstellbar in `w4/inhalte.js` (`herzen`, `sperreSekunden`). Titel und Karten für die Lehrerseite
 kommen aus `w4/inhalte.js` (`W4.rueckenmark`) über `tb2/w4-rueckenmark.js` – Texte nur dort ändern.
 Die anonyme W4-Ansicht (`w4/lehrer.html?nur=rueckenmark`) zählt weiter mit, aber ohne Namen und Medaillen.
 

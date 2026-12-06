@@ -204,7 +204,10 @@ var W4 = {
       hoch: 'HWS – sehr hoch',
       hws: 'Halswirbelsäule (HWS)',
       bws: 'Brust- oder Lendenwirbelsäule (BWS/LWS)'
-    }
+    },
+    // Gegen Durchklicken: 2 Herzen – der 2. Fehler startet die Übung neu, aber erst nach 15 Sekunden Pause
+    herzen: 2,
+    sperreSekunden: 15
   },
 
   /* ---------- Blatt 2 · Schon fertig? „Trend-Detektiv“ ---------- */

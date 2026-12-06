@@ -10,6 +10,8 @@
     raum: 'kb1w4',
     titel: R.titel,
     mindestens: 6,   // unter 6 von 8 richtig: ⚠ (durchgeklickt?), keine Medaille
+    herzen: R.herzen,  // ↺ auf der Lehrerseite = so oft waren alle Herzen weg
+    neuGrund: 'keine Herzen mehr',
     karten: R.karten.map(function (k, i) {
       var antworten = k.typ === 'hoehe'
         ? ['hoch', 'hws', 'bws'].map(function (id) { return { kuerzel: id.toUpperCase(), text: R.hoehen[id] }; })

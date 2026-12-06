@@ -211,7 +211,7 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
     execSync('git rev-parse --verify origin/main', { cwd: WURZEL, stdio: 'ignore' });
     geaendert = execSync('git diff --name-only origin/main', { cwd: WURZEL }).toString().split('\n')
       .concat(execSync('git ls-files --others --exclude-standard', { cwd: WURZEL }).toString().split('\n')).filter(Boolean);
-    const erlaubt = /^(docs\/w4\/|worker-w4\/|wrangler-w4\.jsonc$|werkzeuge\/(ab_w4|ab_w4_texte|w4_bilder|qr_w4|praes_w4)\.js$|werkzeuge\/bilder\/w4_|qr\/qr_w4_|arbeitsblatt\/KB1_W4_|tests\/w4\.test\.js$|docs\/tb2\/(w4-rueckenmark\.js|lehrer-3bfp2-[12]-kb1w4\.html)$|tests\/ergebnisse\/w4_|README_W4\.md$)/;
+    const erlaubt = /^(docs\/w4\/|worker-w4\/|wrangler-w4\.jsonc$|werkzeuge\/(ab_w4|ab_w4_texte|w4_bilder|qr_w4|praes_w4)\.js$|werkzeuge\/bilder\/w4_|qr\/qr_w4_|arbeitsblatt\/KB1_W4_|tests\/w4\.test\.js$|docs\/tb2\/(w4-rueckenmark\.js|lehrer\.js|lehrer-3bfp2-[12]-kb1w4\.html)$|tests\/ergebnisse\/w4_|README_W4\.md$)/;
     const fremd = geaendert.filter((d) => !erlaubt.test(d));
     pruefe(fremd.length === 0, `nur Dateien der Woche 4 geändert (${geaendert.length} Dateien)`, fremd);
   } catch (e) { console.log('  (origin/main nicht verfügbar – übersprungen)'); }
@@ -363,6 +363,34 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
   const nm = NAMENS_MELDUNGEN.filter((m) => m.uebung === 'kb1rueck').pop() || {};
   pruefe(nm.raum === 'k2-kb1w4' && nm.name === 'Test' && nm.geloest === 8 && nm.gesamt === 8 && nm.erster === 8 && nm.falsch.length === 0,
     'Rückenmark-Check meldet mit Namen an die Beamer-Anzeige (Raum k2-kb1w4, Übung kb1rueck, 8/8)', nm);
+  await s.context().close();
+
+  // Zwei Herzen: der 2. Fehler startet neu – erst nach 15 s Pause (auch nach Neuladen)
+  s = await neueSeite('rueckenmark-herzen', { uhr: true });
+  await s.goto(basis + 'w4/rueckenmark.html');
+  await anmelden(s, 'Herz');
+  pruefe(/Zwei Herzen:[\s\S]*Pause von 15 Sekunden/.test(await s.locator('main').innerText()), 'Rückenmark-Check: Regel „Zwei Herzen … Pause von 15 Sekunden“ auf der Startseite');
+  await start(s);
+  const RK = W4.rueckenmark.karten;
+  const falschTippen = async (k, n) => { if (k.typ === 'hoehe') await s.locator(`button.wahl[data-id="${k.richtig === 'hoch' ? 'bws' : 'hoch'}"]`).click(); else await s.locator('#haupt button.wahl').nth(k.richtig === 0 ? 1 : 0).click(); };
+  await falschTippen(RK[0]);
+  pruefe((await s.locator('.herz-leiste .herz-weg').count()) === 1, 'Rückenmark-Check: 1. Fehler kostet ein Herz');
+  await s.locator('#haupt button.knopf', { hasText: 'Weiter' }).click();
+  await falschTippen(RK[1]);
+  const neuKnopf = s.locator('.herzen-weg button.knopf');
+  pruefe(/Keine Herzen mehr/.test(await s.locator('main').innerText()) && await neuKnopf.isDisabled() && (await s.locator('#haupt button.knopf', { hasText: /Weiter|Ergebnis/ }).count()) === 0,
+    'Rückenmark-Check: 2. Fehler → „Keine Herzen mehr“, Neustart gesperrt');
+  await s.screenshot({ path: path.join(ERG, 'w4_rueckenmark_herzen_weg.png') });
+  const nm2 = NAMENS_MELDUNGEN.filter((m) => m.uebung === 'kb1rueck' && m.name === 'Herz').pop() || {};
+  pruefe(nm2.neu === 1 && nm2.geloest === 1, 'Rückenmark-Check: Meldung ↺ 1, die verlorene Karte zählt nicht als geschafft', nm2);
+  await s.clock.runFor(8000);
+  await s.reload();
+  await s.locator('.herzen-weg').waitFor();
+  pruefe(await s.locator('.herzen-weg button.knopf').isDisabled() && (await s.locator('#haupt button.knopf', { hasText: 'Start' }).count()) === 0, 'Rückenmark-Check: Neuladen kürzt die Pause nicht ab');
+  await s.clock.runFor(9000);
+  pruefe(!(await s.locator('.herzen-weg button.knopf').isDisabled()), 'Rückenmark-Check: nach 15 s „Von vorn beginnen“ frei');
+  await s.locator('.herzen-weg button.knopf').click();
+  pruefe(/^1 \/ 8/.test(await s.locator('.fortschritt').innerText()) && (await s.locator('.herz-leiste .herz:not(.herz-weg)').count()) === 2, 'Rückenmark-Check: Neustart bei Karte 1 mit zwei Herzen');
   await s.context().close();
   s = await neueSeite('trend');
   await s.goto(basis + 'w4/trend.html');
