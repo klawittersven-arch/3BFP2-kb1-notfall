@@ -743,9 +743,27 @@
 
   // Siegeremojis: die ersten fünf, die die Übung mit ✓ (nicht ↻) fertig hatten – nach dem Zeitpunkt „fertig“
   var PREISE = ['🏆', '🥇', '🥈', '🥉', '👍'];   // Platz 1 Pokal, Platz 2–4 Medaillen, Platz 5 Daumen hoch
+  // „Keine Medaille“ (⛔): Namen antippen (z. B. QR-Code zu früh gescannt). Merkt sich der Laptop je Raum und Übung.
+  var SCHL_OHNE = 'kb1nf_lehrer_keine_medaille';
+  function ohneMedaille() {
+    var a = K.Speicher.dauer.lesen(SCHL_OHNE);
+    return a && raum && a.raum === raum.raum && a.ids ? a : { raum: raum ? raum.raum : '', ids: {} };
+  }
+  function medailleUmschalten(seite, geraeteId, name) {
+    var a = ohneMedaille(), k = seite + '|' + geraeteId, schon = !!a.ids[k];
+    frage(K.ersetzen(schon ? 'Darf {name} wieder eine Medaille bekommen?' : '{name} bekommt keine Medaille (⛔, z. B. zu früh gescannt)?', { name: name }),
+      [[T.abbrechen, false], [T.ja, true]]).then(function (ja) {
+      if (!ja) return;
+      a = ohneMedaille();
+      if (schon) delete a.ids[k]; else a.ids[k] = Date.now();
+      K.Speicher.dauer.schreiben(SCHL_OHNE, a);
+      zeichnen();
+    });
+  }
   function preiseFuer(geraete, seite) {
-    var preis = {};
-    geraete.filter(function (x) { var s = x.seiten && x.seiten[seite]; return s && s.status === 'fertig'; })
+    var preis = {}, ohne = ohneMedaille().ids;
+    geraete.forEach(function (x) { if (ohne[seite + '|' + x.geraeteId]) preis[x.geraeteId] = '⛔'; });
+    geraete.filter(function (x) { var s = x.seiten && x.seiten[seite]; return s && s.status === 'fertig' && !ohne[seite + '|' + x.geraeteId]; })
       .sort(function (a, b) {
         var sa = a.seiten[seite], sb = b.seiten[seite];
         return ((sa.fertig || sa.um || 0) - (sb.fertig || sb.um || 0)) || (a.geraeteId < b.geraeteId ? -1 : 1);
@@ -773,7 +791,10 @@
       g.forEach(function (x) {
         var z = el('div', 'p-zeile');
         if (preis[x.geraeteId]) z.appendChild(el('span', 'p-preis', preis[x.geraeteId]));
-        z.appendChild(el('span', 'p-name', anzeigeName(x.geraeteId, x.name)));
+        var nm = el('span', 'p-name', anzeigeName(x.geraeteId, x.name));
+        nm.title = 'Antippen: keine Medaille (⛔) – nochmal antippen hebt es auf';
+        nm.addEventListener('click', function () { medailleUmschalten(f.seite, x.geraeteId, anzeigeName(x.geraeteId, x.name)); });
+        z.appendChild(nm);
         fortschrittBalken(z, x.geraeteId, f.seite);
         liste.appendChild(z);
       });

@@ -276,7 +276,7 @@ b, strong { font-weight: 800; }
 /* ---------- Fortschritt je Person ---------- */
 .personen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; align-content: start; }
 .p-zeile { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 12px; font-size: 18px; }
-.p-zeile .p-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-zeile .p-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .p-zeile .p-preis { flex: none; font-size: 22px; line-height: 1; margin-right: -4px; }
 
 /* ---------- Aufstellung ---------- */
