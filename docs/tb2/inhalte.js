@@ -13,7 +13,7 @@
      raum        – Woche ('kb1w1', später 'kb1w2' …) → Lehrerseite lehrer-3bfp2-1-kb1w1.html usw.
      knoepfe     – Antwortknöpfe (kuerzel nur GROSSBUCHSTABEN, höchstens 6 Zeichen)
      mindestens  – so viele Karten müssen beim ERSTEN Versuch richtig sein
-     herzen      – (optional) so viele Fehler sind frei; beim letzten Herz beginnt die Übung sofort von vorn
+     herzen      – (optional) so viele Fehler sind frei; beim letzten Herz beginnt die Übung von vorn (nach einer Pause, einstellungen.js)
      karten      – nummer, text, richtig, erklaerung, tipp
    Ausnahmen kb1ab05 und kb1ab06: Notfall-Szenen (art: 'szene', Programm szene.js) – Aufbau direkt beim Eintrag beschrieben.
    Fachbegriffe nach Pflegias Band 2 (S. 793–794, 801–803, 811, 822, 825, 831).
@@ -40,10 +40,14 @@ var INHALTE = {
     // Neustart, wenn in kurzer Zeit zu viele falsche Antworten kommen
     zuSchnellTitel: 'Zu schnell geklickt!',
     zuSchnellText: 'Sie haben in kurzer Zeit mehrere falsche Antworten gegeben. Lesen Sie jede Karte in Ruhe – die Übung beginnt von vorn.',
-    // Herzen (nur bei Übungen mit „herzen: …“): jeder Fehler kostet ein Herz ({x} = Anzahl Herzen)
-    herzenText: 'Jeder Fehler kostet ein Herz. Sind alle weg, beginnt die Übung von vorn.',
+    // Herzen (nur bei Übungen mit „herzen: …“): jeder Fehler kostet ein Herz ({x} = Anzahl Herzen, {s} = Sekunden Pause)
+    herzenText: 'Jeder Fehler kostet ein Herz. Sind alle weg, beginnt die Übung von vorn – nach {s} Sekunden Pause.',
     herzenWegTitel: 'Keine Herzen mehr!',
     herzenWegText: 'Sie hatten {x} Fehler. Lesen Sie jede Karte genau und überlegen Sie, bevor Sie antworten – die Übung beginnt von vorn.',
+    herzenPauseText: 'Pause: Sie können in {s} Sekunden neu beginnen. Lesen Sie die Karten in Ruhe.',
+    herzenPauseVorbei: 'Jetzt können Sie neu beginnen.',
+    // Notfall-Szenen: nach dem 2. Fehler ({s} = Sekunden bis „Fall … noch einmal“)
+    szenePauseText: 'Lesen Sie die Erklärung. In {s} Sekunden können Sie den Fall neu beginnen.',
     // Überschrift nach dem Lösen ({x} = „Übung 1“ usw. – der Teil des Titels vor dem Doppelpunkt)
     fertigTitel: '{x} abgeschlossen!',
 
@@ -211,7 +215,7 @@ var INHALTE = {
     titel: 'Notfall in der Werkstatt',
     anweisung: 'Sie kommen als Erste oder Erster zu einem Unfall. Entscheiden Sie richtig – **jede Sekunde zählt**.',
     regeln: [
-      '**❤️❤️ Zwei Herzen:** Bei einem Fehler verlieren Sie ein Herz. Sind beide weg, bricht der Patient zusammen – der Fall beginnt von vorn.',
+      '**❤️❤️ Zwei Herzen:** Bei einem Fehler verlieren Sie ein Herz. Sind beide weg, bricht der Patient zusammen – der Fall beginnt von vorn (nach 15 Sekunden Pause).',
       '**🩸 Blutverlust:** Der rote Balken wächst, solange Sie überlegen. Richtige Maßnahmen bremsen ihn. Ist er voll, bricht der Patient zusammen.',
       'Die Zeit läuft erst, wenn Sie den Fall gelesen haben und auf **„Los“** tippen. Beim Lesen der Erklärungen steht sie still.'
     ],
@@ -448,7 +452,7 @@ var INHALTE = {
     titel: 'Die Fingerspitze retten',
     anweisung: 'Der Gärtner hat sich mit der Astschere die **Spitze des Zeigefingers abgetrennt**. Versorgen Sie ihn – und packen Sie die Fingerspitze so, dass sie in der Klinik wieder angenäht werden kann.',
     regeln: [
-      '**❤️❤️ Zwei Herzen:** Ein Fehler kostet ein Herz. Sind beide weg, ist die Fingerspitze nicht mehr zu retten – Sie beginnen von vorn.',
+      '**❤️❤️ Zwei Herzen:** Ein Fehler kostet ein Herz. Sind beide weg, ist die Fingerspitze nicht mehr zu retten – Sie beginnen von vorn (nach 15 Sekunden Pause).',
       '**⏳ Reihenfolge:** Tippen Sie die Dinge in der richtigen Reihenfolge an. Wählen Sie etwas nur **zu früh**, bekommen Sie einen Hinweis – ohne Herzverlust.',
       'Hier gibt es **keinen Zeitdruck**. Lesen Sie in Ruhe.'
     ],

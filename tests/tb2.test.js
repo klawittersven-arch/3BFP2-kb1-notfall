@@ -114,6 +114,31 @@ function webserver() {
     pruefe(letzte && letzte.raum === 'k2-' + U.raum && letzte.name === 'Lena K.' && letzte.geloest === U.karten.length, `${id}: an k2-${U.raum} gesendet: ` + JSON.stringify(letzte));
     await page.screenshot({ path: path.join(__dirname, `handy-tb2-${id}.png`) });
   }
+  // „Was tun Sie jetzt?“ (3 Herzen): der 3. Fehler startet neu – aber erst nach der Pause (einstellungen.js: herzenPauseSekunden)
+  {
+    const id = 'kb1ab08', U = I[id];
+    await page.goto(basis + id + '.html');
+    await page.waitForSelector('.karte');
+    await page.click('#noch-einmal');
+    pruefe(/nach 15 Sekunden Pause/.test(await page.locator('.herz-leiste').innerText()), `${id}: Herzen-Leiste nennt die Pause`);
+    const karten = page.locator('.karte');
+    const falschKlick = async (i) => {
+      const r = [].concat(U.karten[i].richtig), b = karten.nth(i).locator('button[data-kuerzel]');
+      for (let j = 0; j < await b.count(); j++) { if (!r.includes(await b.nth(j).getAttribute('data-kuerzel'))) { await b.nth(j).click(); return; } }
+    };
+    for (let i = 0; i < 3; i++) await falschKlick(i);
+    const hinweis = await page.locator('#zu-schnell').innerText();
+    pruefe(/Keine Herzen mehr/.test(hinweis) && /in 1[45] Sekunden neu beginnen/.test(hinweis), `${id}: 3. Fehler → „Keine Herzen mehr“ mit Countdown`);
+    pruefe(await karten.nth(0).locator('button[data-kuerzel]').first().isDisabled() && (await page.locator('.herz-leiste .herz-weg').count()) === 0, `${id}: während der Pause alle Karten gesperrt, Herzen schon wieder voll`);
+    await page.reload();
+    await page.waitForSelector('#pause-text');
+    pruefe(await karten.nth(0).locator('button[data-kuerzel]').first().isDisabled(), `${id}: Neuladen kürzt die Pause nicht ab`);
+    await page.waitForFunction(() => !document.querySelector('.karte button[data-kuerzel]').disabled, null, { timeout: 20000 });
+    pruefe(/Jetzt können Sie neu beginnen/.test(await page.locator('#zu-schnell').innerText()), `${id}: nach der Pause wieder frei`);
+    await page.screenshot({ path: path.join(__dirname, 'handy-tb2-kb1ab08-pause-vorbei.png') });
+    await page.click('#noch-einmal');
+  }
+
   // Name und Klasse werden mit KB II geteilt (gleiche Adresse klawittersven-arch.github.io)
   const gemeinsam = await page.evaluate(() => [localStorage.getItem('kb2-notfall-name'), localStorage.getItem('kb2-notfall-klasse')]);
   pruefe(gemeinsam[0] && gemeinsam[0].indexOf('Lena') >= 0 && gemeinsam[1] === 'k2', 'Name und Klasse im gemeinsamen Speicher (kb2-notfall-…)');

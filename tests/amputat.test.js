@@ -173,6 +173,8 @@ function webserver() {
     await page.waitForTimeout(300);
     const l = letzter('Tim B.');
     pruefe(l.neu === 1 && l.geloest === 0 && l.falsch.indexOf('2-' + zuFrueh.kuerzel) >= 0, 'gesendet: ↺ 1, erster Fehlgriff zählt: ' + JSON.stringify(l));
+    pruefe(await page.locator('#sz-nochmal').isDisabled() && /Sekunden/.test(await page.locator('#sz-pause').innerText()), 'keine Herzen mehr: Neustart 15 s gesperrt');
+    await page.waitForFunction(() => !document.querySelector('#sz-nochmal').disabled, null, { timeout: 20000 });
     await page.click('#sz-nochmal');
     await page.waitForSelector('#sz-los');
     pruefe(fehler.length === 0, 'Fehler-Test: keine Konsolenfehler: ' + fehler.join(' | '));

@@ -193,10 +193,17 @@ function webserver() {
     const t = await page.locator('.sz-buehne').innerText();
     pruefe(t.includes('Zusammenbruch') && t.includes('keine Herzen mehr') && t.includes('bewusstlos'), 'zwei Fehler: Zusammenbruch mit Text');
     pruefe(await page.locator('#sz-ohne-zeit').count() === 0, 'Zusammenbruch durch Fehler: kein „ohne Zeitdruck“');
+    pruefe(await page.locator('#sz-nochmal').isDisabled() && /\((1[45]) s\)/.test(await page.locator('#sz-nochmal').innerText()) && /Sekunden/.test(await page.locator('#sz-pause').innerText()),
+      'keine Herzen mehr: „Fall 1 noch einmal“ 15 s gesperrt (Countdown)');
     await shot(page, '8-zusammenbruch');
     await page.waitForTimeout(300);
     let l = letzter('Tim B.');
     pruefe(l.neu === 1 && l.geloest === 0 && l.falsch.indexOf('2-' + f1) >= 0, 'gesendet: ↺ 1, Fall zurückgesetzt, erster Fehler 2-' + f1 + ': ' + JSON.stringify(l));
+    await page.reload();
+    await page.waitForSelector('.sz-kollaps');
+    pruefe(await page.locator('#sz-nochmal').isDisabled(), 'Pause: Neuladen kürzt sie nicht ab');
+    await page.waitForFunction(() => !document.querySelector('#sz-nochmal').disabled, null, { timeout: 20000 });
+    pruefe(/neu beginnen/.test(await page.locator('#sz-pause').innerText()), 'Pause vorbei: Knopf frei');
     await page.click('#sz-nochmal');
     await page.waitForSelector('#sz-los');
     pruefe((await page.locator('.sz-falltitel').innerText()) === U.faelle[0].titel, 'Fall 1 beginnt von vorn');
@@ -229,6 +236,7 @@ function webserver() {
     const t = await page.locator('.sz-buehne').innerText();
     pruefe(t.includes('zu lange') && t.includes('Herr Weber'), 'Zeit abgelaufen: Zusammenbruch mit Hinweis');
     pruefe(await page.locator('#sz-ohne-zeit').count() === 1, 'Zeit abgelaufen: Knopf „ohne Zeitdruck“');
+    pruefe(!(await page.locator('#sz-nochmal').isDisabled()) && (await page.locator('#sz-pause').count()) === 0, 'Zeit abgelaufen: keine Pause (nur bei Fehlern)');
     await shot(page, '9-zeit');
     await page.click('#sz-ohne-zeit');
     await page.click('#sz-los');

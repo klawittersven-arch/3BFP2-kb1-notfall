@@ -49,6 +49,13 @@ auf die Klassenarbeit vor – der Kasten darf also auch gelöscht werden.
 - 3BFP2/1: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-1-kb1w3.html
 - 3BFP2/2: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-2-kb1w3.html
 
+## Pause nach „Keine Herzen mehr“ (seit 06.12.2026)
+
+Alle Übungen mit Herzen – „Was tun Sie jetzt?“ (3 Herzen), die Notfall-Szenen „Notfall in der Werkstatt“ und
+„Die Fingerspitze retten“ (je 2) und der Rückenmark-Check (2) – lassen nach dem letzten Herz erst nach **15 Sekunden**
+neu beginnen (Countdown). Neuladen oder ein neuer Tab kürzen die Pause nicht ab. Einstellbar: `herzenPauseSekunden`
+in `tb2/einstellungen.js` (Rückenmark-Check: `sperreSekunden` in `w4/inhalte.js`).
+
 ## Woche 4 (Mo 21.12.2026)
 
 | Arbeitsblatt | Übung | Adresse (QR-Code in `qr/`) |
@@ -82,7 +89,8 @@ Eingesetzt mit dem AB „Starke Blutung stillen“ der **alten Planung** (KB I W
 - **Ablauf:** 3 Fälle nacheinander – Herr Weber, Kreissäge, Unterarm (9 Entscheidungen in der Reihenfolge NA DANN) ·
   Frau Novak, Oberschenkel (2) · Herr Petrović, Glassplitter (1). Je Entscheidung 3 Antworten in zufälliger Reihenfolge;
   jede falsche Antwort ist eine typische Fehlvorstellung mit Erklärung. Am Ende leuchtet das Merkwort **NA DANN** auf.
-- **Herzen:** 2 je Fall. Zwei Fehler → „Zusammenbruch“, der Fall beginnt von vorn (Lehrerseite: ↺).
+- **Herzen:** 2 je Fall. Zwei Fehler → „Zusammenbruch“, der Fall beginnt von vorn (Lehrerseite: ↺) – „Fall … noch einmal“
+  erst nach **15 Sekunden Pause** (`herzenPauseSekunden` in `tb2/einstellungen.js`; nicht, wenn nur die Zeit abgelaufen ist).
 - **Blutverlust-Balken:** wächst nur, solange eine Entscheidung offen ist (nicht beim Lesen des Falls und der Erklärungen),
   Geschwindigkeit je Entscheidung (`blutung` in `inhalte.js`). Ist er voll → Zusammenbruch; danach kann man den Fall
   **ohne Zeitdruck** wiederholen (für langsame Leserinnen und Leser).

@@ -28,6 +28,11 @@
   var KLASSEN = E.klassen || [];
   // Nach einer falschen Antwort: so lange Erklärung lesen (höchstens 4 s, Wert aus einstellungen.js)
   var SPERRE_MS = 1000 * Math.min(4, typeof E.sperreNachFehlerSekunden === 'number' ? Math.max(0, E.sperreNachFehlerSekunden) : 4);
+  // Keine Herzen mehr: „Fall … noch einmal“ erst nach einer Pause (einstellungen.js „herzenPauseSekunden“, Standard 15 s).
+  // Gilt nicht, wenn nur die Zeit abgelaufen ist. Steht im localStorage – Neuladen kürzt die Pause nicht ab.
+  var PAUSE_MS = 1000 * (typeof E.herzenPauseSekunden === 'number' ? Math.max(0, E.herzenPauseSekunden) : 15);
+  var PAUSE = PRAEFIX + id + '-pause';
+  var pauseUhr = null;
 
   // ---------- Hilfsfunktionen ----------
   function esc(s) {
@@ -122,6 +127,10 @@
   var z = lade(SPEICHER);
   if (!z || z.v !== 1 || !z.geloest || z.geloest.length !== KARTEN.length) z = neuerZustand();
   function sichern() { speichere(SPEICHER, z); }
+  function pauseRest() {
+    var bis = Number(lade(PAUSE, lokal())) || 0, rest = bis - Date.now();
+    return rest > 0 ? Math.min(rest, PAUSE_MS) : 0;
+  }
 
   // ---------- Seite ----------
   document.title = U.titel + ' – ' + A.kopfzeile;
@@ -176,6 +185,7 @@
   }
 
   function zeichne() {
+    if (pauseUhr) { clearInterval(pauseUhr); pauseUhr = null; }
     zeichneLeiste();
     var f = FAELLE[z.fall];
     if (z.phase === 'regeln') {
@@ -214,9 +224,30 @@
         (falsch && falsch.warum ? '<p class="sz-kollaps-warum"><span class="sz-durch">' + esc(falsch.text) + '</span><br>' + fmt(falsch.warum) + '</p>' : '') +
         '</div>' + bild(karte.zusammenbruchBild || f.zusammenbruchBild) +
         '<p class="sz-text">' + fmt(f.zusammenbruch) + '</p>' +
+        (z.ursache === 'fehler' && pauseRest() ? '<p class="sz-pause" id="sz-pause" role="status"></p>' : '') +
         knopf(ersetze(T.nochmalFall, { x: z.fall + 1 }), 'sz-nochmal') +
         (z.ursache === 'zeit' && !z.ohneZeit ? '<p class="hinweis-klein">' + esc(T.ohneZeitHinweis) + '</p>' + knopf(T.ohneZeitKnopf, 'sz-ohne-zeit', 'knopf-zweit') : '');
-      document.getElementById('sz-nochmal').addEventListener('click', function () { starteFall(z.fall); });
+      var nochmal = document.getElementById('sz-nochmal');
+      nochmal.addEventListener('click', function () { if (!(z.ursache === 'fehler' && pauseRest())) starteFall(z.fall); });
+      if (z.ursache === 'fehler' && pauseRest()) {
+        // Knopf erst nach der Pause frei; Countdown im Knopf und darüber
+        var pauseEl = document.getElementById('sz-pause'), nochmalText = ersetze(T.nochmalFall, { x: z.fall + 1 });
+        var tick = function () {
+          var s = Math.ceil(pauseRest() / 1000);
+          if (s > 0) {
+            nochmal.disabled = true;
+            nochmal.textContent = nochmalText + ' (' + s + ' s)';
+            if (pauseEl) pauseEl.textContent = ersetze(A.szenePauseText || 'Lesen Sie die Erklärung. In {s} Sekunden können Sie den Fall neu beginnen.', { s: s });
+          } else {
+            clearInterval(pauseUhr); pauseUhr = null;
+            nochmal.disabled = false;
+            nochmal.textContent = nochmalText;
+            if (pauseEl) { pauseEl.textContent = A.herzenPauseVorbei || 'Jetzt können Sie neu beginnen.'; pauseEl.className = 'sz-pause sz-pause-vorbei'; }
+          }
+        };
+        tick();
+        pauseUhr = setInterval(tick, 500);
+      }
       var oz = document.getElementById('sz-ohne-zeit');
       if (oz) oz.addEventListener('click', function () { z.ohneZeit = true; starteFall(z.fall); });
     } else if (z.phase === 'fertig') {
@@ -344,6 +375,7 @@
   function zusammenbruch(ursache) {
     z.phase = 'zusammenbruch';
     z.ursache = ursache;
+    if (ursache === 'fehler' && PAUSE_MS) speichere(PAUSE, Date.now() + PAUSE_MS, lokal());
     z.neu = Math.min(99, (z.neu || 0) + 1);
     kartenDesFalls(z.fall).forEach(function (i) { z.geloest[i] = false; });
     sichern();

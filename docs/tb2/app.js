@@ -27,6 +27,10 @@
   var ZS_MS = 1000 * (typeof ZS.sekunden === 'number' ? ZS.sekunden : 10);
   var NEUSTARTS = PRAEFIX + id + '-neustarts';
   var FEHLERZEITEN = SPEICHER + '-fehlerzeiten';
+  // Pause nach dem letzten Herz (einstellungen.js „herzenPauseSekunden“); steht im localStorage,
+  // damit Neuladen oder ein neuer Tab die Pause nicht abkürzt
+  var PAUSE_MS = 1000 * (typeof E.herzenPauseSekunden === 'number' ? Math.max(0, E.herzenPauseSekunden) : 15);
+  var PAUSE = SPEICHER + '-pause';
 
   // ---------- Hilfsfunktionen ----------
   function esc(s) {
@@ -87,6 +91,11 @@
   var herzen = HERZEN;
   if (HERZEN) { var hz = lade(HERZ_SPEICHER); if (typeof hz === 'number' && hz > 0 && hz <= HERZEN) herzen = hz; }
   function gesperrt(z) { return !z.geloest && z.sperreBis && Date.now() < z.sperreBis; }
+  function pauseRest() { // Millisekunden bis zum Ende der Pause, 0 = keine Pause
+    var bis = Number(lade(PAUSE, lokal())) || 0, rest = bis - Date.now();
+    return rest > 0 ? Math.min(rest, PAUSE_MS) : 0;
+  }
+  function pauseSekunden() { return Math.ceil(pauseRest() / 1000); }
 
   // ---------- Seite aufbauen ----------
   document.title = U.titel + ' – ' + A.kopfzeile;
@@ -112,7 +121,7 @@
     var h = '';
     for (var x = 0; x < HERZEN; x++) h += '<span class="herz' + (x < herzen ? '' : ' herz-weg') + '">' + (x < herzen ? '❤️' : '🤍') + '</span>';
     herzLeiste.innerHTML = '<span class="herzen-reihe" role="img" aria-label="' + herzen + ' von ' + HERZEN + ' Herzen">' + h + '</span>' +
-      '<span class="herz-text">' + esc(A.herzenText) + '</span>';
+      '<span class="herz-text">' + esc(ersetze(A.herzenText, { s: Math.round(PAUSE_MS / 1000) })) + '</span>';
     if (wackeln) { herzLeiste.classList.remove('wackeln'); void herzLeiste.offsetWidth; herzLeiste.classList.add('wackeln'); }
   }
   zeichneHerzen(false);
@@ -164,7 +173,7 @@
   // ---------- Antworten ----------
   function antworte(i, kuerzel) {
     var z = zustand[i];
-    if (z.geloest || z.falsch.indexOf(kuerzel) >= 0 || gesperrt(z)) return;
+    if (z.geloest || z.falsch.indexOf(kuerzel) >= 0 || gesperrt(z) || pauseRest()) return;
     if (richtigeListe(U.karten[i]).indexOf(kuerzel) >= 0) {
       z.geloest = true;
       z.gewaehlt = kuerzel;
@@ -176,7 +185,11 @@
       if (HERZEN) {
         herzen = Math.max(0, herzen - 1);
         speichere(HERZ_SPEICHER, herzen);
-        if (herzen <= 0) { neuStart(A.herzenWegTitel, ersetze(A.herzenWegText, { x: HERZEN })); return; }
+        if (herzen <= 0) {
+          if (PAUSE_MS) speichere(PAUSE, Date.now() + PAUSE_MS, lokal());
+          neuStart(A.herzenWegTitel, ersetze(A.herzenWegText, { x: HERZEN }));
+          return;
+        }
         zeichneHerzen(true);
       }
     }
@@ -207,13 +220,31 @@
     var l = lokal();
     try { if (l) l.setItem(NEUSTARTS, String(neustarts)); } catch (e) { /* egal */ }
     zuruecksetzen();
+    zeigeHinweis(titel, text);
+  }
+  function zeigeHinweis(titel, text) {
     var h = document.getElementById('zu-schnell');
-    h.innerHTML = '<h2>' + esc(titel) + '</h2><p>' + esc(text) + '</p>';
+    h.innerHTML = '<h2>' + esc(titel) + '</h2><p>' + esc(text) + '</p>' +
+      (pauseRest() ? '<p class="pause" id="pause-text" role="status">' + esc(ersetze(A.herzenPauseText, { s: pauseSekunden() })) + '</p>' : '');
     h.hidden = false;
+  }
+  // Pause läuft: Countdown im Hinweis; danach Karten wieder freigeben
+  var pauseLief = pauseRest() > 0;
+  function pausePruefen() {
+    var p = document.getElementById('pause-text');
+    if (pauseRest()) {
+      pauseLief = true;
+      if (p) p.textContent = ersetze(A.herzenPauseText, { s: pauseSekunden() });
+    } else if (pauseLief) {
+      pauseLief = false;
+      if (p) { p.textContent = A.herzenPauseVorbei; p.className = 'pause pause-vorbei'; }
+      kartenEl.forEach(function (el, i) { zeichneKarte(i, false); });
+    }
   }
 
   // Gesperrte Karten: Countdown anzeigen und nach Ablauf wieder freigeben
   setInterval(function () {
+    pausePruefen();
     zustand.forEach(function (z, i) {
       if (!z.sperreBis || z.geloest) return;
       if (Date.now() >= z.sperreBis) { z.sperreBis = 0; speichere(SPEICHER, zustand); }
@@ -231,7 +262,7 @@
       btn.disabled = false;
       sym.textContent = '';
       if (z.falsch.indexOf(ku) >= 0) { btn.classList.add('ist-falsch'); btn.disabled = true; sym.textContent = '✗'; }
-      if (gesperrt(z)) btn.disabled = true;
+      if (gesperrt(z) || pauseRest()) btn.disabled = true;
       if (z.geloest) {
         btn.disabled = true;
         if (ku === z.gewaehlt) { btn.classList.add('ist-richtig'); sym.textContent = '✓'; }
@@ -304,7 +335,7 @@
   }
 
   function zuruecksetzen() {
-    document.getElementById('zu-schnell').hidden = true;
+    if (!pauseRest()) document.getElementById('zu-schnell').hidden = true;
     zustand = leererZustand();
     speichere(SPEICHER, zustand);
     herzen = HERZEN;
@@ -326,6 +357,8 @@
 
   kartenEl.forEach(function (el, i) { zeichneKarte(i, false); });
   aktualisiere(false);
+  // Seite während der Pause neu geladen: Hinweis mit Countdown wieder zeigen
+  if (HERZEN && pauseRest()) zeigeHinweis(A.herzenWegTitel, ersetze(A.herzenWegText, { x: HERZEN }));
 
   // ---------- Namenseingabe mit Klassenwahl (anmeldung.js) ----------
   // Name, Klasse, Geräte-Kennung und „bestätigt“ teilen sich KB I und KB II (gleicher Server, gleiche Adresse).

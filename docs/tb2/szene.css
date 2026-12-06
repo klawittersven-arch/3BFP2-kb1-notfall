@@ -87,3 +87,7 @@
 .sz-kachel.sz-noch-nicht .beschriftung { text-decoration: none; }
 .sz-kacheln ~ #sz-rm .rueckmeldung { margin-top: 10px; }
 .sz-buehne:has(.sz-kacheln) .sz-bild-klein { max-width: min(100%, 20vh); }
+
+/* Pause nach „keine Herzen mehr“ (Countdown bis „Fall … noch einmal“) */
+.sz-pause { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bernstein-hell, #FFF2D9); border: 2px solid var(--bernstein-rand, #E8B866); color: var(--bernstein, #7A4300); font-weight: 700; }
+.sz-pause.sz-pause-vorbei { background: #E7F4EC; border-color: #7DBB94; color: #1D6B3A; }

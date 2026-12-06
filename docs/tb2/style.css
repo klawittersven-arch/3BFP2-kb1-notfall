@@ -172,6 +172,8 @@ a { color: var(--petrol); }
 .zu-schnell { margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; background: var(--bernstein-hell); border: 3px solid var(--bernstein-rand); }
 .zu-schnell h2 { margin: 0 0 6px; font-size: 20px; color: var(--bernstein); }
 .zu-schnell p { margin: 0; }
+.zu-schnell p.pause { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #fff; font-weight: 700; }
+.zu-schnell p.pause-vorbei { color: #1d6b3a; }
 
 /* ---------- Belohnung: Minispiel nach dem Lösen ---------- */
 .belohnung { margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; background: #FFF6D6; border: 3px solid #F2B600; }
