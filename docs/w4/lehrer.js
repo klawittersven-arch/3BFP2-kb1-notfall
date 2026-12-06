@@ -2,7 +2,8 @@
    1. „Fortschritt“: ohne Raumcode und ohne Namen – je Übung ein Balken pro Handy, das sich in den letzten
       FORTSCHRITT_MINUTEN (Standard 45) gemeldet hat; grün = fertig (eigener Worker, siehe config.js).
    2. „Messkarten groß“: die Messkarten des Live-Verlaufs groß zeigen (Besprechung) – ganz ohne Server.
-   ?demo=1 zeigt die Fortschritts-Ansicht mit erfundenen Daten (ohne Internet). */
+   ?demo=1 zeigt die Fortschritts-Ansicht mit erfundenen Daten (ohne Internet).
+   ?nur=rueckenmark (auch mehrere: ?nur=rueckenmark,trend) zeigt nur diese Übung(en) – ohne den Reiter „Messkarten groß“. */
 'use strict';
 (function () {
   var el = A.el, CFG = A.CFG;
@@ -16,11 +17,16 @@
     { id: 'atemweg', name: 'Atemweg-Check', wo: 'Blatt 3 · Für die Schnellen' },
     { id: 'speisesaal', name: 'Notfall-Ampel im Speisesaal', wo: 'Blatt 3 · Für die Schnellen' }
   ];
+  var NUR = (new URLSearchParams(location.search).get('nur') || '').split(',').map(function (s) { return s.trim(); })
+    .filter(function (s) { return UEB.some(function (u) { return u.id === s; }); });
+  if (NUR.length) UEB = UEB.filter(function (u) { return NUR.indexOf(u.id) >= 0; });
   var ansicht = 'fortschritt', timer = null;
-  A.kopf('Lehreransicht Woche 4');
+  A.kopf('Lehreransicht Woche 4' + (NUR.length ? ' – ' + UEB.map(function (u) { return u.name; }).join(' · ') : ''));
+  if (NUR.length) document.title = 'Fortschritt – ' + UEB.map(function (u) { return u.name; }).join(' · ');
 
   function rahmen() {
     var h = A.haupt();
+    if (NUR.length) return h;   // nur eine Übung: keine Reiter
     var r = el('div', { klasse: 'reiter' },
       el('button', { type: 'button', klasse: ansicht === 'fortschritt' ? 'an' : '', text: 'Fortschritt (letzte ' + MINUTEN + ' Minuten)', onclick: function () { ansicht = 'fortschritt'; zeigen(); } }),
       el('button', { type: 'button', klasse: ansicht === 'karten' ? 'an' : '', text: 'Messkarten groß (Blatt 2)', onclick: function () { ansicht = 'karten'; zeigen(); } }));
