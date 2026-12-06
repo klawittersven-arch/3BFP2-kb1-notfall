@@ -667,8 +667,8 @@ var INHALTE = {
         '**Bewusstlos:** Notruf, Wiederbelebung'
       ]
     },
-    mindestens: 8,
-    herzen: 3,   // der 3. Fehler startet die Übung neu (passt zu „mindestens 8 von 10“)
+    mindestens: 6,
+    herzen: 3,   // der 3. Fehler startet die Übung neu
     karten: [
       { nummer: 1, text: 'Frau Maler verschluckt sich am Kaffee und hustet kräftig.', richtig: 'HU',
         erklaerung: '**Zum Husten ermutigen:** Kräftiges Husten ist die beste Hilfe. Dabeibleiben und beobachten.', tipp: 'Kann sie noch kräftig husten?' },
