@@ -81,6 +81,11 @@
   if (!zustand || zustand.length !== U.karten.length) zustand = leererZustand();
   var fehlerZeiten = lade(FEHLERZEITEN) || [];
   var neustarts = Math.min(99, Math.max(0, Number(gespeichert(NEUSTARTS)) || 0));
+  // Herzen (optional, „herzen: 3“ in inhalte.js): jeder Fehler kostet ein Herz; das letzte Herz → sofort von vorn
+  var HERZEN = Math.max(0, Number(U.herzen) || 0);
+  var HERZ_SPEICHER = SPEICHER + '-herzen';
+  var herzen = HERZEN;
+  if (HERZEN) { var hz = lade(HERZ_SPEICHER); if (typeof hz === 'number' && hz > 0 && hz <= HERZEN) herzen = hz; }
   function gesperrt(z) { return !z.geloest && z.sperreBis && Date.now() < z.sperreBis; }
 
   // ---------- Seite aufbauen ----------
@@ -96,6 +101,21 @@
   zuSchnellEl.setAttribute('role', 'alert');
   zuSchnellEl.hidden = true;
   document.getElementById('uebung-teil').insertBefore(zuSchnellEl, document.getElementById('anweisung'));
+  var herzLeiste = null;
+  if (HERZEN) {
+    herzLeiste = document.createElement('div');
+    herzLeiste.className = 'herz-leiste';
+    document.getElementById('uebung-teil').insertBefore(herzLeiste, zuSchnellEl);
+  }
+  function zeichneHerzen(wackeln) {
+    if (!herzLeiste) return;
+    var h = '';
+    for (var x = 0; x < HERZEN; x++) h += '<span class="herz' + (x < herzen ? '' : ' herz-weg') + '">' + (x < herzen ? '❤️' : '🤍') + '</span>';
+    herzLeiste.innerHTML = '<span class="herzen-reihe" role="img" aria-label="' + herzen + ' von ' + HERZEN + ' Herzen">' + h + '</span>' +
+      '<span class="herz-text">' + esc(A.herzenText) + '</span>';
+    if (wackeln) { herzLeiste.classList.remove('wackeln'); void herzLeiste.offsetWidth; herzLeiste.classList.add('wackeln'); }
+  }
+  zeichneHerzen(false);
   var nameZeile = document.getElementById('name-zeile');
   var uebungTeil = document.getElementById('uebung-teil');
 
@@ -153,6 +173,12 @@
       z.falsch.push(kuerzel);
       if (SPERRE_MS) z.sperreBis = Date.now() + SPERRE_MS;
       if (zuSchnell()) return;
+      if (HERZEN) {
+        herzen = Math.max(0, herzen - 1);
+        speichere(HERZ_SPEICHER, herzen);
+        if (herzen <= 0) { neuStart(A.herzenWegTitel, ersetze(A.herzenWegText, { x: HERZEN })); return; }
+        zeichneHerzen(true);
+      }
     }
     speichere(SPEICHER, zustand);
     if (zustand[i].geloest) document.getElementById('zu-schnell').hidden = true;
@@ -171,14 +197,19 @@
     if (fehlerZeiten.length < ZS_ANZAHL) return false;
     fehlerZeiten = [];
     speichere(FEHLERZEITEN, fehlerZeiten);
+    neuStart(A.zuSchnellTitel, A.zuSchnellText);
+    return true;
+  }
+
+  // Neustart nach zu schnellen Fehlern oder ohne Herzen: zählt für die Lehrerseite (↺) und zeigt den Hinweis oben
+  function neuStart(titel, text) {
     neustarts = Math.min(99, neustarts + 1);
     var l = lokal();
     try { if (l) l.setItem(NEUSTARTS, String(neustarts)); } catch (e) { /* egal */ }
     zuruecksetzen();
     var h = document.getElementById('zu-schnell');
-    h.innerHTML = '<h2>' + esc(A.zuSchnellTitel) + '</h2><p>' + esc(A.zuSchnellText) + '</p>';
+    h.innerHTML = '<h2>' + esc(titel) + '</h2><p>' + esc(text) + '</p>';
     h.hidden = false;
-    return true;
   }
 
   // Gesperrte Karten: Countdown anzeigen und nach Ablauf wieder freigeben
@@ -276,6 +307,9 @@
     document.getElementById('zu-schnell').hidden = true;
     zustand = leererZustand();
     speichere(SPEICHER, zustand);
+    herzen = HERZEN;
+    if (HERZEN) speichere(HERZ_SPEICHER, herzen);
+    zeichneHerzen(false);
     var l = lokal();
     if (l) {
       var geloest = lade(GELOEST, l) || {};

@@ -13,6 +13,7 @@
      raum        – Woche ('kb1w1', später 'kb1w2' …) → Lehrerseite lehrer-3bfp2-1-kb1w1.html usw.
      knoepfe     – Antwortknöpfe (kuerzel nur GROSSBUCHSTABEN, höchstens 6 Zeichen)
      mindestens  – so viele Karten müssen beim ERSTEN Versuch richtig sein
+     herzen      – (optional) so viele Fehler sind frei; beim letzten Herz beginnt die Übung sofort von vorn
      karten      – nummer, text, richtig, erklaerung, tipp
    Ausnahmen kb1ab05 und kb1ab06: Notfall-Szenen (art: 'szene', Programm szene.js) – Aufbau direkt beim Eintrag beschrieben.
    Fachbegriffe nach Pflegias Band 2 (S. 793–794, 801–803, 811, 822, 825, 831).
@@ -39,6 +40,10 @@ var INHALTE = {
     // Neustart, wenn in kurzer Zeit zu viele falsche Antworten kommen
     zuSchnellTitel: 'Zu schnell geklickt!',
     zuSchnellText: 'Sie haben in kurzer Zeit mehrere falsche Antworten gegeben. Lesen Sie jede Karte in Ruhe – die Übung beginnt von vorn.',
+    // Herzen (nur bei Übungen mit „herzen: …“): jeder Fehler kostet ein Herz ({x} = Anzahl Herzen)
+    herzenText: 'Jeder Fehler kostet ein Herz. Sind alle weg, beginnt die Übung von vorn.',
+    herzenWegTitel: 'Keine Herzen mehr!',
+    herzenWegText: 'Sie hatten {x} Fehler. Lesen Sie jede Karte genau und überlegen Sie, bevor Sie antworten – die Übung beginnt von vorn.',
     // Überschrift nach dem Lösen ({x} = „Übung 1“ usw. – der Teil des Titels vor dem Doppelpunkt)
     fertigTitel: '{x} abgeschlossen!',
 
@@ -663,6 +668,7 @@ var INHALTE = {
       ]
     },
     mindestens: 8,
+    herzen: 3,   // der 3. Fehler startet die Übung neu (passt zu „mindestens 8 von 10“)
     karten: [
       { nummer: 1, text: 'Frau Maler verschluckt sich am Kaffee und hustet kräftig.', richtig: 'HU',
         erklaerung: '**Zum Husten ermutigen:** Kräftiges Husten ist die beste Hilfe. Dabeibleiben und beobachten.', tipp: 'Kann sie noch kräftig husten?' },

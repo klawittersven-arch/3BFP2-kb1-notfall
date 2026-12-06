@@ -184,3 +184,12 @@ a { color: var(--petrol); }
 .konflikt-knoepfe .knopf-zweit { margin-top: 0; }
 .name-hinweis { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--bernstein-hell); border-left: 6px solid var(--bernstein-rand); }
 .knopf:disabled { opacity: .6; cursor: wait; }
+
+/* Herzen bei Karten-Übungen (herzen: … in inhalte.js) – bleiben beim Scrollen oben sichtbar */
+.herz-leiste { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 8px 12px; background: #fff; border: 2px solid #f1c6c3; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+.herzen-reihe { font-size: 24px; letter-spacing: 2px; white-space: nowrap; }
+.herz-weg { opacity: .55; }
+.herz-text { font-size: 15px; color: #5b3a37; }
+.herz-leiste.wackeln { animation: herz-wackeln .45s ease; }
+@keyframes herz-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
