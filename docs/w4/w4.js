@@ -108,11 +108,13 @@ var A = (function () {
       (o.absaetze || []).map(function (t) { return typeof t === 'string' ? el('p', { fett: t }) : t; }),
       o.regel ? el('div', { klasse: 'hinweis', fett: o.regel }) : null,
       knopf,
-      anonymHinweis()));
+      o.anonym === false ? null : anonymHinweis()));
   }
 
   /* ---------- Quiz mit Karten (Schon fertig?) ----------
-     o.karten: Liste; o.zeigen(karte, box, fertig) baut die Karte und ruft fertig(richtig, erklaerung) auf. */
+     o.karten: Liste; o.zeigen(karte, box, fertig) baut die Karte und ruft fertig(richtig, erklaerung) auf.
+     Optional: o.beiAntwort({ karte, richtig, beantwortet, punkte, gesamt }) nach jeder Antwort, o.beiNeustart() bei „Noch einmal“,
+     o.anonym = false blendet den Hinweis „Anonym …“ aus (wenn die Übung mit Namen an die Beamer-Anzeige meldet). */
   function quiz(o) {
     var reihenfolge = o.mischen ? mischen(o.karten) : o.karten.slice();
     var punkte = 0, i = 0, fehler = [];
@@ -132,6 +134,7 @@ var A = (function () {
         box.appendChild(k);
         k.focus();
         fortschrittMelden(o.uebung, i + 1, reihenfolge.length, false);
+        if (o.beiAntwort) o.beiAntwort({ karte: karte, richtig: richtig, beantwortet: i + 1, punkte: punkte, gesamt: reihenfolge.length });
       });
     }
     function ende() {
@@ -142,9 +145,9 @@ var A = (function () {
         el('h2', { text: 'Ergebnis' }),
         el('div', { klasse: 'gross ' + (gut ? 'sieg' : 'niederlage'), text: punkte + ' / ' + reihenfolge.length }),
         el('p', { text: gut ? 'Sehr gut! Das sitzt.' : 'Lesen Sie die Erklärungen und den Merksatz noch einmal – dann neu starten.' }),
-        el('button', { klasse: 'knopf', type: 'button', text: 'Noch einmal', onclick: function () { reihenfolge = o.mischen ? mischen(o.karten) : o.karten.slice(); punkte = 0; i = 0; fehler = []; fortschrittMelden(o.uebung, 0, reihenfolge.length, false); weiter(); } })));
+        el('button', { klasse: 'knopf', type: 'button', text: 'Noch einmal', onclick: function () { reihenfolge = o.mischen ? mischen(o.karten) : o.karten.slice(); punkte = 0; i = 0; fehler = []; fortschrittMelden(o.uebung, 0, reihenfolge.length, false); if (o.beiNeustart) o.beiNeustart(); weiter(); } })));
     }
-    start({ titel: o.titel, absaetze: [o.einleitung], los: function () { fortschrittMelden(o.uebung, 0, reihenfolge.length, false); weiter(); }, knopf: 'Start' });
+    start({ titel: o.titel, absaetze: [o.einleitung], anonym: o.anonym, los: function () { fortschrittMelden(o.uebung, 0, reihenfolge.length, false); weiter(); }, knopf: 'Start' });
   }
 
   return { el: el, fett: fett, leeren: leeren, mischen: mischen, kopf: kopf, haupt: haupt, fortschritt: fortschritt, uhr: uhr, uhrAnzeige: uhrAnzeige, start: start, quiz: quiz, fortschrittMelden: fortschrittMelden, anonymHinweis: anonymHinweis, lesen: lesen, schreiben: schreiben, geraetId: geraetId, CFG: CFG };

@@ -61,6 +61,16 @@ auf die Klassenarbeit vor – der Kasten darf also auch gelöscht werden.
 - 3BFP2/1: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-1-kb1w4.html
 - 3BFP2/2: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-2-kb1w4.html
 
+**Rückenmark-Check (aus `w4/`, seit 06.12.2026 mit Namen):** https://klawittersven-arch.github.io/3BFP2-kb1-notfall/w4/rueckenmark.html
+(gleiche Adresse und gleicher QR-Code wie bisher). Die SuS geben Name und Klasse ein; der Fortschritt geht als Übung `kb1rueck`
+in den Raum `kb1w4` – also auf die Lehrerseiten Woche 4 oben. Nur diese Übung am Beamer:
+- 3BFP2/1: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-1-kb1w4.html?nur=kb1rueck
+- 3BFP2/2: https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/lehrer-3bfp2-2-kb1w4.html?nur=kb1rueck
+
+8 Karten, nur ein Versuch je Karte: ✓ ab 6 von 8 richtig, darunter ⚠ (keine Medaille). Titel und Karten für die Lehrerseite
+kommen aus `w4/inhalte.js` (`W4.rueckenmark`) über `tb2/w4-rueckenmark.js` – Texte nur dort ändern.
+Die anonyme W4-Ansicht (`w4/lehrer.html?nur=rueckenmark`) zählt weiter mit, aber ohne Namen und Medaillen.
+
 ## Notfall-Szene „Notfall in der Werkstatt“ (kb1ab05)
 
 Ersetzt seit dem 28.11.2026 die Richtig-falsch-Karten zur Blutstillung (gleiche Adresse, gleicher QR-Code, gleicher Raum `kb1w2`).

@@ -3,6 +3,8 @@
  *   2. Woche 2 unverändert: Geändert sind nur Dateien der Woche 4
  *   3. Handy-Übungen in Handygröße (390 × 844), ohne Worker: durchspielen, gewinnen und verlieren
  *   4. Lehreransicht mit lokalem Worker (wrangler dev --config worker-w4/wrangler.jsonc): anonymer Fortschritt, Balken
+ *   Der Rückenmark-Check meldet zusätzlich MIT Namen an die Beamer-Anzeige aus tb2/ (Raum „kb1w4“, Übung „kb1rueck“);
+ *   im Test geht das an einen Stub im Testserver (/stub-kb2), nie an den echten Server.
  * Start (im Ordner tests/): node w4.test.js   ·   Voraussetzung: im Ordner worker/ einmal „npm install“ (für wrangler) */
 'use strict';
 const http = require('http');
@@ -26,15 +28,22 @@ function pruefe(ok, text, details) {
 }
 
 /* ---------- Hilfen ---------- */
+const NAMENS_MELDUNGEN = []; // was der Rückenmark-Check mit Namen an die tb2-Beamer-Anzeige schickt (Stub)
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
 function serverStarten(workerUrl) {
   return new Promise((ok) => {
     const server = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (p === '/stub-kb2/fortschritt' && req.method === 'POST') {
+        let roh = ''; req.on('data', (d) => { roh += d; });
+        req.on('end', () => { try { NAMENS_MELDUNGEN.push(JSON.parse(roh)); } catch (e) { /* egal */ } res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); });
+        return;
+      }
       if (p.endsWith('/')) p += 'index.html';
       const datei = path.join(DOCS, p);
       if (!datei.startsWith(DOCS) || !fs.existsSync(datei) || fs.statSync(datei).isDirectory()) { res.writeHead(404); res.end('nicht gefunden'); return; }
       res.writeHead(200, { 'Content-Type': TYPEN[path.extname(datei)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      if (p === '/tb2/einstellungen.js') { res.end(fs.readFileSync(datei, 'utf8').replace(/serverAdresse: '[^']*'/, `serverAdresse: 'http://${req.headers.host}/stub-kb2'`)); return; }
       if (p === '/w4/config.js') { res.end(fs.readFileSync(datei, 'utf8').replace(/WORKER_URL: '[^']*'/, `WORKER_URL: '${workerUrl}'`)); return; }
       fs.createReadStream(datei).pipe(res);
     });
@@ -202,7 +211,7 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
     execSync('git rev-parse --verify origin/main', { cwd: WURZEL, stdio: 'ignore' });
     geaendert = execSync('git diff --name-only origin/main', { cwd: WURZEL }).toString().split('\n')
       .concat(execSync('git ls-files --others --exclude-standard', { cwd: WURZEL }).toString().split('\n')).filter(Boolean);
-    const erlaubt = /^(docs\/w4\/|worker-w4\/|wrangler-w4\.jsonc$|werkzeuge\/(ab_w4|ab_w4_texte|w4_bilder|qr_w4|praes_w4)\.js$|werkzeuge\/bilder\/w4_|qr\/qr_w4_|arbeitsblatt\/KB1_W4_|tests\/w4\.test\.js$|tests\/ergebnisse\/w4_|README_W4\.md$)/;
+    const erlaubt = /^(docs\/w4\/|worker-w4\/|wrangler-w4\.jsonc$|werkzeuge\/(ab_w4|ab_w4_texte|w4_bilder|qr_w4|praes_w4)\.js$|werkzeuge\/bilder\/w4_|qr\/qr_w4_|arbeitsblatt\/KB1_W4_|tests\/w4\.test\.js$|docs\/tb2\/(w4-rueckenmark\.js|lehrer-3bfp2-[12]-kb1w4\.html)$|tests\/ergebnisse\/w4_|README_W4\.md$)/;
     const fremd = geaendert.filter((d) => !erlaubt.test(d));
     pruefe(fremd.length === 0, `nur Dateien der Woche 4 geändert (${geaendert.length} Dateien)`, fremd);
   } catch (e) { console.log('  (origin/main nicht verfügbar – übersprungen)'); }
@@ -214,6 +223,13 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
   fs.mkdirSync(ERG, { recursive: true });
   const neueSeite = async (name, o = {}) => { const ctx = await browser.newContext(MOBIL); const s = await ctx.newPage(); beobachten(s, P, name, o.erlaubt || []); if (o.uhr) await s.clock.install(); return s; };
   const start = (s) => s.locator('button.knopf').first().click();
+  // Rückenmark-Check: erst Name und Klasse (wie die Übungen in tb2/)
+  const anmelden = async (s, name) => {
+    await s.locator('#name-feld').fill(name);
+    await s.locator('input[name=klasse][value=k2]').check();
+    await s.locator('#name-form button[type=submit]').click();
+    await s.locator('#haupt:not([hidden])').waitFor();
+  };
 
   console.log('\n== Live-Verlauf am Handy (verlauf.html)');
   let s = await neueSeite('verlauf');
@@ -332,6 +348,10 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
   console.log('\n== Schon fertig? (rueckenmark, trend, atemweg)');
   s = await neueSeite('rueckenmark');
   await s.goto(basis + 'w4/rueckenmark.html');
+  await s.locator('#name-feld').waitFor();
+  pruefe(await s.locator('#haupt').isHidden(), 'Rückenmark-Check: erst Name und Klasse, dann die Übung');
+  await anmelden(s, 'test');
+  pruefe(!/Anonym/.test(await s.locator('main').innerText()), 'Rückenmark-Check mit Namen: kein Hinweis „Anonym“');
   await start(s);
   for (const k of W4.rueckenmark.karten) {
     if (k.typ === 'hoehe') await s.locator(`button.wahl[data-id="${k.richtig}"]`).click();
@@ -339,6 +359,10 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
     await s.locator('button.knopf').last().click();
   }
   pruefe(/8 \/ 8/.test(await s.locator('main').innerText()), 'Rückenmark-Check: alles richtig → 8/8');
+  await s.waitForTimeout(300);
+  const nm = NAMENS_MELDUNGEN.filter((m) => m.uebung === 'kb1rueck').pop() || {};
+  pruefe(nm.raum === 'k2-kb1w4' && nm.name === 'Test' && nm.geloest === 8 && nm.gesamt === 8 && nm.erster === 8 && nm.falsch.length === 0,
+    'Rückenmark-Check meldet mit Namen an die Beamer-Anzeige (Raum k2-kb1w4, Übung kb1rueck, 8/8)', nm);
   await s.context().close();
   s = await neueSeite('trend');
   await s.goto(basis + 'w4/trend.html');
@@ -399,8 +423,10 @@ const nurText = (xml) => xml.replace(/<w:tab\/>/g, ' ').replace(/<\/w:p>/g, '\n'
     await lehrer.goto(b2 + 'w4/lehrer.html');
     const handy = await neueSeite('handy-fortschritt', { erlaubt: [U] });
     await handy.goto(b2 + 'w4/rueckenmark.html');
+    await handy.locator('#name-feld').waitFor();
+    await anmelden(handy, 'Lena');
     const startText = await handy.locator('main').innerText();
-    pruefe(!/Raumcode/.test(startText) && /Anonym: Ihr Handy meldet nur, wie weit Sie sind/.test(startText), 'Startbildschirm: kein Raumcode, Hinweis „Anonym“');
+    pruefe(!/Raumcode/.test(startText) && !/Anonym/.test(startText), 'Startbildschirm Rückenmark-Check: kein Raumcode, kein „Anonym“ (meldet mit Namen)');
     await start(handy);
     for (const k of W4.rueckenmark.karten) {
       if (k.typ === 'hoehe') await handy.locator(`button.wahl[data-id="${k.richtig}"]`).click();

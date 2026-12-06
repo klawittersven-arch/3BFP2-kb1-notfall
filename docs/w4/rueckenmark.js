@@ -3,6 +3,23 @@
 (function () {
   var R = W4.rueckenmark, el = A.el;
 
+  // ---------- Fortschritt mit Namen an die Beamer-Anzeige (wie die Übungen aus tb2/, Raum „kb1w4“, Übung „kb1rueck“) ----------
+  // Lehrerseite: tb2/lehrer-3bfp2-2-kb1w4.html?nur=kb1rueck (Medaillen, ⛔, ⚠ unter 6 von 8 richtig)
+  var E = window.EINSTELLUNGEN || {}, TEXTE = (window.INHALTE && INHALTE.allgemein) || {};
+  var stand = { geloest: 0, erster: 0, falsch: [] }, letzteWahl = null;
+  var anm = { sende: function () {} }, mitNamen = !!(window.KB1Anmeldung && E.serverAdresse);
+  if (mitNamen) {
+    anm = KB1Anmeldung({
+      server: E.serverAdresse, raum: 'kb1w4', texte: TEXTE, sperrwoerter: E.sperrwoerter, klassen: E.klassen,
+      // dieselben Speicherplätze wie die Übungen in tb2/ (wer sich dort angemeldet hat, muss nichts neu eingeben)
+      schluessel: { name: 'kb2-notfall-name', geraet: 'kb2-notfall-geraet', klasse: 'kb2-notfall-klasse', bestaetigt: 'kb2-notfall-bestaetigt' },
+      bereich: document.getElementById('name-bereich'), zeile: document.getElementById('name-zeile'), uebung: document.getElementById('haupt'),
+      stand: function () {
+        return { uebung: 'kb1rueck', geloest: stand.geloest, gesamt: R.karten.length, erster: stand.erster, neu: 0, falsch: stand.falsch.slice() };
+      }
+    });
+  }
+
   // Wirbelsäule mit drei antippbaren Bereichen (sehr hohe HWS, HWS, BWS/LWS)
   function wirbelsaeule(waehlen) {
     var ns = 'http://www.w3.org/2000/svg';
@@ -29,6 +46,13 @@
 
   A.quiz({
     uebung: 'rueckenmark', titel: R.titel, einleitung: R.einleitung, karten: R.karten, mischen: false,
+    anonym: !mitNamen,   // mit Namen: kein Hinweis „Anonym“ (die Lehrkraft sieht den Namen)
+    beiAntwort: function (x) {
+      stand.geloest = x.beantwortet; stand.erster = x.punkte;
+      if (!x.richtig && letzteWahl) stand.falsch.push((R.karten.indexOf(x.karte) + 1) + '-' + letzteWahl);
+      anm.sende();
+    },
+    beiNeustart: function () { stand = { geloest: 0, erster: 0, falsch: [] }; anm.sende(); },
     kennung: function (k) { return 'r' + (R.karten.indexOf(k) + 1); },
     zeigen: function (k, box, fertig) {
       box.appendChild(el('p', { fett: k.text }));
@@ -38,6 +62,7 @@
         var knoepfe = el('div', { klasse: 'knoepfe' });
         var waehlen = function (id) {
           if (erledigt) return; erledigt = true;
+          letzteWahl = id.toUpperCase();
           Array.prototype.forEach.call(knoepfe.children, function (b) { b.disabled = true; if (b.dataset.id === k.richtig) b.classList.add('richtig'); else if (b.dataset.id === id) b.classList.add('falsch'); });
           fertig(id === k.richtig, k.erklaerung);
         };
@@ -50,6 +75,7 @@
         k.optionen.forEach(function (o, j) {
           liste.appendChild(el('button', { klasse: 'wahl', type: 'button', text: o, onclick: function () {
             if (erledigt) return; erledigt = true;
+            letzteWahl = 'ABCDEF'.charAt(j);
             Array.prototype.forEach.call(liste.children, function (b, m) { b.disabled = true; if (m === k.richtig) b.classList.add('richtig'); else if (m === j) b.classList.add('falsch'); });
             fertig(j === k.richtig, k.erklaerung);
           } }));

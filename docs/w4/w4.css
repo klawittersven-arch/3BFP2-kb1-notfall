@@ -120,3 +120,26 @@ table.tab th { background: var(--grund); }
 .versuch { font-size: 14px; color: var(--leise); margin: 2px 0 0; }
 .woerter { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; padding: 0; list-style: none; }
 .woerter li { background: var(--grund); border: 2px solid var(--akzent); border-radius: 18px; padding: 5px 12px; font-weight: 700; }
+
+/* ---------- Name für die Beamer-Anzeige (wie in tb2/, nur beim Rückenmark-Check) ---------- */
+.name-bereich { background: #eaf2f4; border: 2px solid #3f6c72; border-radius: 12px; padding: 16px; margin: 4px 0 18px; }
+.name-bereich h2 { margin: 0 0 8px; font-size: 21px; color: #25434b; }
+.name-bereich input[type=text] {
+  display: block; width: 100%; min-height: 52px; margin: 8px 0 10px; padding: 10px 12px;
+  border: 2px solid #3f6c72; border-radius: 10px; font: inherit; font-size: 20px; background: #fff; color: var(--text);
+}
+.name-bereich .knopf { width: 100%; }
+.name-fehler { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--gelb-hell); color: #7a4300; font-weight: 600; }
+.name-zeile { margin: 0 0 8px; font-size: 15px; color: var(--leise); }
+.name-hinweis { font-weight: 600; }
+.hinweis-klein { font-size: 15px; color: var(--leise); }
+.link-knopf { border: 0; background: none; padding: 4px 2px; font: inherit; color: #3f6c72; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.klassen { border: 0; margin: 14px 0 6px; padding: 0; }
+.klassen legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.klasse-wahl { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0 10px 8px 0; padding: 6px 14px;
+  border: 2px solid #3f6c72; border-radius: 10px; background: #fff; font-weight: 700; color: #25434b; cursor: pointer; }
+.klasse-wahl input { width: 22px; height: 22px; margin: 0; accent-color: #3f6c72; }
+.klasse-wahl:has(input:checked) { background: #eaf2f4; }
+.konflikt-knoepfe { display: grid; gap: 10px; }
+.knopf.knopf-zweit { background: #fff; color: var(--akzent); }

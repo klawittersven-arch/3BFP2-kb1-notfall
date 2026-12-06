@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DOCS = path.join(__dirname, '..', 'docs', 'tb2');
+const WURZEL = path.join(__dirname, '..', 'docs'); // Webserver ab docs/ – die Lehrerseite kb1w4 lädt auch ../w4/inhalte.js (Rückenmark-Check)
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 const SERVER = 'https://fortschritt.test';
 const IDS = ['kb1ab02', 'kb1ab03', 'kb1ab04', 'kb1ab05', 'kb1ab06', 'kb1ab07', 'kb1ab08', 'kb1ab09', 'kb1ab10', 'kb1ab11', 'kb1ab12', 'kb1ab13'];
@@ -19,8 +20,8 @@ function webserver() {
     const s = http.createServer((req, res) => {
       let p = decodeURIComponent(req.url.split('?')[0]);
       if (p.endsWith('/')) p += 'index.html';
-      const f = path.join(DOCS, p);
-      if (!f.startsWith(DOCS) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      const f = path.join(WURZEL, p);
+      if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': TYPEN[path.extname(f)] || 'application/octet-stream' });
       fs.createReadStream(f).pipe(res);
     }).listen(0, () => ok(s));
@@ -31,7 +32,7 @@ function webserver() {
   global.window = {};
   eval(fs.readFileSync(path.join(DOCS, 'inhalte.js'), 'utf8') + ';global.I = INHALTE;');
   const s = await webserver();
-  const basis = `http://127.0.0.1:${s.address().port}/`;
+  const basis = `http://127.0.0.1:${s.address().port}/tb2/`;
   const browser = await chromium.launch();
   let ok = 0, nok = 0;
   const pruefe = (bed, text) => { if (bed) ok++; else { nok++; console.log('  ✗ ' + text); } };
@@ -69,7 +70,7 @@ function webserver() {
   const fehler = [];
   page.on('pageerror', (e) => fehler.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
-  page.on('request', (r) => { if (!r.url().startsWith(basis) && !r.url().startsWith(SERVER)) fehler.push('fremde Anfrage: ' + r.url()); });
+  page.on('request', (r) => { if (!r.url().startsWith(basis.replace(/tb2\/$/, '')) && !r.url().startsWith(SERVER)) fehler.push('fremde Anfrage: ' + r.url()); });
 
   for (const [n, id] of IDS.entries()) {
     const U = I[id];
@@ -126,6 +127,7 @@ function webserver() {
     pruefe(ids.every((id) => lehrer.includes(I[id].titel)), `Lehrerseite ${woche}: alle Übungen der Woche`);
     pruefe(IDS.filter((id) => I[id].raum !== woche).every((id) => !lehrer.includes(I[id].titel)), `Lehrerseite ${woche}: keine Übungen anderer Wochen`);
     pruefe(lehrer.includes('Lena K.'), `Lehrerseite ${woche}: Name erscheint`);
+    if (woche === 'kb1w4') pruefe(lehrer.includes('Rückenmark-Check'), 'Lehrerseite kb1w4: auch der Rückenmark-Check aus w4/ (Übung kb1rueck)');
     await page.screenshot({ path: path.join(__dirname, `lehrer-tb2-${woche}.png`) });
   }
   pruefe(fehler.length === 0, 'keine Konsolenfehler / fremden Anfragen: ' + fehler.join(' | '));
