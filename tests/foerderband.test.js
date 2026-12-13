@@ -44,7 +44,7 @@ function webserver() {
   // kürzere Fahrzeit für den „zu spät“-Test
   await ctx.route('**/inhalte.js', async (route) => {
     const a = await route.fetch();
-    await route.fulfill({ response: a, body: (await a.text()).replace('startSekunden: 11,', 'startSekunden: 3,') });
+    await route.fulfill({ response: a, body: (await a.text()).replace(/startSekunden: [\d.]+,/, 'startSekunden: 3,') });
   });
   await ctx.route(SERVER + '/**', async (route) => {
     const req = route.request();

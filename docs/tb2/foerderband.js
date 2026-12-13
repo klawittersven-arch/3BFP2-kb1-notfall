@@ -1,6 +1,7 @@
 /* KB I · TB 2 – Spiel „Das Befund-Förderband“ (kb1ab09, Raum kb1w3).
  * Befunde fahren als Pakete auf einem Förderband nach unten. Die SuS tippen rechtzeitig auf
- * „sicheres“ oder „unsicheres Frakturzeichen“. Jeder richtige Befund macht das Band schneller.
+ * „sicheres“ oder „unsicheres Frakturzeichen“. Jeder richtige Befund macht das Band schneller
+ * (schnellerFaktor: Fahrzeit × Faktor, sonst schnellerSekunden: Fahrzeit − Sekunden; nie unter minSekunden).
  * Fehler oder zu spät: ein Herz weg, Erklärung lesen, das Paket kommt später noch einmal.
  * Alle Herzen weg: Pause (herzenPauseSekunden in einstellungen.js), dann neue Runde.
  * Fertig, wenn alle Karten einmal richtig sortiert sind.
@@ -30,6 +31,7 @@
   var START_MS = 1000 * (T.startSekunden || 11);
   var MIN_MS = 1000 * (T.minSekunden || 5);
   var SCHRITT_MS = 1000 * (T.schnellerSekunden || 0.6);
+  var FAKTOR = (typeof T.schnellerFaktor === 'number' && T.schnellerFaktor > 0 && T.schnellerFaktor < 1) ? T.schnellerFaktor : 0;
   var N = U.karten.length;
 
   // ---------- Hilfsfunktionen ----------
@@ -155,7 +157,7 @@
         runde.schlange.shift();
         runde.richtig[i] = true;
         runde.punkte += 100 + Math.round(100 * (1 - p)) + 10 * anzahl(runde.richtig);
-        runde.dauer = Math.max(MIN_MS, runde.dauer - SCHRITT_MS);
+        runde.dauer = Math.max(MIN_MS, FAKTOR ? runde.dauer * FAKTOR : runde.dauer - SCHRITT_MS);
         paket.classList.add(wahl === 'S' ? 'links' : 'rechts');
         rueck.innerHTML = '<div class="fb-rueck fb-rueck-ok"><p class="fb-rueck-titel">' + esc(T.richtig) + '</p></div>';
         sende();
