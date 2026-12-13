@@ -718,9 +718,9 @@ var INHALTE = {
     neuGrund: 'keine Herzen mehr',
     spiel: {
       herzen: 3,
-      startSekunden: 11,      // so lange fährt das erste Paket
-      minSekunden: 5,         // schneller wird es nicht
-      schnellerSekunden: 0.6, // nach jedem richtigen Befund so viel schneller
+      startSekunden: 7.7,     // so lange fährt das erste Paket (seit 13.12.2026 abends: 30 % schneller als vorher 11 s)
+      minSekunden: 3,         // schneller wird es nicht
+      schnellerFaktor: 0.9,   // nach jedem richtigen Befund 10 % weniger Fahrzeit: 7,7 → 6,9 → 6,2 → … → 3,0 s beim 10. Befund
       start: 'Befunde fahren als Pakete auf dem Förderband nach unten. Lesen Sie den Befund und tippen Sie rechtzeitig: **sicheres** oder **unsicheres Frakturzeichen**. Mit jedem richtigen Paket wird das Band schneller!',
       herzenText: 'Sie haben {x} Herzen. Ein Fehler oder zu spät kostet ein Herz – das Paket kommt später noch einmal.',
       startKnopf: 'Band starten',

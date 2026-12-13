@@ -119,7 +119,7 @@ Gehört zum AB **„Brüche erkennen und behandeln“** der alten Planung (KB I 
 nicht klausurrelevant.
 
 - **Ablauf:** Die 10 Befunde fahren in zufälliger Reihenfolge als Pakete auf einem Förderband nach unten. Die SuS tippen
-  „sicheres“ oder „unsicheres Frakturzeichen“. Jedes richtige Paket macht das Band schneller (11 s → mindestens 5 s).
+  „sicheres“ oder „unsicheres Frakturzeichen“. Jedes richtige Paket macht das Band schneller (seit 13.12.2026 abends: Start 7,7 s, je richtigem Paket 10 % weniger Fahrzeit, mindestens 3 s – vorher 11 s → 5 s).
 - **Herzen:** 3. Falsches Band oder zu spät → ein Herz weg, Erklärung lesen („Weiter“), das Paket kommt später noch einmal.
   Alle Herzen weg → neue Runde erst nach **15 Sekunden Pause** (`herzenPauseSekunden`; Neuladen kürzt nicht ab).
 - **Fertig**, wenn alle 10 Pakete einmal richtig sortiert sind – dann Punkte, Bestleistung (nur auf dem Handy) und Merksatz.
