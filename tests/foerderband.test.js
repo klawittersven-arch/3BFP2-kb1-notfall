@@ -1,7 +1,8 @@
 /* Test des Spiels „Das Befund-Förderband“ (docs/tb2/kb1ab09.html) in Handygröße – Playwright, Chromium, nachgebildeter Server.
  * Aufruf (im Repository-Ordner):  node tests/foerderband.test.js
- * Prüft: Start, falsches Band → Herz weg + Erklärung + Paket kommt wieder, zu spät → Herz weg, 3. Fehler → Pause mit Countdown,
- * Neuladen kürzt die Pause nicht ab, danach neue Runde, alle richtig → fertig, gesendeter Stand (falsch-Liste, neu). */
+ * Prüft: ruhige Runde (kein Zeitdruck, falsch → Erklärung + Paket kommt wieder, Stand bleibt beim Neuladen, fertig → Merksatz,
+ * Hinweis auf AA2, Turbo-Angebot, gesendeter Stand) und Turbo (eigene Karten ohne Kaya-Befunde, Herzen, zu spät, Pause,
+ * Neuladen kürzt die Pause nicht ab, alle richtig → Punkte, Lehrerseiten-Stand bleibt unverändert). */
 'use strict';
 const { chromium } = require('playwright');
 const http = require('http');
@@ -41,7 +42,7 @@ function webserver() {
     const t = (await a.text()).replace(/serverAdresse: '[^']*'/, `serverAdresse: '${SERVER}/'`).replace(/herzenPauseSekunden: \d+/, 'herzenPauseSekunden: 4');
     await route.fulfill({ response: a, body: t });
   });
-  // kürzere Fahrzeit für den „zu spät“-Test
+  // kürzere Fahrzeit für den „zu spät“-Test (Turbo)
   await ctx.route('**/inhalte.js', async (route) => {
     const a = await route.fetch();
     await route.fulfill({ response: a, body: (await a.text()).replace('startSekunden: 11,', 'startSekunden: 3,') });
@@ -62,56 +63,94 @@ function webserver() {
   await page.click('#name-form button[type=submit]');
   await page.waitForSelector('#fb-los');
   await page.screenshot({ path: path.join(__dirname, 'handy-foerderband-start.png') });
-  await page.click('#fb-los');
 
-  const karte = async () => {
+  // ---------- Teil 1: ruhige Runde (8 Befunde aus dem Fall, ohne Zeitdruck) ----------
+  await page.click('#fb-los');
+  const paketText = async () => {
     await page.waitForSelector('.fb-paket:not(.links):not(.rechts):not(.kaputt)');
-    const t = (await page.locator('.fb-paket').innerText()).trim();
-    return U.karten.find((x) => x.text.replace(/\*/g, '') === t);
+    return (await page.locator('.fb-paket').innerText()).trim();
   };
-  // 1. falsches Band
-  let k = await karte();
+  const ruhigKarte = async () => { const t = await paketText(); return U.karten.find((x) => x.text.replace(/\*/g, '') === t); };
+  let k = await ruhigKarte();
+  pruefe(!!k, 'ruhige Runde zeigt einen Befund aus der Fallsituation');
+  pruefe(await page.locator('.fb-zeit').count() === 0 && await page.locator('.fb-herzen').count() === 0, 'ruhige Runde: kein Zeitbalken, keine Herzen');
   await page.screenshot({ path: path.join(__dirname, 'handy-foerderband-band.png') });
+  // kein Zeitdruck: nach 4 s liegt das Paket noch da
+  await page.waitForTimeout(4000);
+  pruefe(await page.locator('.fb-rueck').count() === 0 && (await paketText()) === k.text.replace(/\*/g, ''), 'ruhige Runde: Paket wartet (kein „zu spät“)');
+  // falsches Band → Erklärung, Paket kommt später wieder
   await page.click(`.fb-knopf[data-k="${k.richtig === 'S' ? 'U' : 'S'}"]`);
   await page.waitForSelector('.fb-rueck-nein');
-  pruefe(await page.locator('.fb-herz-weg').count() === 1, 'falsches Band: ein Herz weg');
-  pruefe((await page.locator('.fb-rueck-nein').innerText()).includes(U.spiel.falsch), 'falsches Band: Rückmeldung mit Erklärung');
+  pruefe((await page.locator('.fb-rueck-nein').innerText()).includes(U.spiel.falsch), 'ruhige Runde falsch: Rückmeldung mit Erklärung');
   await page.screenshot({ path: path.join(__dirname, 'handy-foerderband-falsch.png') });
   const ersteFalsche = k.nummer;
   await page.click('#fb-weiter');
-  // 2. zu spät (Fahrzeit im Test 3 s)
-  k = await karte();
-  await page.waitForSelector('.fb-rueck-nein', { timeout: 6000 });
-  pruefe((await page.locator('.fb-rueck-nein').innerText()).includes(U.spiel.zuSpaet), 'zu spät: Paket fällt vom Band');
-  pruefe(await page.locator('.fb-herz-weg').count() === 2, 'zu spät: zweites Herz weg');
-  await page.click('#fb-weiter');
-  // 3. Fehler → keine Herzen mehr, Pause
-  k = await karte();
-  await page.click(`.fb-knopf[data-k="${k.richtig === 'S' ? 'U' : 'S'}"]`);
-  await page.click('#fb-weiter');
-  await page.waitForSelector('.fb-ende');
-  pruefe(/Keine Herzen mehr/.test(await page.locator('.fb-ende').innerText()) && await page.locator('#fb-los').isDisabled(), '3. Fehler: Pause mit gesperrtem Knopf');
-  await page.waitForTimeout(400);
+  // drei richtig, dann neu laden → Stand bleibt
+  for (let n = 0; n < 3; n++) { k = await ruhigKarte(); await page.click(`.fb-knopf[data-k="${k.richtig}"]`); await page.waitForTimeout(1900); }
+  await page.waitForTimeout(300);
   let letzte = posts.filter((p) => p.uebung === 'kb1ab09').pop();
-  pruefe(letzte && letzte.neu === 1 && letzte.raum === 'k2-kb1w3', 'Neustart an die Lehrerseite gemeldet: ' + JSON.stringify(letzte));
-  pruefe(posts.some((p) => (p.falsch || []).some((f) => f.startsWith(ersteFalsche + '-'))), 'falsche Wahl in der Liste „falsch“');
+  pruefe(letzte && letzte.geloest === 3 && letzte.gesamt === U.karten.length && letzte.raum === 'k2-kb1w3', 'Zwischenstand gemeldet: ' + JSON.stringify(letzte));
+  pruefe(posts.some((p) => (p.falsch || []).some((f) => f === ersteFalsche + '-' + (U.karten.find((x) => x.nummer === ersteFalsche).richtig === 'S' ? 'U' : 'S'))), 'falsche Wahl in der Liste „falsch“');
   await page.reload();
   await page.waitForSelector('#fb-los');
-  pruefe(await page.locator('#fb-los').isDisabled(), 'Neuladen kürzt die Pause nicht ab');
-  await page.waitForFunction(() => !document.querySelector('#fb-los').disabled, null, { timeout: 8000 });
-  // neue Runde, alles richtig
+  pruefe((await page.locator('#fb-los').innerText()).includes(U.ruhig.weiterKnopf), 'Neuladen: „Weitermachen“ statt Neubeginn');
   await page.click('#fb-los');
-  for (let i = 0; i < U.karten.length; i++) {
-    k = await karte();
+  let rest = 0;
+  while (await page.locator('.fb-ende').count() === 0) {
+    k = await ruhigKarte();
     await page.click(`.fb-knopf[data-k="${k.richtig}"]`);
-    await page.waitForTimeout(700);
+    rest++;
+    await page.waitForTimeout(1900);
+    if (rest > 20) break;
   }
-  await page.waitForSelector('.fb-ende');
-  pruefe((await page.locator('#fb-buehne').innerText()).includes(U.spiel.fertigTitel), 'alle richtig: fertig + Merksatz');
+  pruefe(rest === U.karten.length - 3, `nach dem Neuladen nur noch die übrigen ${U.karten.length - 3} Befunde (waren ${rest})`);
+  await page.waitForSelector('#fb-turbo');
+  const ende = await page.locator('#fb-buehne').innerText();
+  pruefe(ende.includes(U.ruhig.fertigTitel) && ende.includes('AA2') && ende.includes('Turbo'), 'ruhige Runde fertig: Merksatz, Hinweis auf AA2, Turbo-Angebot');
   await page.screenshot({ path: path.join(__dirname, 'handy-foerderband-fertig.png'), fullPage: true });
   await page.waitForTimeout(400);
   letzte = posts.filter((p) => p.uebung === 'kb1ab09').pop();
-  pruefe(letzte && letzte.geloest === U.karten.length && letzte.erster === U.karten.length && letzte.gesamt === U.karten.length, 'fertig gemeldet: ' + JSON.stringify(letzte));
+  pruefe(letzte && letzte.geloest === U.karten.length && letzte.erster === U.karten.length - 1 && letzte.neu === 0, 'fertig gemeldet: ' + JSON.stringify(letzte));
+  const anzahlPosts = posts.length;
+
+  // ---------- Teil 2: Turbo (freiwillig, eigene Karten, Herzen, Zeitdruck) ----------
+  const TK = U.turbo.karten;
+  pruefe(TK.every((t) => !/Körper|abgeknickt|Oberarm/.test(t.text)), 'Turbo-Karten ohne Befunde aus der Abschlussaufgabe (Herr Kaya)');
+  await page.click('#fb-turbo');
+  const turboKarte = async () => { const t = await paketText(); return TK.find((x) => x.text.replace(/\*/g, '') === t); };
+  k = await turboKarte();
+  pruefe(!!k && await page.locator('.fb-herzen').count() === 1, 'Turbo: eigene Karten und Herzen');
+  await page.screenshot({ path: path.join(__dirname, 'handy-foerderband-turbo.png') });
+  await page.click(`.fb-knopf[data-k="${k.richtig === 'S' ? 'U' : 'S'}"]`);
+  await page.waitForSelector('.fb-rueck-nein');
+  pruefe(await page.locator('.fb-herz-weg').count() === 1, 'Turbo falsch: ein Herz weg');
+  await page.click('#fb-weiter');
+  // zu spät (Fahrzeit im Test 3 s)
+  k = await turboKarte();
+  await page.waitForSelector('.fb-rueck-nein', { timeout: 6000 });
+  pruefe((await page.locator('.fb-rueck-nein').innerText()).includes(U.spiel.zuSpaet), 'Turbo zu spät: Paket fällt vom Band');
+  await page.click('#fb-weiter');
+  k = await turboKarte();
+  await page.click(`.fb-knopf[data-k="${k.richtig === 'S' ? 'U' : 'S'}"]`);
+  await page.click('#fb-weiter');
+  await page.waitForSelector('.fb-ende');
+  pruefe(/Keine Herzen mehr/.test(await page.locator('.fb-ende').innerText()) && await page.locator('#fb-turbo').isDisabled(), 'Turbo 3. Fehler: Pause mit gesperrtem Knopf');
+  await page.reload();
+  await page.waitForSelector('#fb-turbo');
+  pruefe(await page.locator('#fb-turbo').isDisabled(), 'Neuladen kürzt die Turbo-Pause nicht ab (ruhige Runde bleibt geschafft)');
+  await page.waitForFunction(() => !document.querySelector('#fb-turbo').disabled, null, { timeout: 8000 });
+  await page.click('#fb-turbo');
+  for (let i = 0; i < TK.length; i++) {
+    k = await turboKarte();
+    await page.click(`.fb-knopf[data-k="${k.richtig}"]`);
+    await page.waitForTimeout(700);
+  }
+  await page.waitForSelector('#fb-nochmal');
+  pruefe((await page.locator('#fb-buehne').innerText()).includes(U.spiel.fertigTitel), 'Turbo alle richtig: fertig mit Punkten');
+  await page.waitForTimeout(400);
+  pruefe(posts.slice(anzahlPosts).filter((p) => p.uebung === 'kb1ab09' && p.geloest !== U.karten.length).length === 0, 'Turbo ändert den Stand auf der Lehrerseite nicht');
+  await page.click('#fb-zurueck');
+  await page.waitForSelector('#fb-turbo');
   const breit = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   pruefe(breit, 'kein waagerechtes Scrollen bei 360 px');
   pruefe(fehler.length === 0, 'keine Konsolenfehler: ' + fehler.join(' | '));

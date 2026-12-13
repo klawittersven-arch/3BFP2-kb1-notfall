@@ -97,7 +97,7 @@ function webserver() {
       await page.waitForSelector('.sz-nadann');
       pruefe((await page.locator('.sz-buehne').innerText()).includes(U.texte.merkwortTitel), `${id}: Szene abgeschlossen + Merkwort`);
     } else if (U.art === 'spiel') {
-      // Spiel „Befund-Förderband“ (foerderband.js): alle Pakete richtig sortieren (ausführlicher Test: tests/foerderband.test.js)
+      // „Sicher oder unsicher? – Befund-Förderband“ (foerderband.js): ruhige Runde richtig sortieren (ausführlicher Test: tests/foerderband.test.js)
       await page.waitForSelector('#fb-los');
       pruefe((await page.locator('#kopfzeile').innerText()).startsWith('KB I – Notfallsituationen'), `${id}: Kopfzeile KB I`);
       await page.click('#fb-los');
@@ -109,7 +109,7 @@ function webserver() {
         await page.waitForTimeout(700);
       }
       await page.waitForSelector('.fb-ende');
-      pruefe((await page.locator('#fb-buehne').innerText()).includes(U.spiel.fertigTitel), `${id}: Spiel abgeschlossen + Merksatz`);
+      pruefe((await page.locator('#fb-buehne').innerText()).includes(U.ruhig.fertigTitel), `${id}: ruhige Runde abgeschlossen + Merksatz`);
     } else {
     await page.waitForSelector('.karte');
     pruefe((await page.locator('#kopfzeile').innerText()).startsWith('KB I – Notfallsituationen'), `${id}: Kopfzeile KB I`);

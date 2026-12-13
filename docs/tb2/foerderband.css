@@ -1,4 +1,4 @@
-/* Spiel „Das Befund-Förderband“ (kb1ab09) – ergänzt style.css */
+/* „Sicher oder unsicher? – Das Befund-Förderband“ (kb1ab09) – ergänzt style.css */
 .fb-buehne { margin-top: 4px; }
 .fb-text { margin: 0 0 12px; }
 .fb-leiste { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center;
@@ -7,6 +7,7 @@
 .fb-herz-weg { opacity: .3; filter: grayscale(1); }
 .fb-zahl { font-weight: 700; color: var(--dunkelpetrol); }
 .fb-punkte { font-weight: 700; color: var(--bernstein); white-space: nowrap; }
+.fb-ruhig-marke { font-size: 14px; font-weight: 700; color: var(--dunkelpetrol); white-space: nowrap; }
 .fb-leiste.wackeln { animation: fb-wackeln .45s ease; }
 
 /* Förderband */
@@ -17,6 +18,9 @@
 .fb-band::before, .fb-band::after { content: ''; position: absolute; top: 0; bottom: 0; width: 10px;
   background: repeating-linear-gradient(180deg, #f2c200 0 14px, #2b363a 14px 28px); }
 .fb-band::before { left: 0; } .fb-band::after { right: 0; }
+/* ruhige Runde: das Band steht, das Paket wartet */
+.fb-band-ruhig { height: 190px; }
+.fb-band-ruhig .fb-paket { top: 34px; }
 .fb-zeit { position: absolute; left: 14px; right: 14px; top: 8px; height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; }
 .fb-zeit-balken { height: 100%; width: 100%; background: #f2c200; border-radius: 4px; transform-origin: left center; }
 .fb-paket { position: absolute; left: 22px; right: 22px; top: 22px; padding: 12px 12px 12px 12px;
@@ -43,6 +47,10 @@
 .fb-ende { background: #fff; border: 4px solid var(--petrol); border-radius: 14px; padding: 14px; margin-top: 10px; }
 .fb-ende h2 { margin: 0 0 8px; font-size: 22px; color: var(--dunkelpetrol); }
 .fb-gross { font-size: 30px; font-weight: 800; color: var(--bernstein); margin: 4px 0 10px; }
+.fb-ende .knopf + .knopf { margin-top: 10px; }
+.fb-danach { font-size: 17px; }
+.fb-turbo { background: #fff8e1; border: 3px dashed var(--bernstein-rand); border-radius: 14px; padding: 14px; margin-top: 14px; }
+.fb-turbo h2 { margin: 0 0 8px; font-size: 19px; color: var(--bernstein); }
 .fb-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; font-size: 15px; }
 .fb-legende span { padding: 8px; border-radius: 10px; border: 2px solid; text-align: center; font-weight: 700; }
 

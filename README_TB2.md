@@ -42,7 +42,7 @@ auf die Klassenarbeit vor – der Kasten darf also auch gelöscht werden.
 | Arbeitsblatt | Übung | Adresse (QR-Code in `qr/`) |
 |---|---|---|
 | Fremdkörperaspiration bei Erwachsenen, Kindern und Säuglingen | Was tun Sie jetzt? | https://klawittersven-arch.github.io/3BFP2-kb1-notfall/tb2/kb1ab08.html |
-| Frakturzeichen und Sofortmaßnahmen nach einem Sturz | seit 13.12.2026 Spiel „Das Befund-Förderband“ (siehe unten) | …/tb2/kb1ab09.html |
+| Brüche erkennen und behandeln (AA1) | seit 13.12.2026 „Sicher oder unsicher? – Das Befund-Förderband“ (siehe unten) | …/tb2/kb1ab09.html |
 | DMS-Kontrolle und Alarmzeichen | Normal oder Alarmzeichen? | …/tb2/kb1ab10.html |
 
 **Lehrerseiten Woche 3:**
@@ -112,21 +112,23 @@ Gehört zum AB „Offene Fraktur und Amputationsverletzung“ der alten Planung 
 - Bilder: eigene SVG-Zeichnungen in `docs/tb2/bilder/amputat/` (zusammen ca. 14 KB).
 - **Test:** `node tests/amputat.test.js`
 
-## Spiel „Das Befund-Förderband“ (kb1ab09)
+## „Sicher oder unsicher? – Das Befund-Förderband“ (kb1ab09)
 
 Ersetzt seit dem 13.12.2026 die Karten „Sicher oder unsicher?“ (gleiche Adresse, gleicher QR-Code `qr/qr_kb1ab09.png`, Raum `kb1w3`).
-Gehört zum AB **„Brüche erkennen und behandeln“** der alten Planung (KB I Woche 5, Mo 14.12.2026) als Kasten **„Für die Schnellen“** –
-nicht klausurrelevant.
+Gehört zum AB **„Brüche erkennen und behandeln“** (KB I, Mo 14.12.2026) als **AA1 – Pflicht für alle**; auf dem AB steht nur der
+QR-Code. Nicht klausurrelevant.
 
-- **Ablauf:** Die 10 Befunde fahren in zufälliger Reihenfolge als Pakete auf einem Förderband nach unten. Die SuS tippen
-  „sicheres“ oder „unsicheres Frakturzeichen“. Jedes richtige Paket macht das Band schneller (11 s → mindestens 5 s).
-- **Herzen:** 3. Falsches Band oder zu spät → ein Herz weg, Erklärung lesen („Weiter“), das Paket kommt später noch einmal.
-  Alle Herzen weg → neue Runde erst nach **15 Sekunden Pause** (`herzenPauseSekunden`; Neuladen kürzt nicht ab).
-- **Fertig**, wenn alle 10 Pakete einmal richtig sortiert sind – dann Punkte, Bestleistung (nur auf dem Handy) und Merksatz.
-- **Lehrerseite** `lehrer-3bfp2-…-kb1w3.html?nur=kb1ab09`: wie bei Karten (✓ 8–10/10, ↺ = keine Herzen mehr, „Oft falsch“ je Befund).
-  Zu spät zählt als Fehler, steht aber nicht in „Oft falsch“.
+- **Teil 1 – ruhige Runde (zählt für die Lehrerseite):** Die 8 Befunde aus der Fallsituation (Frau Maler, Herr Wolf) liegen in
+  zufälliger Reihenfolge nacheinander als Paket auf dem **stehenden** Band – kein Zeitdruck, keine Herzen. Falsch → Erklärung lesen
+  („Weiter“), das Paket kommt später noch einmal. Der Stand bleibt beim Neuladen erhalten. Danach: Merksatz und „Weiter mit AA2“.
+- **Teil 2 – Turbo (freiwillig, „Für die Schnellen“):** 10 andere Befunde fahren auf dem Band nach unten, jedes richtige Paket macht
+  das Band schneller (11 s → mindestens 5 s). 3 Herzen; falsch oder zu spät → Herz weg, Erklärung, Paket kommt wieder. Alle Herzen
+  weg → **15 Sekunden Pause** (`herzenPauseSekunden`; Neuladen kürzt nicht ab). Punkte und Bestleistung nur auf dem Handy.
+  Bewusst **keine Befunde aus der Abschlussaufgabe** (Herr Kaya: Oberarm abgeknickt, Arm an den Körper gedrückt).
+- **Lehrerseite** `lehrer-3bfp2-…-kb1w3.html?nur=kb1ab09`: wie bei Karten (✓ 8/8, „Oft falsch“ je Befund) – nur die ruhige Runde.
+  Der Turbo ändert dort nichts.
 - **Dateien:** `docs/tb2/kb1ab09.html` (eigene Seite, in `werkzeuge/tb2_seiten.py` bei `SZENEN` eingetragen), `foerderband.js`,
-  `foerderband.css`; Karten, Tempo und Texte in `inhalte.js` → `kb1ab09` (Abschnitt `spiel`).
+  `foerderband.css`; Karten, Tempo und Texte in `inhalte.js` → `kb1ab09` (`ruhig`, `spiel`, `karten` = ruhige Runde, `turbo.karten`).
 - **Test:** `node tests/foerderband.test.js` (und `node tests/tb2.test.js`)
 
 ## Neue Woche ergänzen

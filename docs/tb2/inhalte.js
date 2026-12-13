@@ -703,27 +703,35 @@ var INHALTE = {
      Woche 3 · Frakturzeichen und Sofortmaßnahmen nach einem Sturz
      ======================================================================== */
   kb1ab09: {
-    // Spiel „Das Befund-Förderband“ – eigene Seite kb1ab09.html mit foerderband.js (seit 13.12.2026).
-    // Gehört zum AB „Brüche erkennen und behandeln“ (alte Planung, KB I Woche 5) – „Für die Schnellen“, nicht klausurrelevant.
+    // „Sicher oder unsicher?“ – eigene Seite kb1ab09.html mit foerderband.js (seit 13.12.2026, umgebaut am 13.12.2026 abends).
+    // Gehört zum AB „Brüche erkennen und behandeln“ (KB I, Mo 14.12.2026) als AA1 – Pflicht für alle, auf dem AB nur QR-Code.
+    // 1. Ruhige Runde: die 8 Befunde aus der Fallsituation (Frau Maler, Herr Wolf), ohne Zeitdruck – nur sie zählt für die Lehrerseite.
+    // 2. Danach freiwillig („Für die Schnellen“): Turbo-Förderband mit anderen Befunden – ohne Befunde aus der Abschlussaufgabe (Herr Kaya).
     ab: 'Brüche erkennen und behandeln',
     raum: 'kb1w3',
     art: 'spiel',
-    titel: 'Spiel: Das Befund-Förderband',
-    anweisung: 'Sortieren Sie jeden Befund auf das richtige Band: **sicheres** oder **unsicheres** Frakturzeichen.',
+    titel: 'Sicher oder unsicher? – Das Befund-Förderband',
+    anweisung: 'Sortieren Sie die Befunde von Frau Maler und Herrn Wolf: **sicheres** oder **unsicheres** Frakturzeichen?',
     knoepfe: [
       { kuerzel: 'S', text: 'sicheres Frakturzeichen' },
       { kuerzel: 'U', text: 'unsicheres Frakturzeichen' }
     ],
     mindestens: 8,
-    neuGrund: 'keine Herzen mehr',
+    ruhig: {
+      start: 'Lesen Sie die Befunde von **Frau Maler** und **Herrn Wolf** (Fallsituation auf dem Arbeitsblatt). Tippen Sie: **sicheres** oder **unsicheres Frakturzeichen**? Sie haben Zeit – das Band wartet auf Sie.',
+      startKnopf: 'Los geht’s',
+      weiterKnopf: 'Weitermachen',
+      fertigTitel: 'Geschafft! Alle 8 Befunde richtig sortiert.'
+    },
     spiel: {
       herzen: 3,
-      startSekunden: 11,      // so lange fährt das erste Paket
+      startSekunden: 11,      // so lange fährt das erste Paket (Turbo)
       minSekunden: 5,         // schneller wird es nicht
       schnellerSekunden: 0.6, // nach jedem richtigen Befund so viel schneller
-      start: 'Befunde fahren als Pakete auf dem Förderband nach unten. Lesen Sie den Befund und tippen Sie rechtzeitig: **sicheres** oder **unsicheres Frakturzeichen**. Mit jedem richtigen Paket wird das Band schneller!',
+      turboTitel: '🚀 Für die Schnellen (freiwillig): Turbo-Förderband',
+      start: 'Neue Befunde fahren als Pakete auf dem Förderband nach unten. Tippen Sie rechtzeitig: **sicheres** oder **unsicheres Frakturzeichen**. Mit jedem richtigen Paket wird das Band schneller!',
       herzenText: 'Sie haben {x} Herzen. Ein Fehler oder zu spät kostet ein Herz – das Paket kommt später noch einmal.',
-      startKnopf: 'Band starten',
+      startKnopf: 'Turbo starten',
       pauseKnopf: 'Pause – neu starten in {s} s',
       zaehler: '{x} von {y} sortiert',
       richtig: 'Richtig sortiert!',
@@ -732,35 +740,58 @@ var INHALTE = {
       weiter: 'Weiter',
       weiterLetzt: 'Weiter',
       herzenWeg: 'Lesen Sie die Befunde in Ruhe. Nach der Pause beginnt eine neue Runde.',
-      fertigTitel: 'Alle Pakete richtig sortiert!',
+      fertigTitel: 'Turbo geschafft – alle Pakete richtig sortiert!',
       bestwertText: 'Ihre Bestleistung: {x} Punkte',
       neuerBestwert: 'Neue Bestleistung!',
-      nochmalKnopf: 'Noch einmal spielen – Punkte verbessern'
+      nochmalKnopf: 'Noch einmal – Punkte verbessern',
+      zurueckKnopf: 'Zurück'
     },
+    // Ruhige Runde: Befunde aus der Fallsituation des AB (zählen für die Lehrerseite, „Oft falsch“ je Nummer)
     karten: [
-      { nummer: 1, text: 'Das Bein ist verkürzt und nach außen gedreht.', richtig: 'S',
-        erklaerung: '**Sicher: Fehlstellung.** So lag Frau Maler nach ihrem Sturz.', tipp: 'Sieht man einen Bruch direkt an der Form?' },
-      { nummer: 2, text: 'Die Hüfte tut sehr weh.', richtig: 'U',
-        erklaerung: '**Unsicher: Schmerzen** – gibt es auch bei Prellungen.', tipp: 'Tut eine Prellung auch weh?' },
-      { nummer: 3, text: 'Aus einer Wunde am Unterschenkel ragt ein Knochenstück.', richtig: 'S',
-        erklaerung: '**Sicher: sichtbare Knochenteile** – eine offene Fraktur.', tipp: 'Sieht man den Knochen?' },
-      { nummer: 4, text: 'Am Handgelenk bildet sich ein Bluterguss.', richtig: 'U',
-        erklaerung: '**Unsicher: Bluterguss (Hämatom)** – gibt es auch bei Prellungen.', tipp: 'Gibt es einen Bluterguss nur beim Bruch?' },
-      { nummer: 5, text: 'Der Unterarm lässt sich an einer Stelle bewegen, wo kein Gelenk ist.', richtig: 'S',
-        erklaerung: '**Sicher: abnorme Beweglichkeit.** Nicht absichtlich prüfen!', tipp: 'Gibt es dort ein Gelenk?' },
-      { nummer: 6, text: 'Der Knöchel ist dick geworden.', richtig: 'U',
-        erklaerung: '**Unsicher: Schwellung** – gibt es auch bei Verstauchungen.', tipp: 'Schwillt eine Verstauchung auch an?' },
-      { nummer: 7, text: 'Sie hält den Arm an den Körper gedrückt, weil es so weniger wehtut.', richtig: 'U',
-        erklaerung: '**Unsicher: Schonhaltung** – gibt es auch bei Prellungen.', tipp: 'Warum hält sie den Arm so?' },
-      { nummer: 8, text: 'Beim Bewegen hört man ein Knirschen am Knochen.', richtig: 'S',
-        erklaerung: '**Sicher: Knochenreiben (Krepitation).** Nie prüfen – es tut sehr weh!', tipp: 'Woher kommt das Knirschen?' },
-      { nummer: 9, text: 'Er kann das Bein nicht mehr belasten.', richtig: 'U',
-        erklaerung: '**Unsicher: eingeschränkte Belastung** – auch mit einer Prellung tritt man schlecht auf.', tipp: 'Kann man auch mit einer Prellung schlecht auftreten?' },
-      { nummer: 10, text: 'Sie kann den Arm kaum bewegen.', richtig: 'U',
-        erklaerung: '**Unsicher: eingeschränkte Bewegung** – gibt es auch bei Prellungen und Verstauchungen.', tipp: 'Ist das nur beim Bruch so?' }
+      { nummer: 1, text: '**Frau Maler:** Ihr rechtes Bein ist verkürzt.', richtig: 'S',
+        erklaerung: '**Sicher: Fehlstellung.** Das sieht man direkt an der Form des Beins.' },
+      { nummer: 2, text: '**Frau Maler:** Ihr rechtes Bein ist nach außen gedreht.', richtig: 'S',
+        erklaerung: '**Sicher: Fehlstellung** – das Bein ist verdreht.' },
+      { nummer: 3, text: '**Frau Maler:** Sie kann nicht mehr aufstehen.', richtig: 'U',
+        erklaerung: '**Unsicher: eingeschränkte Belastung** – auch nach einer Prellung kann man manchmal nicht aufstehen.' },
+      { nummer: 4, text: '**Herr Wolf:** In der Wunde ist ein Knochenstück zu sehen.', richtig: 'S',
+        erklaerung: '**Sicher: sichtbare Knochenteile** – eine offene Fraktur.' },
+      { nummer: 5, text: '**Herr Wolf:** Sein Unterschenkel ist stark geschwollen.', richtig: 'U',
+        erklaerung: '**Unsicher: Schwellung** – gibt es auch bei Prellung oder Verstauchung.' },
+      { nummer: 6, text: '**Herr Wolf:** Um die Wunde bildet sich ein Bluterguss.', richtig: 'U',
+        erklaerung: '**Unsicher: Bluterguss (Hämatom)** – gibt es auch bei Prellungen.' },
+      { nummer: 7, text: '**Herr Wolf:** Er hat starke Schmerzen.', richtig: 'U',
+        erklaerung: '**Unsicher: Schmerzen** – eine Prellung tut auch weh.' },
+      { nummer: 8, text: '**Herr Wolf:** Er kann das Bein nicht bewegen.', richtig: 'U',
+        erklaerung: '**Unsicher: eingeschränkte Bewegung** – gibt es auch bei Prellung oder Verstauchung.' }
     ],
+    // Turbo (freiwillig): andere Befunde – bewusst nichts aus der Abschlussaufgabe (Herr Kaya: Oberarm abgeknickt, Arm an den Körper)
+    turbo: {
+      karten: [
+        { nummer: 11, text: 'Das Handgelenk steht schief.', richtig: 'S',
+          erklaerung: '**Sicher: Fehlstellung.**' },
+        { nummer: 12, text: 'Nach dem Sturz tut der Fuß sehr weh.', richtig: 'U',
+          erklaerung: '**Unsicher: Schmerzen** – gibt es auch bei Prellungen.' },
+        { nummer: 13, text: 'Am Finger sieht man in der Wunde den Knochen.', richtig: 'S',
+          erklaerung: '**Sicher: sichtbare Knochenteile** – eine offene Fraktur.' },
+        { nummer: 14, text: 'Am Oberschenkel bildet sich ein Bluterguss.', richtig: 'U',
+          erklaerung: '**Unsicher: Bluterguss (Hämatom)** – gibt es auch bei Prellungen.' },
+        { nummer: 15, text: 'Der Unterarm lässt sich an einer Stelle bewegen, wo kein Gelenk ist.', richtig: 'S',
+          erklaerung: '**Sicher: abnorme Beweglichkeit.** Nicht absichtlich prüfen!' },
+        { nummer: 16, text: 'Der Knöchel ist dick geworden.', richtig: 'U',
+          erklaerung: '**Unsicher: Schwellung** – gibt es auch bei Verstauchungen.' },
+        { nummer: 17, text: 'Er hält das Knie leicht gebeugt, weil es so weniger wehtut.', richtig: 'U',
+          erklaerung: '**Unsicher: Schonhaltung** – gibt es auch bei Prellungen.' },
+        { nummer: 18, text: 'Beim Bewegen hört man ein Knirschen am Knochen.', richtig: 'S',
+          erklaerung: '**Sicher: Knochenreiben (Krepitation).** Nie prüfen – es tut sehr weh!' },
+        { nummer: 19, text: 'Er kann das Bein nicht mehr belasten.', richtig: 'U',
+          erklaerung: '**Unsicher: eingeschränkte Belastung** – auch mit einer Prellung tritt man schlecht auf.' },
+        { nummer: 20, text: 'Sie kann die Finger kaum bewegen.', richtig: 'U',
+          erklaerung: '**Unsicher: eingeschränkte Bewegung** – gibt es auch bei Prellungen und Verstauchungen.' }
+      ]
+    },
     merksatz: '**Sichere Frakturzeichen** zeigen sicher: Der Knochen ist gebrochen – Fehlstellung, abnorme Beweglichkeit, sichtbare Knochenteile, Knochenreiben (Krepitation, **nie prüfen!**). **Unsichere** gibt es auch bei Prellung oder Verstauchung – Schmerzen, Schwellung, Bluterguss (Hämatom), eingeschränkte Bewegung oder Belastung, Schonhaltung.',
-    danach: 'Vergleichen Sie jetzt noch einmal Ihre Abschlussaufgabe auf dem Arbeitsblatt!'
+    danach: '➡️ Machen Sie jetzt auf dem Arbeitsblatt mit **AA2** weiter.'
   },
 
   /* ========================================================================
