@@ -7,31 +7,25 @@
 <meta name="referrer" content="no-referrer">
 <title>KB I – Notfallsituationen</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="foerderband.css">
 </head>
 <body data-uebung="kb1ab09">
 <header class="kopf">
   <p class="kopfzeile" id="kopfzeile"></p>
   <h1 id="titel"></h1>
 </header>
-<div class="fortschritt" role="status">
-  <span id="fortschritt-text"></span>
-  <span class="fortschritt-spur" aria-hidden="true"><span class="fortschritt-balken" id="fortschritt-balken"></span></span>
-</div>
 <main class="inhalt">
   <div id="name-bereich" class="name-bereich" hidden></div>
   <div id="uebung-teil">
     <p class="name-zeile" id="name-zeile" hidden></p>
-    <p class="anweisung" id="anweisung"></p>
-    <div id="hilfe-platz"></div>
-    <div id="karten"></div>
-    <div id="merksatz-bereich" hidden></div>
-    <button type="button" class="knopf knopf-zweit" id="noch-einmal"></button>
+    <div id="fb-buehne" class="fb-buehne" aria-live="polite"></div>
   </div>
 </main>
-<noscript><p class="inhalt">Bitte aktivieren Sie JavaScript, um die Übung zu bearbeiten.</p></noscript>
+<noscript><p class="inhalt">Bitte aktivieren Sie JavaScript, um das Spiel zu spielen.</p></noscript>
+<!-- Eigene, von Hand gepflegte Seite (Spiel „Das Befund-Förderband“) – wird von werkzeuge/tb2_seiten.py nicht überschrieben. -->
 <script src="einstellungen.js"></script>
 <script src="inhalte.js"></script>
 <script src="anmeldung.js"></script>
-<script src="app.js"></script>
+<script src="foerderband.js"></script>
 </body>
 </html>

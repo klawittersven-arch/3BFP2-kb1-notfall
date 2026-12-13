@@ -1,0 +1,57 @@
+/* Spiel „Das Befund-Förderband“ (kb1ab09) – ergänzt style.css */
+.fb-buehne { margin-top: 4px; }
+.fb-text { margin: 0 0 12px; }
+.fb-leiste { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; background: #fff; border-bottom: 2px solid var(--rand); padding: 6px 0; margin-bottom: 8px; font-size: 16px; }
+.fb-herzen { font-size: 22px; letter-spacing: 2px; white-space: nowrap; }
+.fb-herz-weg { opacity: .3; filter: grayscale(1); }
+.fb-zahl { font-weight: 700; color: var(--dunkelpetrol); }
+.fb-punkte { font-weight: 700; color: var(--bernstein); white-space: nowrap; }
+.fb-leiste.wackeln { animation: fb-wackeln .45s ease; }
+
+/* Förderband */
+.fb-band { position: relative; height: 290px; border-radius: 14px; overflow: hidden;
+  background: repeating-linear-gradient(180deg, #4b5a5e 0 18px, #3d4a4e 18px 36px);
+  border: 4px solid #2b363a; box-shadow: inset 0 0 0 6px #59696d; }
+.fb-band.laeuft { animation: fb-band 0.9s linear infinite; }
+.fb-band::before, .fb-band::after { content: ''; position: absolute; top: 0; bottom: 0; width: 10px;
+  background: repeating-linear-gradient(180deg, #f2c200 0 14px, #2b363a 14px 28px); }
+.fb-band::before { left: 0; } .fb-band::after { right: 0; }
+.fb-zeit { position: absolute; left: 14px; right: 14px; top: 8px; height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; }
+.fb-zeit-balken { height: 100%; width: 100%; background: #f2c200; border-radius: 4px; transform-origin: left center; }
+.fb-paket { position: absolute; left: 22px; right: 22px; top: 22px; padding: 12px 12px 12px 12px;
+  background: #d9a86c; border: 3px solid #8a5a24; border-radius: 10px; color: #2a1a08;
+  box-shadow: 0 6px 0 #8a5a24; font-size: 18px; line-height: 1.35; font-weight: 600; will-change: transform; }
+.fb-paket::before { content: '📦'; float: left; font-size: 26px; margin: -2px 8px 0 0; }
+.fb-paket.links { transition: transform .45s ease-in, opacity .45s; transform: translate(-120%, 260px) rotate(-25deg) !important; opacity: 0; }
+.fb-paket.rechts { transition: transform .45s ease-in, opacity .45s; transform: translate(120%, 260px) rotate(25deg) !important; opacity: 0; }
+.fb-paket.kaputt { animation: fb-kaputt .6s ease forwards; }
+
+.fb-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.fb-knopf { font: inherit; font-size: 17px; font-weight: 700; line-height: 1.25; padding: 14px 8px; border-radius: 12px;
+  border: 3px solid; cursor: pointer; min-height: 76px; touch-action: manipulation; }
+.fb-sicher { background: var(--gruen-hell); border-color: var(--gruen); color: var(--gruen); }
+.fb-unsicher { background: var(--bernstein-hell); border-color: var(--bernstein-rand); color: var(--bernstein); }
+.fb-knopf:disabled { opacity: .45; cursor: default; }
+.fb-knopf:focus-visible { outline: 3px solid var(--dunkelpetrol); outline-offset: 2px; }
+
+.fb-rueck { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 3px solid; }
+.fb-rueck p { margin: 0 0 8px; }
+.fb-rueck-ok { background: var(--gruen-hell); border-color: var(--gruen); }
+.fb-rueck-nein { background: #fdecea; border-color: #b3261e; }
+.fb-rueck-titel { font-weight: 700; }
+.fb-ende { background: #fff; border: 4px solid var(--petrol); border-radius: 14px; padding: 14px; margin-top: 10px; }
+.fb-ende h2 { margin: 0 0 8px; font-size: 22px; color: var(--dunkelpetrol); }
+.fb-gross { font-size: 30px; font-weight: 800; color: var(--bernstein); margin: 4px 0 10px; }
+.fb-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; font-size: 15px; }
+.fb-legende span { padding: 8px; border-radius: 10px; border: 2px solid; text-align: center; font-weight: 700; }
+
+@keyframes fb-band { from { background-position: 0 0; } to { background-position: 0 36px; } }
+@keyframes fb-kaputt { 0% { transform: translateY(var(--y, 0)) rotate(0); } 30% { transform: translateY(var(--y, 0)) rotate(-6deg); }
+  60% { transform: translateY(var(--y, 0)) rotate(6deg); } 100% { transform: translateY(calc(var(--y, 0) + 320px)) rotate(15deg); opacity: 0; } }
+@keyframes fb-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .fb-band.laeuft { animation: none; }
+  .fb-paket.links, .fb-paket.rechts { transition: opacity .2s; }
+  .fb-paket.kaputt { animation: none; opacity: .3; }
+}

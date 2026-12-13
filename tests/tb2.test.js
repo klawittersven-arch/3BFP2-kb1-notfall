@@ -96,6 +96,20 @@ function webserver() {
       }
       await page.waitForSelector('.sz-nadann');
       pruefe((await page.locator('.sz-buehne').innerText()).includes(U.texte.merkwortTitel), `${id}: Szene abgeschlossen + Merkwort`);
+    } else if (U.art === 'spiel') {
+      // Spiel „Befund-Förderband“ (foerderband.js): alle Pakete richtig sortieren (ausführlicher Test: tests/foerderband.test.js)
+      await page.waitForSelector('#fb-los');
+      pruefe((await page.locator('#kopfzeile').innerText()).startsWith('KB I – Notfallsituationen'), `${id}: Kopfzeile KB I`);
+      await page.click('#fb-los');
+      for (let n2 = 0; n2 < U.karten.length; n2++) {
+        await page.waitForSelector('.fb-paket:not(.links):not(.rechts)');
+        const text = (await page.locator('.fb-paket').innerText()).trim();
+        const k = U.karten.find((x) => x.text.replace(/\*/g, '') === text);
+        await page.click(`.fb-knopf[data-k="${k.richtig}"]`);
+        await page.waitForTimeout(700);
+      }
+      await page.waitForSelector('.fb-ende');
+      pruefe((await page.locator('#fb-buehne').innerText()).includes(U.spiel.fertigTitel), `${id}: Spiel abgeschlossen + Merksatz`);
     } else {
     await page.waitForSelector('.karte');
     pruefe((await page.locator('#kopfzeile').innerText()).startsWith('KB I – Notfallsituationen'), `${id}: Kopfzeile KB I`);
