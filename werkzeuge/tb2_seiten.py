@@ -75,7 +75,7 @@ LEHRER = """<!DOCTYPE html>
 """
 
 # Notfall-Szenen (art: 'szene' in inhalte.js) haben eine eigene, von Hand gepflegte Seite mit szene.js – nicht überschreiben.
-SZENEN = {"kb1ab05", "kb1ab06"}
+SZENEN = {"kb1ab05", "kb1ab06", "kb1ab09"}  # kb1ab09: Spiel „Befund-Förderband“ (foerderband.js)
 for i in IDS:
     if i in SZENEN:
         continue

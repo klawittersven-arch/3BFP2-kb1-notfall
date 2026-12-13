@@ -703,39 +703,64 @@ var INHALTE = {
      Woche 3 · Frakturzeichen und Sofortmaßnahmen nach einem Sturz
      ======================================================================== */
   kb1ab09: {
-    ab: 'Frakturzeichen und Sofortmaßnahmen nach einem Sturz',
+    // Spiel „Das Befund-Förderband“ – eigene Seite kb1ab09.html mit foerderband.js (seit 13.12.2026).
+    // Gehört zum AB „Brüche erkennen und behandeln“ (alte Planung, KB I Woche 5) – „Für die Schnellen“, nicht klausurrelevant.
+    ab: 'Brüche erkennen und behandeln',
     raum: 'kb1w3',
-    titel: 'Übung: Sicher oder unsicher?',
-    anweisung: 'Ist der Befund ein **sicheres** oder ein **unsicheres** Frakturzeichen?',
+    art: 'spiel',
+    titel: 'Spiel: Das Befund-Förderband',
+    anweisung: 'Sortieren Sie jeden Befund auf das richtige Band: **sicheres** oder **unsicheres** Frakturzeichen.',
     knoepfe: [
       { kuerzel: 'S', text: 'sicheres Frakturzeichen' },
       { kuerzel: 'U', text: 'unsicheres Frakturzeichen' }
     ],
     mindestens: 8,
+    neuGrund: 'keine Herzen mehr',
+    spiel: {
+      herzen: 3,
+      startSekunden: 11,      // so lange fährt das erste Paket
+      minSekunden: 5,         // schneller wird es nicht
+      schnellerSekunden: 0.6, // nach jedem richtigen Befund so viel schneller
+      start: 'Befunde fahren als Pakete auf dem Förderband nach unten. Lesen Sie den Befund und tippen Sie rechtzeitig: **sicheres** oder **unsicheres Frakturzeichen**. Mit jedem richtigen Paket wird das Band schneller!',
+      herzenText: 'Sie haben {x} Herzen. Ein Fehler oder zu spät kostet ein Herz – das Paket kommt später noch einmal.',
+      startKnopf: 'Band starten',
+      pauseKnopf: 'Pause – neu starten in {s} s',
+      zaehler: '{x} von {y} sortiert',
+      richtig: 'Richtig sortiert!',
+      falsch: 'Falsches Band!',
+      zuSpaet: 'Zu spät – das Paket ist vom Band gefallen!',
+      weiter: 'Weiter',
+      weiterLetzt: 'Weiter',
+      herzenWeg: 'Lesen Sie die Befunde in Ruhe. Nach der Pause beginnt eine neue Runde.',
+      fertigTitel: 'Alle Pakete richtig sortiert!',
+      bestwertText: 'Ihre Bestleistung: {x} Punkte',
+      neuerBestwert: 'Neue Bestleistung!',
+      nochmalKnopf: 'Noch einmal spielen – Punkte verbessern'
+    },
     karten: [
       { nummer: 1, text: 'Das Bein ist verkürzt und nach außen gedreht.', richtig: 'S',
         erklaerung: '**Sicher: Fehlstellung.** So lag Frau Maler nach ihrem Sturz.', tipp: 'Sieht man einen Bruch direkt an der Form?' },
       { nummer: 2, text: 'Die Hüfte tut sehr weh.', richtig: 'U',
         erklaerung: '**Unsicher: Schmerzen** – gibt es auch bei Prellungen.', tipp: 'Tut eine Prellung auch weh?' },
       { nummer: 3, text: 'Aus einer Wunde am Unterschenkel ragt ein Knochenstück.', richtig: 'S',
-        erklaerung: '**Sicher: sichtbare Knochenfragmente** – eine offene Fraktur.', tipp: 'Sieht man den Knochen?' },
+        erklaerung: '**Sicher: sichtbare Knochenteile** – eine offene Fraktur.', tipp: 'Sieht man den Knochen?' },
       { nummer: 4, text: 'Am Handgelenk bildet sich ein Bluterguss.', richtig: 'U',
-        erklaerung: '**Unsicher: Hämatombildung** – auch bei Prellungen.', tipp: 'Gibt es einen Bluterguss nur beim Bruch?' },
+        erklaerung: '**Unsicher: Bluterguss (Hämatom)** – gibt es auch bei Prellungen.', tipp: 'Gibt es einen Bluterguss nur beim Bruch?' },
       { nummer: 5, text: 'Der Unterarm lässt sich an einer Stelle bewegen, wo kein Gelenk ist.', richtig: 'S',
         erklaerung: '**Sicher: abnorme Beweglichkeit.** Nicht absichtlich prüfen!', tipp: 'Gibt es dort ein Gelenk?' },
       { nummer: 6, text: 'Der Knöchel ist dick geworden.', richtig: 'U',
-        erklaerung: '**Unsicher: Schwellung** – auch bei Verstauchungen.', tipp: 'Schwillt eine Verstauchung auch an?' },
+        erklaerung: '**Unsicher: Schwellung** – gibt es auch bei Verstauchungen.', tipp: 'Schwillt eine Verstauchung auch an?' },
       { nummer: 7, text: 'Sie hält den Arm an den Körper gedrückt, weil es so weniger wehtut.', richtig: 'U',
-        erklaerung: '**Unsicher: Schonhaltung.** Diese Haltung wird unterstützt (z. B. Dreiecktuch).', tipp: 'Warum hält sie den Arm so?' },
+        erklaerung: '**Unsicher: Schonhaltung** – gibt es auch bei Prellungen.', tipp: 'Warum hält sie den Arm so?' },
       { nummer: 8, text: 'Beim Bewegen hört man ein Knirschen am Knochen.', richtig: 'S',
-        erklaerung: '**Sicher: Knochenreiben (Krepitation).** Wird **nicht** geprüft – sehr schmerzhaft!', tipp: 'Woher kommt das Knirschen?' },
+        erklaerung: '**Sicher: Knochenreiben (Krepitation).** Nie prüfen – es tut sehr weh!', tipp: 'Woher kommt das Knirschen?' },
       { nummer: 9, text: 'Er kann das Bein nicht mehr belasten.', richtig: 'U',
-        erklaerung: '**Unsicher: eingeschränkte Belastbarkeit.**', tipp: 'Kann man auch mit einer Prellung schlecht auftreten?' },
+        erklaerung: '**Unsicher: eingeschränkte Belastung** – auch mit einer Prellung tritt man schlecht auf.', tipp: 'Kann man auch mit einer Prellung schlecht auftreten?' },
       { nummer: 10, text: 'Sie kann den Arm kaum bewegen.', richtig: 'U',
-        erklaerung: '**Unsicher: Bewegungseinschränkung.**', tipp: 'Ist das nur beim Bruch so?' }
+        erklaerung: '**Unsicher: eingeschränkte Bewegung** – gibt es auch bei Prellungen und Verstauchungen.', tipp: 'Ist das nur beim Bruch so?' }
     ],
-    merksatz: '**Sichere Frakturzeichen:** sichtbare Knochenfragmente, **Fehlstellung**, abnorme Beweglichkeit, Knochenreiben (**nicht prüfen!**). **Unsichere:** Schmerzen, Schwellung, Bewegungseinschränkung, eingeschränkte Belastbarkeit, Schonhaltung, Hämatom. Nach einem Sturz: **nicht sofort aufhelfen**, erst prüfen; bei Verdacht ruhigstellen, Schonhaltung unterstützen, Notruf.',
-    danach: 'Prüfen Sie jetzt noch einmal Aufgabe 1 auf dem Arbeitsblatt!'
+    merksatz: '**Sichere Frakturzeichen** zeigen sicher: Der Knochen ist gebrochen – Fehlstellung, abnorme Beweglichkeit, sichtbare Knochenteile, Knochenreiben (Krepitation, **nie prüfen!**). **Unsichere** gibt es auch bei Prellung oder Verstauchung – Schmerzen, Schwellung, Bluterguss (Hämatom), eingeschränkte Bewegung oder Belastung, Schonhaltung.',
+    danach: 'Vergleichen Sie jetzt noch einmal Ihre Abschlussaufgabe auf dem Arbeitsblatt!'
   },
 
   /* ========================================================================
