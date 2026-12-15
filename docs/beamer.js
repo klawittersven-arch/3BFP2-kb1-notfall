@@ -742,7 +742,7 @@
   }
 
   // Siegeremojis: die ersten fünf, die die Übung mit ✓ (nicht ↻) fertig hatten – nach dem Zeitpunkt „fertig“
-  var PREISE = ['🏆', '🥇', '🥈', '🥉', '👍'];   // Platz 1 Pokal, Platz 2–4 Medaillen, Platz 5 Daumen hoch
+  var PREISE = ['🥇', '🥈', '🥉', '👍'];   // Platz 1–3 Gold/Silber/Bronze, Platz 4 Daumen hoch, danach keins
   // „Keine Medaille“ (⛔): Namen antippen (z. B. QR-Code zu früh gescannt). Merkt sich der Laptop je Raum und Übung.
   var SCHL_OHNE = 'kb1nf_lehrer_keine_medaille';
   function ohneMedaille() {
